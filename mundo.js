@@ -255,9 +255,9 @@
     for (const e of g) { const dono = CC.cargaRestante(e, 'racoes') > 0 ? e : g.slice().sort((a, b) => CC.cargaRestante(b, 'racoes') - CC.cargaRestante(a, 'racoes'))[0]; CC.darRacoes(dono, -1); }
     return true;
   }
-  const ferir = n => grupo().map(e => { const u = CC.criarDoElenco(e.id, 0); e.pvAtual = Math.max(1, u.pv - n); return e.nome; });
+  const ferir = n => grupo().map(e => { const u = CC.criarDoElenco(e.id, 0), g = Math.min(e.vidaExtra || 0, n); if (g) e.vidaExtra -= g; e.pvAtual = Math.max(1, u.pv - (n - g)); return e.nome; });
   // Quem guia: o maior bônus de Sobrevivência do grupo
-  CC.batedor = function () { let best = null; for (const e of grupo()) { const u = CC.criarDoElenco(e.id, 0), b = CC.bonusPericia(u, 'Sobrevivência'); if (!best || b > best.bonus) best = { e, bonus: b }; } return best; };
+  CC.batedor = function (quem) { let best = null; for (const e of grupo().filter(x => !quem || x.id === quem || !grupo().some(y => y.id === quem))) { const u = CC.criarDoElenco(e.id, 0), b = CC.bonusPericia(u, 'Sobrevivência'); if (!best || b > best.bonus) best = { e, bonus: b }; } return best; };
   CC.impedeViajar = function (destino, modo) {
     const n = CC.diasAte(destino);
     if (modo === 'racoes' && CC.racoesDoGrupo() < grupo().length * n) return 'Faltam rações: a viagem pede ' + (grupo().length * n) + ' e o grupo tem ' + CC.racoesDoGrupo() + '.';
@@ -278,6 +278,14 @@
     const n = Math.max(1, Math.min(max, 6, Math.floor(teto / def.xp)));
     return { def, n };
   };
+  // Rochas sorteadas não podem encurralar uma criatura grande: tira a mais próxima dela até haver caminho até algum herói.
+  CC.abrirCaminho = function (b) {
+    for (const m of b.unidades.filter(u => !u.pj && u.pos && b.cels(u).length > 1 && !(u.hab && u.hab.voo))) {
+      const tem = () => b.unidades.some(h => h.pj && h.pos && b.iaRota(m, p => b.distPonto2(m, p, h) <= 1).has(CC.K(m.pos.q, m.pos.r)));
+      const rochas = [...b.mapa.cel.values()].filter(c => c.t === 'pedra').sort((x, y) => CC.hd(x, m.pos) - CC.hd(y, m.pos));
+      while (rochas.length && !tem()) rochas.shift().t = 'chao';
+    }
+  };
   CC.batalhaEncontro = function (enc, noite) {
     const W = 18, H = 12, hex = (c, r) => ({ q: c - Math.floor(r / 2), r });
     const tipos = {};
@@ -293,16 +301,17 @@
       if (!posto) continue; m.pos = posto; b.unidades.push(m);
     }
     CC.ampliarMapa(b, Math.floor(Math.random() * 1e9));
+    CC.abrirCaminho(b);
     b.msg((noite ? 'O acampamento é atacado durante a noite: ' : 'Encontro na trilha: ') + enc.n + ' × ' + enc.def.nome + '.', 'info');
     return b;
   };
   // Viaja. modo: 'racoes' ou 'terra'. Retorna {ok, txt, encontro}
-  CC.viajar = function (destino, modo) {
+  CC.viajar = function (destino, modo, quem) {
     const imp = CC.impedeViajar(destino, modo); if (imp) return { ok: false, txt: imp };
     const n = CC.diasAte(destino), rel = []; let encontro = null;
     for (let i = 1; i <= n; i++) {
       if (modo === 'terra') {
-        const bt = CC.batedor(), r = d3(), tot = r + bt.bonus;
+        const bt = CC.batedor(quem), r = d3(), tot = r + bt.bonus;
         if (tot >= 12) rel.push('Dia ' + i + ': ' + bt.e.nome + ' acha comida e água (Sobrevivência ' + tot + ' contra CD 12).');
         else if (comer()) rel.push('Dia ' + i + ': nada se acha (' + tot + ' contra CD 12) e o grupo come das rações.');
         else { const p = d(4); ferir(p); rel.push('Dia ' + i + ': nada se acha (' + tot + ' contra CD 12) e não há rações. Cada um perde ' + p + ' PV.'); }
@@ -337,7 +346,7 @@
     for (const e of grupo()) {
       const u = CC.criarDoElenco(e.id, 0), l = [];
       if (e.doente) { l.push('Doente: o descanso não devolve PV'); } else { const g = Math.min(u.pvMax - u.pv, u.nivel); e.pvAtual = u.pv + g; l.push('recupera ' + g + ' PV'); }
-      e.usos = null; e.bloqueadas = []; e.precePronta = true; l.push('magias e usos diários renovados');
+      e.usos = null; e.bloqueadas = []; e.precePronta = true; delete e.vidaExtra; l.push('magias e usos diários renovados');
       rel.push(e.nome + ': ' + l.join(', ') + '.');
     }
     delete E.lar; secar();

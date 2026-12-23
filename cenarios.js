@@ -127,6 +127,7 @@
     return { ok: true, passou, ganho, txt: e.nome + ' trabalhou como ' + op.ofi + ' (' + per + '): ' + d.join('+') + (bn >= 0 ? '+' : '') + bn + ' = ' + tot + ' contra CD 10. ' + (passou ? 'Recebeu ' + ganho + ' mo.' : 'Falhou e recebeu só ' + ganho + ' mo.') + usoTxt };
   };
   CC.descansar = function (planos) {
+    planos = planos.map(p => p.merey ? { id: p.id, mo: CC.PRECO_MEREY, merey: true } : p);
     const rel = [], feitos = planos.filter(p => p.mo > 0);
     if (!feitos.length) return rel;
     for (const p of feitos) {
@@ -138,14 +139,14 @@
       if (doente) {
         if (/ferida podre/i.test(e.doente.nome)) { pv = Math.max(1, pv - 1); l.push('perde 1 PV pela ' + e.doente.nome); }
         l.push('Doente: o descanso não devolve PV');
-      } else { const g = Math.min(u.pvMax - pv, u.nivel * p.mo); pv += g; l.push('recupera ' + g + ' PV'); }
+      } else { const g = p.merey ? u.pvMax - pv : Math.min(u.pvMax - pv, u.nivel * p.mo); pv += g; l.push((p.merey ? 'passa a noite na Casa de Merey e ' : '') + 'recupera ' + g + ' PV'); }
       if (doente) {   // teste diário de Fortitude; a doença também acaba ao fim da duração
         const t = CC.testeRes(u.res.fort - 10 + (e.doente.fort || 0));
         e.doente.dias = (e.doente.dias || 1) - 1;
         if (t.ok || e.doente.dias <= 0) { l.push('a doença ' + e.doente.nome + ' acaba' + (t.ok ? ' (Fortitude ' + t.r + ' ≤ ' + t.v + ')' : ' (fim da duração)')); e.doente = null; }
         else l.push('segue Doente (Fortitude ' + t.r + ' > ' + t.v + '; faltam até ' + e.doente.dias + ' dia(s))');
       }
-      e.pvAtual = pv; e.usos = null; e.bloqueadas = []; e.precePronta = true;
+      e.pvAtual = pv; e.usos = null; e.bloqueadas = []; e.precePronta = true; delete e.vidaExtra;
       l.push('magias e usos diários renovados');
       rel.push({ id: e.id, nome: e.nome, txt: l.join('; ') + '.', pagou: p.mo });
     }

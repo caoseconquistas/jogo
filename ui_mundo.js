@@ -88,11 +88,12 @@
     const imp = CC.impedeViajar(destino, 'racoes');
     abrir('<h3>Viagem até ' + p.nome + '</h3><p style="font-size:15px">São ' + n + ' dia(s) de trilha. O grupo tem ' + CC.racoesDoGrupo() + ' ração(ões) para ' + g.length + ' aventureiro(s). Os ajudantes recebem o salário de cada dia.</p>' +
       '<div class="ln"><span><b>Levar rações</b><br><small>Gasta ' + (g.length * n) + ' ração(ões).' + (imp ? ' ' + imp : '') + '</small></span><button data-m="racoes"' + (imp ? ' disabled' : '') + '>Partir</button></div>' +
-      '<div class="ln"><span><b>Viver da terra</b><br><small>A cada dia, ' + bt.e.nome + ' testa Sobrevivência (' + (bt.bonus >= 0 ? '+' : '') + bt.bonus + ') contra CD 12. Passando, as rações são poupadas. Falhando, o grupo come das rações ou, sem elas, cada um perde 1d4 PV.</small></span><button data-m="terra">Partir</button></div>' +
+      '<div class="ln"><span><b>Viver da terra</b><br><small>A cada dia, quem você escolher testa Sobrevivência contra CD 12. Passando, as rações são poupadas. Falhando, o grupo come das rações ou, sem elas, cada um perde 1d4 PV.</small><br><small>Quem faz os testes: </small><select id="vjQuem">' +
+      g.map(x => { const bn = CC.batedor(x.id).bonus; return '<option value="' + x.id + '"' + (x.id === bt.e.id ? ' selected' : '') + '>' + x.nome + ' (' + (bn >= 0 ? '+' : '') + bn + ')</option>'; }).join('') + '</select></span><button data-m="terra">Partir</button></div>' +
       '<div class="rod"><button data-x>Ficar</button></div>');
     liga('[data-x]', fechar);
     liga('[data-m]', b => {
-      const r = CC.viajar(destino, b.dataset.m); if (!r.ok) return aviso('Viagem', r.txt);
+      const sel = cx.querySelector('#vjQuem'), r = CC.viajar(destino, b.dataset.m, sel ? sel.value : null); if (!r.ok) return aviso('Viagem', r.txt);
       atualizarMapa();
       aviso('A caminho de ' + p.nome, r.txt.replace(/(Dia \d+:)/g, '<br>$1'), () => { if (r.encontro) encontrar(r.encontro, false, destino === 'vila' ? 'vila' : null); else chegou(); });
     });

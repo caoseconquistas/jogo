@@ -465,7 +465,7 @@
     const f = p.ef; if (!f) { if (p.ni) this.msg('  Este efeito não tem uso nas batalhas do jogo.', 'erro'); return ok; }
     const c = a.cond;
     if (f.escalar) c.escalando = { pocao: true };
-    if (f.vidaExtra) a.vidaExtra = (a.vidaExtra || 0) + f.vidaExtra;
+    if (f.vidaExtra) a.vidaExtra = Math.max(a.vidaExtra || 0, f.vidaExtra);
     if (f.resMedo) c.brio = f.resMedo;
     if (f.resVeneno) c.resVeneno = f.resVeneno;
     if (f.atletismo) c.atletismo = f.atletismo;

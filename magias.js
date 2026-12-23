@@ -143,11 +143,10 @@
   B.dano = function (alvo, n, tipo, fonte) {
     const c = alvo.cond;
     if (alvo.vivo && n > 0) {
-      const res = (c.pelePedra && /Contusão|Cortante|Perfurante/.test(tipo)) || (c.resisteTipo && c.resisteTipo.tipo === tipo) || (c.tempera && /Fogo|Frio/.test(tipo));
-      if (res && !this.ignoraRes) { n = Math.max(1, Math.floor(n / 2)); this.msg('  ' + alvo.nome + ' resiste ao dano (metade).', 'info'); }
       const rg = alvo.resguardo;
       if (rg && rg.tipo === tipo) { const g = Math.min(rg.pv, n); rg.pv -= g; n -= g; this.msg('  O Resguardo de ' + alvo.nome + ' absorve ' + g + '.', 'info'); if (rg.pv <= 0) alvo.resguardo = null; if (n <= 0) return false; }
-      if (alvo.vidaExtra > 0) { const g = Math.min(alvo.vidaExtra, n); alvo.vidaExtra -= g; n -= g; this.msg('  ' + alvo.nome + ' perde ' + g + ' de Vida Extra.', 'info'); if (n <= 0) return false; }
+      const res = (c.pelePedra && /Contusão|Cortante|Perfurante/.test(tipo)) || (c.resisteTipo && c.resisteTipo.tipo === tipo) || (c.tempera && /Fogo|Frio/.test(tipo));
+      if (res && !this.ignoraRes) { n = Math.max(1, Math.floor(n / 2)); this.msg('  ' + alvo.nome + ' resiste ao dano (metade).', 'info'); }
     }
     if (c.fascinado) { delete c.fascinado; this.msg('  ' + alvo.nome + ' deixa de estar Fascinado.', 'info'); }
     if (c.preso && c.preso.teiaMagica && tipo === 'Fogo') { delete c.preso; if (!c.encharcado) c.emChamas = true; this.msg('  A teia queima' + (c.encharcado ? '.' : ' e ' + alvo.nome + ' fica Em Chamas.'), 'erro'); }
@@ -477,7 +476,7 @@
     const antes = x.pv; CC.danoRes(this, u, x, rol(por(s, 2, 3, 4), 6), 'Necrótico', ['fort', 'metade']);
     const n = Math.max(0, antes - Math.max(0, x.pv)); if (!n) return;
     const falta = u.pvMax - u.pv; if (falta > 0) this.msg('  ' + u.nome + ' recupera ' + this.curar(u, Math.min(n, falta)) + ' PV.', 'cura');
-    if (s >= 3 && n > falta) { u.vidaExtra = Math.max(u.vidaExtra || 0, n - falta); this.msg('  ' + u.nome + ' ganha ' + (n - falta) + ' de Vida Extra.', 'cura'); }
+    if (s >= 3 && n > falta) { u.vidaExtra = Math.max(u.vidaExtra || 0, n - falta); u.veLonga = Math.max(u.veLonga || 0, n - falta); this.msg('  ' + u.nome + ' ganha ' + (n - falta) + ' de Vida Extra.', 'cura'); }
   };
   EF.vestes_de_chamas = function (u, a, s) { this.durar(u, 'vestes', 10, { dano: s >= 3 }); this.sustentarF(u, 'vestes_de_chamas', function () { delete u.cond.vestes; }, 10); this.msg('  Chamas envolvem ' + u.nome + '.', 'cura'); };
   EF.visao_no_escuro = function (u, x, s) { const ant = x.visaoEscuro; x.visaoEscuro = s >= 3 ? 36 : 18; this.sustentarF(u, 'visao_no_escuro', function () { x.visaoEscuro = ant; }); this.msg('  ' + x.nome + ' enxerga no escuro (' + (s >= 3 ? 36 : 18) + ' m).', 'cura'); };
@@ -654,14 +653,6 @@
     this.msg(u.nome + ' está Confuso e ataca a criatura mais próxima (' + r + ').', 'erro');
     this.atacarProximo(u, this.unidades.filter(x => x !== u && this.ativo(x)));
   };
-  B.atacarProximo = function (u, lista) {
-    const atq = this.ataquesDe(u)[0], alvo = lista.sort((a, b) => this.dist(u, a) - this.dist(u, b))[0];
-    if (!atq || !alvo) { u.acao = false; u.mov = 0; return; }
-    if (this.dist(u, alvo) > atq.alcHex) { let best = null, bv = 1e9; for (const [, no] of this.alcance(u)) { const v = this.distPonto2(u, no.pos, alvo) * 100 + no.custo; if (v < bv) { bv = v; best = no; } } if (best && best.custo > 0) this.mover(u, best.pos); }
-    u.acao = false; u.mov = 0;
-    if (this.dist(u, alvo) <= atq.alcHex && this.alturaOk(atq.alcHex, this.nivel(u), this.nivel(alvo))) for (let i = 0; i < (atq.n || 1) && this.ativo(alvo); i++) this.atacar1(u, alvo, atq, { semReacao: true });
-    this.checarFim();
-  };
   const fimVezB = B.fimVez;
   B.fimVez = function (u) {
     fimVezB.call(this, u);
@@ -720,8 +711,6 @@
     m.monstroId = m.monstroId || def.id;
     return m;
   };
-  B.sacerdoteAge = () => false; B.inataAge = () => false;
-
   const AREA_IA = { bola_de_fogo: 3, chuva_laminas: 3, coluna_chamas: 1, estrondo: 2, sono: 3, teia: 2, nevoa: 3, silencio: 4, escuridao: 2, piso_escorregadio: 4, mao_ardente: 2, sopro_putrido: 1, raio_fulminante: 0 };
   const DANO1 = ['dardo_arcano', 'faisca', 'lanca_de_gelo', 'palavra_dolorosa', 'infligir_ferimentos', 'toque_vampirico'];
   const CONTROLE = { cegar: x => !x.cond.cego, imobilizar: x => !x.cond.paralisado, pavor: x => !x.cond.assustado && !x.cond.apavorado, ordem: x => !x.cond.ordem, sugestao: x => !x.cond.sugestao, enfeiticar: x => !x.cond.enfeiticado, carne_em_pedra: x => !x.cond.lento, grilhoes_etereos: x => !x.cond.preso, confundir: x => !x.cond.confuso };
@@ -854,24 +843,6 @@
       }
     }
     u.acao = false; u.mov = 0; this.checarFim();
-  };
-
-  /* ---------- vez do inimigo ---------- */
-  const turnoB = B.turnoInimigo0G;
-  B.turnoInimigo0G = function* (u) {
-    if (!this.ativo(u) || u.confusoAgiu || u.cond.fascinado || u.cond.sugestao || u.cond.atordoado) return;
-    if (u.cond.marionete) {
-      const l = this.unidades.filter(x => x !== u && x.lado === u.lado && this.ativo(x));
-      this.msg(u.nome + ' age sob o comando da Marionete.', 'cura');
-      const dono = this.u(u.cond.marionete.por);
-      if (this.escolheAlvos && dono && dono.pj) { yield* this.marioneteG(dono, u); return; }
-      if (l.length) this.atacarProximo(u, l); else { u.acao = false; u.mov = 0; } return;
-    }
-    if (u.cond.preso && u.cond.preso.res && u.acao && !this.inimigos(u).some(x => this.ativo(x) && this.dist(u, x) <= 1)) this.escapar(u);
-    const enc = u.cond.enfeiticado;
-    if (enc) { const orig = this.inimigos; this.inimigos = function (x) { const l = orig.call(this, x); return x === u ? l.filter(y => y.id !== enc.por) : l; }; try { if (u.acao && (yield* this.magiaInimigaG(u))) return; yield* turnoB.call(this, u); } finally { delete this.inimigos; } return; }
-    if (u.acao && !u.ordemAtual && (yield* this.magiaInimigaG(u))) return;
-    yield* turnoB.call(this, u);
   };
 
   /* ---------- magias usadas na cidade (conjuração de minutos, horas ou dias) ---------- */

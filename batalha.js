@@ -7,6 +7,7 @@
   const K = (q, r) => q + ',' + r;
   const hd = (a, b) => { const dq = a.q - b.q, dr = a.r - b.r; return (Math.abs(dq) + Math.abs(dr) + Math.abs(dq + dr)) / 2; };
   CC.hd = hd; CC.DIRS = DIRS; CC.K = K;
+  const ARMA_RX = CC.ARMA_RX = /espada|lança|machado|maça|clava|arco|besta|adaga|azagaia|funda|martelo|porrete|cimitarra|tridente|bastão|cajado|punhal|foice|alabarda|pique|gládio|lâmina/i;   // nomes de ataque que são armas empunhadas
 
   const FORMAS = {
     'Minúsculo': [[0, 0]], 'Pequeno': [[0, 0]], 'Médio': [[0, 0]],
@@ -782,6 +783,7 @@
     const lado = this.ordem[this.idxFase]; this.fase = lado;
     this.verificarAgarrar();
     this.chegadaConvocados(lado);
+    if (lado !== 'a') this.procurarOcultos();
     for (const u of this.unidades) {
       if (u.lado !== lado || !this.naMesa(u)) continue;
       // condições que terminam no início da vez
@@ -857,7 +859,7 @@
     if (u.armaEsp) this.armaEspiritual(u);
     if (u.sust && u.sust.rod !== undefined && --u.sust.rod <= 0) this.encerrarSust(u, 'acabou o tempo');
     if (u.cond.invisivel && u.cond.invisivel.visivel) { u.cond.invisivel.visivel = false; u.cond.oculto = true; this.msg(u.nome + ' some de novo (Invisibilidade).', 'info'); this.ev({ tipo: 'oculto', id: u.id, v: true }); }
-    else if (u.cond.oculto && !u.cond.invisivel && this.observadores(u).length) this.revelar(u, 'termina a vez à vista');
+    else if (!u.pj && u.cond.oculto && !u.cond.invisivel && this.observadores(u).length) this.revelar(u, 'termina a vez à vista');
     if (u.cond.preso && u.cond.preso.teia) { const t = this.salvar(u, 'fort', 0); if (t.ok) { delete u.cond.preso; this.msg(u.nome + ' se solta da teia. [Fort ' + t.r + ' ≤ ' + t.v + ']', 'info'); } else this.msg(u.nome + ' continua preso na teia. [Fort ' + t.r + ' > ' + t.v + ']', 'info'); }
     this.molhar(u, u.pos);
     if (u.cond.encharcado && u.cond.emChamas) { delete u.cond.emChamas; this.msg(u.nome + ' está Encharcado e o fogo se apaga.', 'info'); }
@@ -1237,7 +1239,7 @@
     u.acao = false;
     const f = this.furtividade(u);
     const t = this.rolar3d6(f.desv) + f.bonus, rp = this.rolar3d6(false); // as criaturas rolam Percepção sem modificador
-    if (t > rp) { u.cond.oculto = true; this.fx('aura', u, null, '#6a6a90'); this.msg(u.nome + ' se esconde e fica Oculto. [Furtividade ' + t + ' vs Percepção ' + rp + ']', 'info'); this.ev({ tipo: 'oculto', id: u.id, v: true }); }
+    if (t > rp) { u.furtTotal = t; u.cond.oculto = true; this.fx('aura', u, null, '#6a6a90'); this.msg(u.nome + ' se esconde e fica Oculto. [Furtividade ' + t + ' vs Percepção ' + rp + ']', 'info'); this.ev({ tipo: 'oculto', id: u.id, v: true }); }
     else this.msg(u.nome + ' tenta se esconder, mas é notado. [Furtividade ' + t + ' vs Percepção ' + rp + ']', 'erro');
     return true;
   };
@@ -1249,11 +1251,22 @@
     }
     delete u.cond.oculto; this.msg(u.nome + ' ' + motivo + ' e deixa de estar Oculto.', 'info'); this.ev({ tipo: 'oculto', id: u.id, v: false });
   };
-  // Quem está Oculto continua assim enquanto se move na própria vez. Só é visto se um inimigo passa a enxergá-lo
-  // (após o movimento do inimigo), se termina a vez à vista, ou se pratica uma ação hostil.
+  // O aventureiro Oculto só deixa de estar assim ao praticar uma ação hostil, ao ser descoberto por um sentido especial
+  // ou no começo da vez dos inimigos (procurarOcultos): à vista e fora da cobertura, é visto; à vista e em cobertura, há o teste. A criatura Oculta é vista assim que um herói a enxerga.
+  B.procurarOcultos = function () {
+    for (const u of this.unidades) {
+      if (!u.pj || !u.cond.oculto || u.cond.invisivel || !this.naMesa(u)) continue;
+      const obs = this.observadores(u).filter(x => !x.cond.cego); if (!obs.length) continue;
+      if (!this.emCobertura(u)) { this.revelar(u, 'está fora da cobertura, é visto'); continue; }
+      if (u.furtTotal === undefined) { const f = this.furtividade(u); u.furtTotal = this.rolar3d6(f.desv) + f.bonus; }
+      const rp = this.rolar3d6(false) + (obs.some(x => x.hab && x.hab.alerta) ? 4 : 0), placar = ' [Percepção ' + rp + ' vs Furtividade ' + u.furtTotal + ']';
+      if (rp >= u.furtTotal) this.revelar(u, 'é percebido' + placar);
+      else this.msg('Os inimigos não percebem ' + u.nome + '.' + placar, 'info');
+    }
+  };
   B.revisarOcultos = function (ladoOculto) {
     for (const u of this.unidades) {
-      if (!u.cond.oculto || u.cond.invisivel || (ladoOculto && u.lado !== ladoOculto)) continue;
+      if (u.pj || !u.cond.oculto || u.cond.invisivel || (ladoOculto && u.lado !== ladoOculto)) continue;   // o aventureiro Oculto só é testado no começo da vez dos inimigos
       if (!this.naMesa(u) || this.observadores(u).length) this.revelar(u, 'foi visto');
     }
   };
@@ -1433,18 +1446,6 @@
     this.checarFim();
     return true;
   };
-  B.sacerdoteAge = function (u) {   // escolha de magia do Sacerdote negro; devolve true se gastou a ação
-    const livre = id => u.magias.includes(id) && !u.bloqueadas.has(id);
-    const aliados = this.aliados(u).filter(x => this.ativo(x) && this.dist(u, x) <= 6);
-    const feridos = aliados.filter(x => x.pv <= x.pvMax * 0.5).sort((x, y) => x.pv / x.pvMax - y.pv / y.pvMax);
-    if (feridos.length >= 2 && livre('oracao_cura') && this.conjurarMonstro(u, 'oracao_cura', feridos[0])) return true;
-    if (aliados.length >= 3 && !aliados.some(x => x.cond.bencaoBraco) && livre('bencao_braco') && this.conjurarMonstro(u, 'bencao_braco', u)) return true;
-    const perto = this.inimigos(u).filter(x => this.ativo(x) && this.dist(u, x) <= 1).sort((x, y) => x.pv - y.pv);
-    if (perto.length && livre('infligir_ferimentos') && d(100) <= 70 && this.conjurarMonstro(u, 'infligir_ferimentos', perto[0])) return true;
-    if (aliados.length >= 3 && !aliados.some(x => x.cond.bencaoFort) && livre('bencao_fortaleza') && this.conjurarMonstro(u, 'bencao_fortaleza', u)) return true;
-    return false;
-  };
-  /* ---- Habilidades dos monstros do pântano: Sopro, Língua, Salto, Constrição/Tenaz, Magia inata ---- */
   const px = p => ({ x: Math.sqrt(3) * (p.q + p.r / 2), y: 1.5 * p.r });
   B.noCone = function (u, mira, pt) {   // cone de 60° a partir da criatura, com 6 m de comprimento (18 m se ela é Enorme ou maior)
     const o = px(u.pos), a = px(mira), c = px(pt), ax = a.x - o.x, ay = a.y - o.y, cx = c.x - o.x, cy = c.y - o.y, la = Math.hypot(ax, ay), lc = Math.hypot(cx, cy);
@@ -1529,13 +1530,7 @@
     const dn = u.segAtq.dano, v = CC.rolarDano(dn, 0);
     this.msg(u.nome + ' aperta ' + t.nome + ': ' + v + ' de ' + dn.tipo.toLowerCase() + ' (' + u.segAtq.nome + ', sem ataque).', 'acerto'); this.dano(t, v, dn.tipo, u); this.checarFim();
   };
-  B.inataAge = function (u) {   // Magia inata: usa cada magia uma vez, contra alvos úteis
-    const hs = this.inimigos(u).filter(x => this.ativo(x) && this.dist(u, x) <= 10 && this.veAlvo(u, x));
-    if (!hs.length || d(100) > 70) return false;
-    if (u.usosInatos.cegar > 0) { const c = hs.filter(x => !x.cond.cego).sort((a, b) => (b.conj ? 1 : 0) - (a.conj ? 1 : 0) || this.dist(u, a) - this.dist(u, b))[0]; if (c && this.conjurarMonstro(u, 'cegar', c, true)) return true; }
-    if (u.usosInatos.faisca > 0) { const f = hs.sort((a, b) => this.dist(u, a) - this.dist(u, b))[0]; if (f && this.conjurarMonstro(u, 'faisca', f, true)) return true; }
-    return false;
-  };
+
   const dadosTxt = (n, f) => CC.rolarTxt(n, f);
   // Dardo Arcano: alvos possíveis (inimigos visíveis a até 20 hexágonos) e resolução de cada dardo
   B.alvosDardo = function (u) { return this.inimigos(u).filter(x => this.dist(u, x) <= CC.MAGIAS.dardo_arcano.alc && this.veAlvo(u, x) && !(u.cond.enfeiticado && u.cond.enfeiticado.por === x.id)); };
@@ -1791,18 +1786,8 @@
   B.turnoSucubo0G = function* (u) {
     const herois = this.inimigos(u).filter(x => this.ativo(x));
     const enf = this.unidades.find(x => x.cond.enfeiticado && x.cond.enfeiticado.por === u.id && this.naMesa(x) && x.vivo);
-    const aproximar = (alvo, meta) => {   // vai até a distância meta (ou o mais perto possível)
-      const reserva = (u.alto && meta <= 1 && !alvo.alto) ? Math.min(1, u.mov) : 0; u.mov -= reserva;   // guarda o movimento que o pouso custa
-      const al = this.alcance(u); let melhor = null, md = 1e9;
-      for (const [k, no] of al) {
-        const dd = this.distPonto2(u, no.pos, alvo);
-        const vis = meta > 1 ? this.linhaLivre(no.pos, this.centro(alvo)) : true;   // Enfeitiçar exige ver o alvo
-        const sc = Math.max(0, dd - (meta > 1 ? 6 : meta)) * 100 + (vis ? 0 : 1000) + no.custo + (meta > 1 && dd < meta ? (meta - dd) * 10 : 0) + (u.alto && meta <= 1 && this.cels(u, no.pos).some(c => this.tipoCel(c.q, c.r) === 'pedra') ? 150 : 0);
-        if (sc < md) { md = sc; melhor = no; }
-      }
-      if (melhor && melhor.custo > 0) this.mover(u, melhor.pos);
-      u.mov += reserva;
-    };
+    const aproximar = (alvo, meta) => this.iaAproximar(u, alvo, meta);   // vai até a distância meta (ou o mais perto possível)
+
     if (enf) {   // vítima enfeitiçada: aproxima-se e beija
       if (this.dist(u, enf) > 1) aproximar(enf, 1);
       if (this.dist(u, enf) <= 1 && u.acao) { if (u.alto && !enf.alto) this.descer(u); if (this.nivel(u) === this.nivel(enf)) this.beijo(u, enf); }
@@ -1820,309 +1805,6 @@
     if (!alvo || !atqs.length) return;
     if (this.dist(u, alvo) > 1) aproximar(alvo, 1);
     if (this.dist(u, alvo) <= 1 && u.acao) { if (u.alto && !alvo.alto) this.descer(u); if (this.nivel(u) !== this.nivel(alvo)) return; u.acao = false; if (this.santuarioBloqueia(u, alvo)) { this.checarFim(); return; } const a = atqs[0]; for (let i = 0; i < a.n; i++) { if (!this.ativo(alvo)) break; yield* this.atacar1g(u, alvo, a, {}); } this.checarFim(); }
-  };
-  B.turnoInimigo = function (u) { return this.rodarSync(this.turnoInimigoG(u)); };
-  B.turnoInimigoG = function* (u) {   // quem voa e só ataca de perto desce para atacar e, ferido, sobe ao fim da vez
-    if (!this.ativo(u)) return;
-    const voador = u.hab && u.hab.todos && u.hab.voo;
-    if (u.cond.agarrado && u.acao) this.livrarSe(u);
-    this.agressor = u;
-    try { yield* this.turnoInimigo0G(u); yield* this.resolverQuedasG(); } finally { this.agressor = null; }
-    if (voador && this.ativo(u) && !u.alto && u.pv <= u.pvMax / 2 && !this.fim && this.inimigos(u).some(x => this.ativo(x) && (this.ataquesDe(x).some(q => q.modo !== 'corpo') || (x.magias || []).length))) this.subir(u);
-  };
-  B.turnoInimigo0 = function (u) { return this.rodarSync(this.turnoInimigo0G(u)); };
-  const ARMA_RX = /espada|lança|machado|maça|clava|arco|besta|adaga|azagaia|funda|martelo|porrete|cimitarra|tridente|bastão|cajado|punhal|foice|alabarda|pique|gládio|lâmina/i;
-  B.cumprirOrdemMovimento = function (u) {   // Ordem "Fuja" ou "Venha": a criatura gasta a vez se movendo
-    const por = this.u(u.ordemPor), heroes = this.inimigos(u).filter(x => this.ativo(x));
-    if (u.acao && !u.moveu && !heroes.some(x => this.dist(u, x) <= 1)) this.correr(u);
-    u.acao = false;
-    const al = this.alcance(u); let melhor = null, ms = -1e9;
-    for (const [k, no] of al) {
-      let sc;
-      if (u.ordemAtual === 'fuja') sc = Math.min(...heroes.map(h => this.distPonto2(u, no.pos, h))) * 100 - no.custo;
-      else sc = por && this.naMesa(por) ? -this.distPonto2(u, no.pos, por) * 100 - no.custo : -no.custo;
-      if (sc > ms) { ms = sc; melhor = no; }
-    }
-    if (melhor && melhor.custo > 0) this.mover(u, melhor.pos);
-  };
-  /* ---- Inteligência dos inimigos ----
-     Três níveis: 0 (mortos-vivos sem mente, constructos, limos) vai ao herói mais próximo; 1 (animais e carniçais) caça em bando,
-     prefere presas feridas ou isoladas e procura o flanco; 2 (os demais) pesa dano, ameaça, posição, aliados e manobras. */
-  B.mente = function (u) {
-    if (u.hab && u.hab.conjura) return 2;
-    if (/Constructo|Planta|Limo|Gosma|Fungo|Enxame|esqueleto|zumbi/i.test((u.tipoTxt || '') + ' ' + (u.nome || ''))) return 0;
-    return /Animal|^Morto-vivo/.test(u.tipoTxt || '') ? 1 : 2;
-  };
-  B.iaAmeaca = function (h) {
-    if (h.ajudante) return 0.8;
-    const conj = h.pj && CC.CLASSES[h.classe] && CC.CLASSES[h.classe].conj;
-    if (conj) return 4;
-    return this.ataquesDe(h).some(q => q.modo !== 'corpo') || h.classe === 'ladrao' ? 2.5 : 2;
-  };
-  B.iaPlano = function (u) {
-    return (u.ataques || []).filter(a => !(a.so === 'animal' && u.aspecto === 'humana')).map(a => ({ nome: a.nome, n: a.n, bonus: a.bonus, dano: a.dano, modo: a.alcM > 6 ? 'disparo' : 'corpo', alcHex: Math.floor(a.alcM / 1.5), mon: true }));
-  };
-  B.iaPrefereDistancia = function (atqs) {   // fica longe quando o ataque à distância rende pelo menos o mesmo que o corpo a corpo
-    const rende = l => Math.max(0, ...l.map(q => q.dano ? (q.n || 1) * ((q.dano.n || 0) * ((q.dano.f || 0) + 1) / 2 + (q.dano.bonus || 0)) : 0));
-    const longe = atqs.filter(q => q.modo !== 'corpo');
-    return longe.length > 0 && rende(longe) >= rende(atqs.filter(q => q.modo === 'corpo'));
-  };
-  B.iaFlanca = function (u, pos, alvo) {
-    if (this.cels(u).length !== 1 || this.cels(alvo).length !== 1 || hd(pos, alvo.pos) !== 1) return false;
-    const op = this.quemOcupa(2 * alvo.pos.q - pos.q, 2 * alvo.pos.r - pos.r);
-    return !!(op && op !== u && op.lado === u.lado && this.ativo(op));
-  };
-  B.iaDano = function (u, alvo, atqs) {   // dano esperado de uma ação de ataque contra o alvo
-    const ca = this.ca(alvo, u); let t = 0;
-    for (const q of atqs) {
-      if (!q.dano) continue;
-      const p = Math.max(0.05, Math.min(0.95, (21 - (ca - (q.bonus || 0))) / 20));
-      t += (q.n || 1) * p * Math.max(1, (q.dano.n || 0) * ((q.dano.f || 0) + 1) / 2 + (q.dano.bonus || 0));
-    }
-    return t;
-  };
-  // Distância a pé (contornando rochas; lama e água custam o dobro) de cada hexágono até as células dadas.
-  B.iaCampo = function (origens) {
-    const dist = new Map(), baldes = [[]];
-    for (const c of origens) { dist.set(K(c.q, c.r), 0); baldes[0].push(c); }
-    for (let d0 = 0; d0 < baldes.length; d0++) for (const c of baldes[d0] || []) {
-      if (dist.get(K(c.q, c.r)) !== d0) continue;
-      for (const [dq, dr] of DIRS) {
-        const q = c.q + dq, r = c.r + dr, t = this.tipoCel(q, r), k = K(q, r);
-        if (!t || t === 'pedra') continue;
-        const n = d0 + (t === 'lama' || t === 'agua' ? 2 : 1);
-        if (dist.has(k) && dist.get(k) <= n) continue;
-        dist.set(k, n); (baldes[n] = baldes[n] || []).push({ q, r });
-      }
-    }
-    return dist;
-  };
-  const noCampo = (campo, p, alt) => { const v = campo.get(K(p.q, p.r)); return v === undefined ? alt + 20 : v; };
-  B.iaPontuarAlvo = function (u, x, atqs, campo) {
-    const m = this.mente(u), alc = Math.max(...atqs.map(a => a.alcHex)), d0 = this.dist(u, x);
-    const dCam = Math.max(d0, noCampo(campo, u.pos, d0));
-    const passo = Math.max(1, this.deslHex(u)), turnos = Math.ceil(Math.max(0, dCam - alc) / passo);
-    let s = x.inconsciente ? -30 : 0;
-    if (m === 0) return s - d0 * 10 - x.pv * 0.01;
-    const meus = this.aliados(u).filter(a => a !== u && this.ativo(a) && this.dist(a, x) <= 1).length;
-    s += -turnos * 6 - dCam * 0.4 + 5 * (1 - x.pv / Math.max(1, x.pvMax));
-    if (x.cond.caido || x.cond.preso || x.cond.agarrado) s += 2.5;
-    if (x.cond.santuario) s -= 5;
-    if (m === 1) s += 2.5 * Math.min(3, meus) - 1.2 * Math.min(3, this.unidades.filter(a => a !== x && a.lado === x.lado && this.ativo(a) && this.dist(a, x) <= 2).length);
-    else s += 9 * Math.min(1, this.iaDano(u, x, atqs) / Math.max(1, x.pv)) + 1.5 * this.iaAmeaca(x) + 2 * Math.min(3, meus);
-    if (u.iaAlvo === x.id) s += 1.5;
-    return s;
-  };
-  // Quem cerca por onde: os combatentes corpo a corpo do mesmo lado se dividem entre frente, esquerda e direita.
-  B.iaDesvio = function (u, alvo) {
-    if (u.iaLado === undefined) { this.iaContador = this.iaContador || {}; const n = this.iaContador[u.lado] || 0; this.iaContador[u.lado] = n + 1; u.iaLado = [0, 1, -1][n % 3]; }
-    if (!u.iaLado) return null;
-    const px = p => ({ x: p.q + p.r / 2, y: p.r * Math.sqrt(3) / 2 });
-    const meus = this.aliados(u).filter(x => this.ativo(x)).map(x => px(x.pos)), t = px(alvo.pos);
-    if (meus.length < 2) return null;
-    const cx = meus.reduce((a, p) => a + p.x, 0) / meus.length, cy = meus.reduce((a, p) => a + p.y, 0) / meus.length;
-    const vx = t.x - cx, vy = t.y - cy, nv = Math.hypot(vx, vy); if (nv < 4) return null;
-    const gx = t.x - vy / nv * 6 * u.iaLado, gy = t.y + vx / nv * 6 * u.iaLado;
-    let melhor = null, md = 1e9;
-    for (const c of this.mapa.cel.values()) { if (c.t === 'pedra') continue; const p = px(c), d2 = Math.hypot(p.x - gx, p.y - gy); if (d2 < md) { md = d2; melhor = { q: c.q, r: c.r }; } }
-    return melhor;
-  };
-  // Escolhe onde terminar o movimento, pesando ataque, flanco, altura, exposição e a posição dos aliados.
-  B.iaCasa = function (u, alvo, atqs, ctx) {
-    const m = this.mente(u), { campo, acerta, afasta, reachC, topos } = ctx;
-    const herois = this.inimigos(u).filter(x => this.ativo(x)), aliados = this.aliados(u).filter(x => x !== u && this.ativo(x));
-    const distante = this.iaPrefereDistancia(atqs);
-    const perigo = m >= 1 ? herois.map(h => ({ h, campo: this.iaCampo(this.cels(h)), passo: this.deslHex(h) + 1, longe: !!(h.pj && (this.ataquesDe(h).some(q => q.modo !== 'corpo') || (CC.CLASSES[h.classe] && CC.CLASSES[h.classe].conj))) })) : [];
-    const temArea = m === 2 && herois.some(h => h.pj && CC.CLASSES[h.classe] && CC.CLASSES[h.classe].conj === 'arcana' && (h.magias || []).length);
-    const al = this.alcance(u), alvosTopo = !u.alto && this.nivel(alvo) === 2 ? topos(alvo) : [];
-    const chegaAlgum = [...al.values()].some(no => acerta(no.pos, this.distPonto2(u, no.pos, alvo)));
-    let guia = campo;
-    if (!chegaAlgum && m >= 1 && !distante && this.rodada <= 4 && noCampo(campo, u.pos, 30) > this.deslHex(u) + reachC + 2) { const w = this.iaDesvio(u, alvo); if (w) guia = this.iaCampo([w]); }
-    const naMagia = p => (this.zonas || []).length && this.cels(u, p).some(c => this.zonasEm(c, 'teia').length || this.zonasEm(c, 'piso').length);
-    let melhor = null, ms = -1e9;
-    for (const [, no] of al) {
-      const p = no.pos, dd = this.distPonto2(u, p, alvo), pode = acerta(p, dd);
-      let s = -no.custo * 0.15;
-      if (pode) {
-        s += 100;
-        if (afasta) s -= Math.max(0, reachC - dd) * 20;
-        if (!distante) {
-          if (reachC) { if (dd <= reachC && this.alturaOk(reachC, this.nivelPos(u, p) || 0, this.nivel(alvo))) s += 20; else s -= Math.min(dd, 20); }   // corpo a corpo rende mais que arremessar de longe
-          if (m === 0) s -= dd;
-          else {
-            const junto = aliados.filter(a => this.dist(a, alvo) <= 1);
-            if (this.iaFlanca(u, p, alvo)) s += 14;
-            for (const a of junto) s += Math.min(2, hd(p, a.pos)) * 1.5;   // abre espaço para o próximo flanquear
-          }
-        } else {
-          s += Math.min(dd, 8) * 1.5 + (this.nivelPos(u, p) === 2 && this.nivel(alvo) !== 2 ? 7 : 0);
-        }
-      } else {
-        let meta = noCampo(guia, p, this.distPonto2(u, p, alvo));
-        if (alvosTopo.length && this.nivelPos(u, p) === 0) meta = Math.min(...alvosTopo.map(t => hd(t, p)));   // alvo em plataforma: vai para onde possa subir
-        s -= meta * 10 + dd * 0.5 + (u.alto && this.nivelPos(u, p) !== this.nivel(alvo) ? 15 : 0);
-      }
-      if (m >= 1) {
-        let ameacam = 0, miram = 0;
-        for (const z of perigo) {
-          if (noCampo(z.campo, p, 40) <= z.passo) ameacam++;
-          if (m === 2 && distante && z.longe && this.linhaLivre(this.centro(z.h), p, this.nivel(z.h), this.nivelPos(u, p) || 0)) miram++;
-        }
-        const colados = herois.filter(h => h !== alvo && this.distPonto2(u, p, h) <= 1).length;
-        if (distante) s -= 5 * ameacam + 25 * herois.filter(h => this.distPonto2(u, p, h) <= 1).length + 1.5 * miram;
-        else {
-          s -= (m === 2 ? 3 : 1.5) * colados;   // não se deixa cercar
-          // Não chega sozinho: nas primeiras rodadas, espera os companheiros um passo fora do alcance dos heróis.
-          if (!pode && this.rodada <= 3 && ameacam && aliados.length && !aliados.some(a => this.distPonto2(u, p, a) <= 3)) s -= 25;
-        }
-        if (temArea && !pode) s -= 2.5 * aliados.filter(a => this.distPonto2(u, p, a) <= 1).length;
-        else if (temArea) s -= 1 * aliados.filter(a => this.distPonto2(u, p, a) <= 1).length;
-      }
-      if (no.custo && naMagia(p)) s -= 40;
-      if (s > ms) { ms = s; melhor = no; }
-    }
-    return melhor;
-  };
-  // Manobra no lugar do ataque, quando ela ajuda o bando mais que o dano. Só criaturas de nível 2.
-  B.iaManobra = function (u, alvo, atqs) {
-    if (this.mente(u) < 2 || !/Humanoide/.test(u.tipoTxt || '') || !alvo.pj || this.dist(u, alvo) > 1 || alvo.inconsciente) return null;
-    const pode = t => !this.podeManobra(u, alvo, t) && this.chanceDisputa(u, alvo);
-    const depois = this.aliados(u).filter(a => a !== u && this.ativo(a) && a.acao && this.dist(a, alvo) <= 3).length;
-    const furaria = this.iaDano(u, alvo, atqs) >= alvo.pv * 0.8;   // se o golpe tende a derrubar o alvo, ataca
-    if (furaria) return null;
-    if (this.nivel(alvo) === 2 && pode('empurrar') >= 0.4) return 'empurrar';
-    this.iaUsou = this.iaUsou || {};
-    if (depois >= 1 && !this.iaUsou['derrubar' + alvo.id + ':' + this.rodada] && pode('derrubar') >= 0.45 && d(100) <= 70) { this.iaUsou['derrubar' + alvo.id + ':' + this.rodada] = 1; return 'derrubar'; }
-    const conj = CC.CLASSES[alvo.classe] && CC.CLASSES[alvo.classe].conj;
-    if (!this.iaUsou[u.lado + 'desarmar'] && !conj && depois >= 1 && pode('desarmar') >= 0.55 && d(100) <= 35) { this.iaUsou[u.lado + 'desarmar'] = 1; return 'desarmar'; }
-    return null;
-  };
-  // Ordem em que os inimigos agem: quem conjura, depois quem está mais perto (abre o flanco para os seguintes); os lentos por último.
-  B.ordemInimigos = function (lado) {
-    const l = this.unidades.filter(x => x.lado === lado && this.ativo(x));
-    const chave = x => (x.hab && x.hab.lentoAgir ? 1000 : 0) + (x.magias && x.magias.length ? -100 : 0) + Math.min(99, ...this.inimigos(x).filter(h => this.ativo(h)).map(h => this.dist(x, h)));
-    const k = new Map(l.map(x => [x, chave(x)]));
-    return l.sort((a, b) => k.get(a) - k.get(b));
-  };
-  B.turnoInimigo0G = function* (u) {
-    if (!this.ativo(u)) return;
-    if (u.ordemAtual === 'fuja' || u.ordemAtual === 'venha') { this.cumprirOrdemMovimento(u); return; }
-    if (u.hab && u.hab.sucubo) return yield* this.turnoSucuboG(u);
-    if (u.cond.emChamas && u.acao) { this.rolarAoChao(u); }
-    this.recuperarArmaMonstro(u);
-    if (u.soproCd > 0) u.soproCd--;
-    if (u.hab && u.agarrando) this.constringir(u);
-    if (u.hab && u.hab.conjura && u.acao && this.sacerdoteAge(u)) return;
-    if (u.hab && u.hab.soproGas && u.acao && !(u.soproCd > 0)) {   // dragão metálico: escolhe o gás quando ele alcança mais alvos que o Sopro, ou em metade das vezes quando empatam
-      const gs = this.melhorGas(u), sp = u.hab.sopro && this.melhorSopro(u);
-      if (gs && (!sp || gs.n > sp.n || (gs.n === sp.n && d(2) === 1))) { this.soproGas(u, gs.mira); return; }
-    }
-    if (u.hab && u.hab.sopro && u.acao && !(u.soproCd > 0)) { const sp = this.melhorSopro(u); if (sp && (sp.n >= 2 || d(100) <= 70)) { this.sopro(u, sp.mira); return; } }
-    if (u.hab && u.hab.inata && u.acao && this.inataAge(u)) return;
-    if (u.cond.lento && u.cond.lento.lanca && u.acao) { u.acao = false; delete u.cond.lento; u.mov = this.deslHex(u); this.msg(u.nome + ' arranca a lança de gelo e deixa de estar Lento.', 'info'); this.ev({ tipo: 'estado', id: u.id }); }
-    const alvos = this.inimigos(u).filter(x => this.ativo(x) || (x.inconsciente && x.vivo));
-    if (!alvos.length) {   // só há alvos Ocultos: procura o mais próximo
-      const ocultos = this.unidades.filter(x => x.lado !== u.lado && this.ativo(x) && x.cond.oculto);
-      if (!ocultos.length) return;
-      const al = this.alcance(u); let mel = null, md = 1e9;
-      for (const [k, no] of al) { const sc = Math.min(...ocultos.map(o => this.distPonto2(u, no.pos, o))) * 100 + no.custo; if (sc < md) { md = sc; mel = no; } }
-      if (mel && mel.custo > 0) this.mover(u, mel.pos);
-      return;
-    }
-    if (u.aspecto === 'humana' && u.acao) { this.mudarAspecto(u, 'hibrida'); }
-    if (u.hab && u.hab.convocacao && u.usosConv > 0 && u.acao && !u.convocando) this.convocar(u);   // covarde sozinho, ataca em grupo: chama os ratos na primeira vez
-    let atqs = this.ataquesDe(u);
-    if (u.ordemAtual === 'largue') { atqs = atqs.filter(a => !ARMA_RX.test(a.nome)); if (!atqs.length) { this.msg(u.nome + ' largou a arma e não tem como atacar nesta vez.', 'info'); u.acao = false; return; } }
-    if (!atqs.length) return;
-    const plano = u.ordemAtual === 'largue' ? atqs : this.iaPlano(u); if (plano.length) atqs = plano;   // planeja com tudo o que sabe fazer
-    let reachC = Math.max(0, ...atqs.filter(q => q.modo === 'corpo').map(q => q.alcHex)), aDist = atqs.some(q => q.modo !== 'corpo');
-    const podeMirar = x => aDist || !x.alto || u.alto || !!(u.hab && u.hab.voo);   // sem ataque à distância, quem não voa não alcança o que voa
-    // Plataforma sem vaga ao lado do alvo e alcance curto: o alvo fica por último.
-    const topos = x => { const l = []; for (const c of this.cels(x)) for (const [dq, dr] of DIRS) { const p = { q: c.q + dq, r: c.r + dr }; if (this.altCel(p.q, p.r) === 2 && !this.quemOcupa(p.q, p.r, u)) l.push(p); } return l; };
-    const semAcesso = x => !aDist && !u.alto && reachC < 3 && this.nivel(x) === 2 && this.nivel(u) !== 2 && (this.cels(u).length > 1 || !topos(x).length);
-    const candidatos = alvos.filter(podeMirar); if (!candidatos.length) return;
-    const campos = new Map(), campoDe = x => { if (!campos.has(x)) campos.set(x, this.iaCampo(this.cels(x))); return campos.get(x); };
-    const escolher = () => { const nota = new Map(candidatos.map(x => [x, this.iaPontuarAlvo(u, x, atqs, campoDe(x))])); return candidatos.slice().sort((a, b) => semAcesso(a) - semAcesso(b) || nota.get(b) - nota.get(a))[0]; };
-    let alvo = escolher();
-    let reach = Math.max(...atqs.map(a => a.alcHex));
-    if (u.hab && u.hab.lingua && u.acao) {   // Língua: alvo de tamanho menor a até 4,5 m
-      const lg = candidatos.filter(x => this.dist(u, x) > 1 && this.dist(u, x) <= 3 && this.tamIdx(x) < this.tamIdx(u) && !x.cond.agarrado && this.veAlvo(u, x)).sort((x, y) => this.dist(u, x) - this.dist(u, y))[0];
-      if (lg && !u.agarrando) { this.lingua(u, lg); return; }
-    }
-    if (u.hab && u.hab.salto && u.acao && !u.moveu && !u.alto && this.dist(u, alvo) > reach && this.dist(u, alvo) <= 5) {   // Salto: só quando andar não basta
-      let mn = 99; for (const [k2, no] of this.alcance(u)) mn = Math.min(mn, this.distPonto2(u, no.pos, alvo));
-      if (mn > reach && this.saltar(u, alvo)) { /* pousou ao alcance */ }
-    }
-    /* Ações comuns a todos: Investida, Ataque concentrado e Correr. A criatura escolhe uma delas quando ela rende mais que a ação normal. */
-    const soCorpo = atqs.every(q => q.modo === 'corpo'), simples = !(u.hab && (u.hab.teia || u.hab.todos)), multi = atqs.length > 1 || atqs[0].n > 1;   // a criatura faz todos os ataques da ficha com uma só ação (Livro dos Monstros, Lendo os Números)
-    if (u.acao && !u.moveu && soCorpo && simples) {
-      const dst = this.dist(u, alvo), mesmaAltura = this.nivel(alvo) === this.nivel(u);
-      const usaAlcance = reachC >= 2 && reachC > this.alcanceCorpo(alvo);   // a investida termina colada no alvo: quem tem vantagem de alcance não a usa
-      if (!multi && !usaAlcance && dst > reach && u.pv >= u.pvMax * 0.5 && d(100) <= 75 && (mesmaAltura || (u.hab && u.hab.voo))) {   // Investida: +2 de dano, CA −2; só com a vida em ordem
-        const ops = this.investidaPara(u, alvo);
-        const flancoAndando = [...this.alcance(u).values()].some(no => this.iaFlanca(u, no.pos, alvo));   // se andando dá para flanquear, não investe
-        const nota = o => (this.iaFlanca(u, o.fim, alvo) ? -100 : 0) + (o.custo || 0);
-        if (ops.length && (!flancoAndando || ops.some(o => this.iaFlanca(u, o.fim, alvo))) && (yield* this.investirg(u, alvo, atqs.find(q => q.modo === 'corpo'), ops.sort((x, y) => nota(x) - nota(y))[0]))) return;
-      }
-      const a1 = atqs.find(q => q.alcHex >= dst);
-      if (!multi && dst <= reach && mesmaAltura && a1 && a1.n === 1 && !this.podeAtacar(u, alvo, a1)) {   // Ataque concentrado: um ataque só, parado, crítico em 18–20
-        this.msg(u.nome + ' faz um Ataque concentrado.', 'info'); u.mov = 0;
-        yield* this.atacarg(u, alvo, a1, { concentrado: true }); return;
-      }
-      if (dst > reach && !u.alto && !this.inimigos(u).some(x => this.ativo(x) && this.dist(u, x) <= 1)) {   // Correr: se nem andando dá para alcançar o alvo, anda o dobro
-        let mn = 99; for (const [k2, no] of this.alcance(u)) mn = Math.min(mn, this.distPonto2(u, no.pos, alvo));
-        if (mn > reach) this.correr(u);
-      }
-    }
-    // tenta chegar ao alcance. Quem tem alcance longo ataca da maior distância que o alcance permite, fora do alcance do alvo.
-    const reachAlvo = this.alcanceCorpo(alvo), mira = alvo;
-    const nivelEm = pos => u.alto ? (soCorpo && !mira.alto ? this.nivelPos(u, pos) : 6) : this.nivelPos(u, pos);   // quem voa e só morde desce para atacar
-    const acerta = (pos, dd) => atqs.some(q => q.modo === 'corpo' ? dd <= q.alcHex && nivelEm(pos) !== null && this.alturaOk(q.alcHex, nivelEm(pos), this.nivel(mira)) : dd <= q.alcHex);
-    const afasta = reachC >= 2 && reachC > reachAlvo && !u.alto;
-    // Se já há um herói ao alcance, ele disputa a preferência com o alvo escolhido (não se larga um golpe certo por um alvo distante).
-    if (!acerta(u.pos, this.dist(u, alvo))) {
-      const al0 = [...this.alcance(u).values()];
-      if (!al0.some(no => acerta(no.pos, this.distPonto2(u, no.pos, alvo)))) {
-        const outro = candidatos.filter(x => !x.inconsciente && !semAcesso(x) && al0.some(no => this.distPonto2(u, no.pos, x) <= reach)).sort((p, q) => this.iaPontuarAlvo(u, q, atqs, campoDe(q)) - this.iaPontuarAlvo(u, p, atqs, campoDe(p)))[0];
-        if (outro) alvo = outro;
-      }
-    }
-    u.iaAlvo = alvo.id;
-    {
-      const alvoM = alvo;
-      const nivelEm2 = nivelEm, acerta2 = (pos, dd) => atqs.some(q => q.modo === 'corpo' ? dd <= q.alcHex && nivelEm2(pos) !== null && this.alturaOk(q.alcHex, nivelEm2(pos), this.nivel(alvoM)) : dd <= q.alcHex && this.linhaLivre(pos, this.centro(alvoM), u.alto ? 6 : this.nivelPos(u, pos) || 0, this.nivel(alvoM)));
-      const reserva = (u.alto && !alvoM.alto && soCorpo) ? Math.min(1, u.mov) : 0;   // guarda o movimento que o pouso custa
-      u.mov -= reserva;
-      if (u.mov > 0) {
-        const melhor = this.iaCasa(u, alvoM, atqs, { campo: campoDe(alvoM), acerta: acerta2, afasta: afasta && u.acao, reachC, topos });
-        if (melhor && melhor.custo > 0) this.mover(u, melhor.pos);
-      }
-      u.mov += reserva;
-    }
-    atqs = this.ataquesDe(u).filter(a => u.ordemAtual !== 'largue' || !ARMA_RX.test(a.nome)); if (!atqs.length) return;   // o que de fato pode usar de onde parou
-    reach = Math.max(...atqs.map(a => a.alcHex));
-    if (u.hab && u.hab.teia && u.acao && this.dist(u, alvo) > reach) {
-      const livres = alvos.filter(x => !x.cond.preso && this.ativo(x) && this.dist(u, x) <= 6 && this.veAlvo(u, x));
-      if (livres.length) this.teia(u, livres.sort((a, b) => this.dist(u, a) - this.dist(u, b))[0]);
-    }
-    { const aoAlcance = candidatos.filter(x => (this.ativo(x) || (x.inconsciente && x.vivo)) && atqs.some(q => q.alcHex >= this.dist(u, x) && !this.podeAtacar(u, x, q)));
-      alvo = aoAlcance.length ? aoAlcance.sort((p, q) => this.iaPontuarAlvo(u, q, atqs, campoDe(q)) - this.iaPontuarAlvo(u, p, atqs, campoDe(p)))[0] : escolher(); }
-    if (u.hab && u.hab.sopro && u.acao && !(u.soproCd > 0)) { const sp = this.melhorSopro(u); if (sp) { this.sopro(u, sp.mira); return; } }   // depois de se aproximar
-    if (this.dist(u, alvo) <= reach && u.acao) {
-      if (u.alto && !alvo.alto && atqs.some(q => q.modo === 'corpo')) this.descer(u);   // mergulha para atacar de perto
-      if (!atqs.some(a => a.alcHex >= this.dist(u, alvo) && !this.podeAtacar(u, alvo, a))) return;   // fora de altura ou de visão: não ataca
-      const man = this.iaManobra(u, alvo, atqs);
-      if (man) { this.manobra(u, alvo, man); yield* this.resolverQuedasG(); return; }
-      u.acao = false;
-      if (this.santuarioBloqueia(u, alvo)) { this.checarFim(); return; }
-      for (const a of atqs) {
-        if (a.alcHex < this.dist(u, alvo) || this.podeAtacar(u, alvo, a)) continue;
-        for (let i = 0; i < a.n; i++) { if (!this.ativo(alvo) && !(alvo.inconsciente && alvo.vivo)) break; yield* this.atacar1g(u, alvo, a, {}); }
-      }
-      this.checarFim();
-    }
-    // Sem ninguém ao alcance e dentro do alcance dos heróis, quem raciocina se defende.
-    else if (u.acao && this.mente(u) === 2 && !(u.magias && u.magias.length) && this.inimigos(u).some(x => this.ativo(x) && this.dist(u, x) <= this.deslHex(x) + 1) && !this.inimigos(u).some(x => this.ativo(x) && this.dist(u, x) <= reach)) this.defesaTotal(u);
   };
   B.distPonto2 = function (u, pos, alvo) { // distância mínima da unidade (se estivesse em pos) ao alvo
     let m = 99; for (const x of this.cels(u, pos)) for (const y of this.cels(alvo)) m = Math.min(m, hd(x, y)); return m;

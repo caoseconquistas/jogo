@@ -493,7 +493,7 @@
     u.acao = false;
     const f = this.furtividade(u), alerta = this.observadoresPotenciais(u).some(x => x.hab && x.hab.alerta);
     const t = this.rolar3d6(f.desv) + f.bonus, rp = this.rolar3d6(false) + (alerta ? 4 : 0);
-    if (t > rp) { u.cond.oculto = true; this.fx('aura', u, null, '#6a6a90'); this.msg(u.nome + ' se esconde e fica Oculto. [Furtividade ' + t + ' vs Percepção ' + rp + ']', 'info'); this.ev({ tipo: 'oculto', id: u.id, v: true }); }
+    if (t > rp) { u.furtTotal = t; u.cond.oculto = true; this.fx('aura', u, null, '#6a6a90'); this.msg(u.nome + ' se esconde e fica Oculto. [Furtividade ' + t + ' vs Percepção ' + rp + ']', 'info'); this.ev({ tipo: 'oculto', id: u.id, v: true }); }
     else this.msg(u.nome + ' tenta se esconder, mas é notado. [Furtividade ' + t + ' vs Percepção ' + rp + ']', 'erro');
     return true;
   };
@@ -696,11 +696,7 @@
   B.atacarEmArea = function (u) {   // enxames, cardumes e mofos: quem está no espaço ou adjacente sofre o dano, com Reflexos para metade
     const herois = this.inimigos(u).filter(x => this.ativo(x)); if (!herois.length) return;
     let alvo = herois.slice().sort((a, b) => this.dist(u, a) - this.dist(u, b))[0];
-    if (this.dist(u, alvo) > 1) {
-      const al = this.alcance(u); let mel = null, md = 1e9;
-      for (const [, no] of al) { const sc = this.distPonto2(u, no.pos, alvo) * 100 + no.custo; if (sc < md) { md = sc; mel = no; } }
-      if (mel && mel.custo > 0) this.mover(u, mel.pos);
-    }
+    if (this.dist(u, alvo) > 1) this.iaAproximar(u, alvo, 1);
     const at = herois.filter(x => this.dist(u, x) <= 1 && this.nivel(u) === this.nivel(x)); if (!at.length || !u.acao) return;
     u.acao = false; const dano = rolar(u.area.dano);
     this.msg(u.nome + ' ataca em área (' + u.area.nome + '): ' + dano + ' de ' + u.area.tipo.toLowerCase() + ', Reflexos para metade.', 'acerto');
@@ -716,30 +712,6 @@
     this.fx('burst', u, null, '#c080ff'); u.pos = { q: op.q, r: op.r }; u.mov = 0; u.moveu = true; this.ev({ tipo: 'mover', id: u.id, caminho: [u.pos, u.pos] }); this.fx('burst', u, null, '#c080ff');
     this.msg(u.nome + ' se teletransporta.', 'info');
   };
-  const turnoB = B.turnoInimigo0G;
-  B.turnoInimigo0G = function* (u) {
-    if (!this.ativo(u)) return;
-    if (u.cond.atordoado) return;
-    if (u.cdEsp) for (const k in u.cdEsp) if (u.cdEsp[k] > 0) u.cdEsp[k]--;
-    this.puxarFilamentos(u);
-    yield* this.resolverQuedasG();
-    if (u.cond.confuso && u.confusoAgiu) return;
-    if (!u.ordemAtual) {
-      if (u.area) { if (u.acao) this.atacarEmArea(u); return; }
-      if (this.habilidadeAtiva(u)) return;
-      const h = u.hab || {};
-      if (h.teletransporte) this.teletransportar(u);
-      if (h.mergulho && h.voo && u.alto) u.mergulhou = true;
-      if (h.investida && u.acao && !u.moveu) {
-        const atq = this.ataquesDe(u).find(a => a.modo === 'corpo');
-        const alvo = this.inimigos(u).filter(x => this.ativo(x)).sort((a, b) => this.dist(u, a) - this.dist(u, b))[0];
-        if (atq && alvo && this.dist(u, alvo) > atq.alcHex) { const ops = this.investidaPara(u, alvo); if (ops.length && (yield* this.investirg(u, alvo, atq, ops.sort((x, y) => x.custo - y.custo)[0]))) return; }
-      }
-    }
-    yield* turnoB.call(this, u);
-    if (u.acao && !u.ordemAtual && this.ativo(u)) this.habilidadeAtiva(u);
-  };
-
   /* frascos e sopros são efeitos de área: valem contra enxames em dobro */
   for (const k of ['arremessarFrasco', 'sopro']) {
     const f = B[k];

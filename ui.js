@@ -825,7 +825,7 @@
     if (u.inconsciente) add('💤', 'Inconsciente', 'com 0 PV, não age. Novo dano exige teste de Fortitude para não morrer.');
     if (u.alto) add('', 'No ar', 'só criaturas que também voam o atingem em corpo a corpo, e ele só ataca em corpo a corpo quem está à mesma altura.');
     if (c.invisivel) add('👁', 'Invisível', 'os inimigos não o veem. A invisibilidade termina quando ele ataca, conjura ou fala' + (c.invisivel.s >= 3 ? ' (com 3 ou mais sucessos, só até o fim da vez dele).' : '.'));
-    else if (c.oculto) add('👁', 'Oculto', 'os inimigos não o veem. Deixa de estar oculto ao atacar ou ao ser descoberto; ataca com Vantagem enquanto oculto.');
+    else if (c.oculto) add('👁', 'Oculto', 'os inimigos não o veem. Deixa de estar oculto ao atacar ou ao ser descoberto. No começo da vez dos inimigos, quem estiver à vista deles e fora da cobertura é visto, e quem estiver em cobertura passa por um teste de Percepção; ataca com Vantagem enquanto oculto.');
     if (c.repelido) add('↔', 'Repelido', 'no começo da vez, usa todo o movimento para se afastar do dragão; a ação continua disponível.');
     if (c.sonoGas) add('💤', 'Sono', 'Inconsciente até o fim do efeito ou até sofrer dano.');
     if (c.envenenado) add('☠', 'Envenenado', 'ataca e faz testes de perícia com Desvantagem. Um antídoto ou a magia Neutralizar Veneno encerram a condição.');
@@ -1045,7 +1045,7 @@
     druida: 'Magia divina (Coluna de Chamas, Estrondo, Neutralizar Veneno); Metamorfose em animal Pequeno ou Médio (1×/dia). Gibão e couro, bordão, funda e azagaia.',
     meioelfo: 'Visão no Escuro; magia arcana (2 magias); conjura com armadura se tiver uma mão livre; lê pergaminhos (3º nível), mas não os escreve.',
     meioorc: 'Visão no Escuro; Fúria (+1d4 de dano corpo a corpo, CA −2, 1×/dia, sem gastar ação); Golpe Brutal; Pele Dura. Armadura leve, sem escudo.',
-    gnomo: 'Difícil de Acertar; besta e adaga; Experimentos: fabrica poções (Incomuns no nível 3, Raros no 6) pela metade do preço no Empório. No combate, conjura Espelho Falso e Invisibilidade.'
+    gnomo: 'Difícil de Acertar; besta e adaga; Experimentos: fabrica poções (Incomuns no nível 3, Raros no 6) pela metade do preço nas Poções da Enell. No combate, conjura Espelho Falso e Invisibilidade.'
   };
   let tvSel = null;
   const POS = [[35, 64], [44, 47], [55, 70], [66, 52], [77, 72], [87, 55], [50, 58]];
@@ -1099,20 +1099,22 @@
     $('esL').innerHTML = g.map(e => {
       const p = CC.criarDoElenco(e.id, 0), pl = esPlano[e.id] === undefined ? Math.min(1, (e.ouro || 0) >= 1 ? 1 : 0) : esPlano[e.id], falta = p.pvMax - p.pv;
       const tags = (e.doente ? '<span class="tag">Doente: ' + e.doente.nome + '</span>' : '') + (e.licantropia ? '<span class="tag">Licantropia</span>' : '');
-      return '<div class="pc"><h4>' + e.nome + '</h4><small>' + NOMES_CL[e.classe] + ' · Nível ' + e.nivel + ' · ' + (e.ouro || 0) + ' mo</small><div class="pvb"><i style="width:' + Math.round(100 * p.pv / p.pvMax) + '%"></i></div>PV ' + p.pv + '/' + p.pvMax + tags +
-        '<div class="mo" data-id="' + e.id + '">' + [0, 1, 2, 3].map(m => '<button data-m="' + m + '"' + (pl === m ? ' class="on"' : '') + ((e.ouro || 0) < m ? ' disabled' : '') + '>' + (m ? m + ' mo · +' + Math.min(falta, m * e.nivel) + ' PV' : 'Não descansa') + '</button>').join('') + '</div>' + prece(e) + trabalhoHtml(e) + '</div>';
+      return '<div class="pc"><h4>' + e.nome + '</h4><small>' + NOMES_CL[e.classe] + ' · Nível ' + e.nivel + ' · ' + (e.ouro || 0) + ' mo</small><div class="pvb"><i style="width:' + Math.round(100 * p.pv / p.pvMax) + '%"></i></div>PV ' + p.pv + '/' + p.pvMax + (p.vidaExtra ? ' · +' + p.vidaExtra + ' de Vida Extra' : '') + tags +
+        '<div class="mo" data-id="' + e.id + '">' + [0, 1, 2, 3].map(m => '<button data-m="' + m + '"' + (pl === m ? ' class="on"' : '') + ((e.ouro || 0) < m ? ' disabled' : '') + '>' + (m ? m + ' mo · +' + Math.min(falta, m * e.nivel) + ' PV' : 'Não descansa') + '</button>').join('') + (e.sexo === 'M' ? '<button data-m="merey"' + (pl === 'merey' ? ' class="on"' : '') + ((e.ouro || 0) < CC.PRECO_MEREY ? ' disabled' : '') + '>Visitar Casa de Merey · ' + CC.PRECO_MEREY + ' mo · todos os PV</button>' : '') + '</div>' + (CC.podeVisitar(e.id) ? '<button class="srv visitar" data-id="' + e.id + '">Visitar</button>' : '') + prece(e) + trabalhoHtml(e) + '</div>';
     }).join('') || '<div class="pc">Nenhum aventureiro no grupo.</div>';
+    $('esL').querySelectorAll('.visitar').forEach(b => b.onclick = () => { $('visitaT').textContent = CC.visitar(b.dataset.id); $('visita').style.display = 'flex'; });
     $('esL').querySelectorAll('.prece button').forEach(b => b.onclick = () => { const w = b.parentNode, r = CC.trocarMagia(b.dataset.id, w.querySelector('.pv').value, w.querySelector('.pn').value); $('esMsg').textContent = r.txt; estalagem(); });
     $('esL').querySelectorAll('.trab button').forEach(b => b.onclick = () => { const r = CC.trabalhar(b.closest('.trab').dataset.id, b.dataset.p); $('esMsg').textContent = r.txt; estalagem(); });
-    $('esL').querySelectorAll('.mo[data-id]').forEach(d => d.querySelectorAll('button').forEach(b => b.onclick = () => { esPlano[d.dataset.id] = +b.dataset.m; estalagem(); }));
+    $('esL').querySelectorAll('.mo[data-id]').forEach(d => d.querySelectorAll('button').forEach(b => b.onclick = () => { esPlano[d.dataset.id] = b.dataset.m === 'merey' ? 'merey' : +b.dataset.m; estalagem(); }));
   }
   function abrirEstalagem() { esPlano = {}; $('esMsg').innerHTML = ''; mostrar('estalagem'); estalagem(); }
   $('esDormir').onclick = () => {
     const g = CC.grupoIds.map(elenco).filter(e => e && !e.morto);
-    const rel = CC.descansar(g.map(e => ({ id: e.id, mo: esPlano[e.id] === undefined ? ((e.ouro || 0) >= 1 ? 1 : 0) : esPlano[e.id] })));
+    const rel = CC.descansar(g.map(e => ({ id: e.id, mo: esPlano[e.id] === undefined ? ((e.ouro || 0) >= 1 ? 1 : 0) : esPlano[e.id], merey: esPlano[e.id] === 'merey' })));
     $('esMsg').innerHTML = rel.length ? rel.map(r => '<b>' + r.nome + '</b>' + (r.pagou ? ' (' + r.pagou + ' mo)' : '') + ': ' + r.txt).join('<br>') : 'Ninguém descansou.';
     esPlano = {}; estalagem();
   };
+  $('visitaSair').onclick = () => { $('visita').style.display = 'none'; estalagem(); };
   $('esSair').onclick = () => { mostrar('cidade'); cidade(); };
   /* ---------- Templo ---------- */
   let tmQuem = null;
@@ -1226,17 +1228,17 @@
 
   /* ---------- cidade ---------- */
   const PREDIOS = [
-    { id: 'taverna', nome: 'Taverna do Leão Dourado', desc: 'Contrate aventureiros para o grupo.', x: 14, y: 32, w: 270, h: 190, cor: '#8a5a32', tela: abrirTaverna },
-    { id: 'emporio', nome: 'Empório do Alquimista', desc: 'Poções, pergaminhos e substâncias de alquimista. O Gnomo fabrica poções pela metade do preço.', x: 37, y: 52, w: 230, h: 150, cor: '#4f4a72', tela: () => abrirLoja('emporio') },
-    { id: 'estalagem', nome: 'Estalagem do Vau', desc: 'Descanso longo: recupera PV (1 a 3 por nível, de 1 a 3 mo), magias e usos diários.', x: 70, y: 62, w: 230, h: 140, cor: '#6a4a32', tela: () => abrirEstalagem() },
-    { id: 'templo', nome: 'Templo da Luz Pálida', desc: 'Cura doenças, quebra maldições e ressuscita os mortos recentes.', x: 14, y: 66, w: 220, h: 150, cor: '#6a6a7a', tela: () => abrirTemplo() },
+    { id: 'taverna', nome: 'Taverna do Cervo Imperial', placa: 'Taverna Cervo Imperial', desc: 'Contrate aventureiros para o grupo.', x: 14, y: 32, w: 270, h: 190, cor: '#8a5a32', tela: abrirTaverna },
+    { id: 'emporio', nome: 'Poções da Enell', placa: 'Poções da Enell', desc: 'Poções, pergaminhos e substâncias de alquimista. O Gnomo fabrica poções pela metade do preço.', x: 37, y: 52, w: 230, h: 150, cor: '#4f4a72', tela: () => abrirLoja('emporio') },
+    { id: 'estalagem', nome: 'Estalagem do Cervo Imperial', placa: 'Estalagem Cervo Imperial', desc: 'Descanso longo: recupera PV (1 a 3 por nível, de 1 a 3 mo), magias e usos diários.', x: 70, y: 62, w: 230, h: 140, cor: '#6a4a32', tela: () => abrirEstalagem() },
+    { id: 'templo', nome: 'Templo da Cidade de Prata', placa: 'Cidade de Prata', desc: 'Cura doenças, quebra maldições e ressuscita os mortos recentes.', x: 14, y: 66, w: 220, h: 150, cor: '#6a6a7a', tela: () => abrirTemplo() },
     { id: 'guilda', nome: 'Guilda de Mercenários', placa: 'Guilda de Mercenários', desc: 'Ajudantes à procura de trabalho: carregadores, guias e soldados. Cada um serve a um só personagem e não ocupa lugar no grupo.', x: 41, y: 76, w: 240, h: 120, cor: '#6e4444', tela: () => UI.abrirGuilda() },
     { id: 'mercado', nome: 'Mercado da Praça', placa: 'Mercado da Praça', desc: 'Objetos de uso comum e objetos especializados.', x: 38, y: 14, w: 250, h: 130, cor: '#4f6a4a', tela: () => abrirLoja('mercado') },
-    { id: 'ferraria', nome: 'Ferraria do Martelo de Ferro', desc: 'Compre e venda armas, armaduras e escudos.', x: 58, y: 34, w: 250, h: 180, cor: '#5d5a58', tela: () => abrirFerraria() }
+    { id: 'ferraria', nome: 'Ferraria de Joseph', placa: 'Ferraria de Joseph', desc: 'Compre e venda armas, armaduras e escudos.', x: 58, y: 34, w: 250, h: 180, cor: '#5d5a58', tela: () => abrirFerraria() }
   ];
   let predSel = null;
   function cidade() {
-    $('cidPred').innerHTML = PREDIOS.map(b => '<div class="pred' + (predSel === b.id ? ' sel' : '') + '" data-id="' + b.id + '" style="left:' + b.x + '%;top:' + b.y + '%;width:' + b.w + 'px"><div class="corpo" style="height:' + b.h + 'px;background:' + b.cor + '"><div class="teto"></div><div class="placa">' + (b.placa ? b.placa : b.nome.split(' ').slice(0, 1).join(' ') + (b.id === 'taverna' ? ' do Leão' : b.id === 'emporio' ? ' do Alquimista' : b.id === 'estalagem' ? ' do Vau' : b.id === 'templo' ? ' da Luz' : ' do Martelo')) + '</div><div class="porta"></div></div></div>').join('');
+    $('cidPred').innerHTML = PREDIOS.map(b => '<div class="pred' + (predSel === b.id ? ' sel' : '') + '" data-id="' + b.id + '" style="left:' + b.x + '%;top:' + b.y + '%;width:' + b.w + 'px"><div class="corpo" style="height:' + b.h + 'px;background:' + b.cor + '"><div class="teto"></div><div class="placa">' + (b.placa || b.nome)+ '</div><div class="porta"></div></div></div>').join('');
     $('cidPred').querySelectorAll('.pred').forEach(d => { d.onclick = () => { predSel = d.dataset.id; cidade(); }; d.ondblclick = () => PREDIOS.find(b => b.id === predSel).tela(); });
     const b = PREDIOS.find(x => x.id === predSel);
     $('cidN').textContent = b ? b.nome : 'Allfrendfell'; $('cidD').textContent = b ? b.desc : 'Escolha um local para visitar.'; $('cidEnt').disabled = !b;
@@ -1249,10 +1251,10 @@
   /* ---------- lojas: ferraria e empório ---------- */
   let loja = 'ferraria', frAba = 'A', frSel = null, frQuem = null, frMsg = '', frSelI = -1, frMat = '';
   const LOJAS = {
-    ferraria: { titulo: 'Ferraria do Martelo de Ferro', abas: [['A', 'Armas'], ['R', 'Armaduras'], ['E', 'Escudos'], ['V', 'Vender']], tipos: 'ARE' },
+    ferraria: { titulo: 'Ferraria de Joseph', abas: [['A', 'Armas'], ['R', 'Armaduras'], ['E', 'Escudos'], ['V', 'Vender']], tipos: 'ARE' },
     mercado: { titulo: 'Mercado da Praça', abas: [['C', 'Uso comum'], ['X', 'Especializados'], ['V', 'Vender']], tipos: 'O' },
-    emporio: { titulo: 'Empório do Alquimista', abas: [['P', 'Poções'], ['S', 'Pergaminhos'], ['Q', 'Alquimia'], ['V', 'Vender']], tipos: 'PSOM' },
-    templo: { titulo: 'Loja do Templo da Luz Pálida', abas: [['T', 'Objetos sagrados'], ['V', 'Vender']], tipos: 'O' }
+    emporio: { titulo: 'Poções da Enell', abas: [['P', 'Poções'], ['S', 'Pergaminhos'], ['Q', 'Alquimia'], ['I', 'Identificar'], ['V', 'Vender']], tipos: 'PSOM' },
+    templo: { titulo: 'Loja do Templo da Cidade de Prata', abas: [['T', 'Objetos sagrados'], ['V', 'Vender']], tipos: 'O' }
   };
   const RARIDADE = { comum: 'Comum', incomum: 'Incomum', raro: 'Raro', lendario: 'Lendário' };
   const kgTxt = k => String(Math.round(k * 100) / 100).replace('.', ',') + ' kg';
@@ -1307,16 +1309,21 @@
     }
     const doTipo = x => L.tipos.includes(x[0]) && (x[0] !== 'O' || CC.lojaDoObjeto(x.slice(2)) === loja);
     const inv = q.inv.filter(x => doTipo(x) && !CC.itemInfo(x).oculto);   // objeto não identificado não se vende
-    const itens = frAba === 'V' ? inv.concat(eqs.map(x => x[0])) : itensLoja(q, frAba);
+    const itens = frAba === 'I' ? q.inv.filter(x => CC.itemInfo(x).oculto) : frAba === 'V' ? inv.concat(eqs.map(x => x[0])) : itensLoja(q, frAba);
     const espDe = i => (frAba === 'V' && i >= inv.length) ? eqs[i - inv.length][1] : null;
     if (frSel && !itens.includes(frSel)) frSel = null;
     fgSel = frQuem;
     const idx = itens.map((id, i) => ({ id, i }));
-    const rotulo = id => id[0] === 'W' ? 'escrever 100 mo' : frAba === 'V' ? venda(id) + ' mo' : (fabrica(q, id) ? 'fabricar ' + custoFabricar(id) + ' mo' : CC.precoItem(id) + ' mo');
-    $('frLista').innerHTML = idx.length ? idx.map(({ id, i }) => '<div class="frI' + (frSel === id && (frAba !== 'V' || frSelI === i) ? ' sel' : '') + (CC.podeUsar(q.classe, id) ? ' nao' : '') + '" data-i="' + i + '"><span>' + nomeItem(id) + (espDe(i) ? ' <small>(equipado)</small>' : '') + '</span><span>' + rotulo(id) + ' <small style="color:#a89468">· ' + kgTxt(CC.kgItem(id)) + '</small></span></div>').join('') : '<div class="frI">Nada para vender na mochila de ' + q.nome + '.</div>';
+    const rotulo = id => frAba === 'I' ? CC.precoIdentificar(id) + ' mo' : id[0] === 'W' ? 'escrever 100 mo' : frAba === 'V' ? venda(id) + ' mo' : (fabrica(q, id) ? 'fabricar ' + custoFabricar(id) + ' mo' : CC.precoItem(id) + ' mo');
+    $('frLista').innerHTML = idx.length ? idx.map(({ id, i }) => '<div class="frI' + (frSel === id && (frAba !== 'V' || frSelI === i) ? ' sel' : '') + (CC.podeUsar(q.classe, id) ? ' nao' : '') + '" data-i="' + i + '"><span' + (CC.itemSemEfeito(id) ? ' style="color:#ff5a4a"' : '') + '>' + nomeItem(id) + (espDe(i) ? ' <small>(equipado)</small>' : '') + '</span><span>' + rotulo(id) + ' <small style="color:#a89468">· ' + kgTxt(CC.kgItem(id)) + '</small></span></div>').join('') + (itens.some(CC.itemSemEfeito) ? '<div style="font-size:12.5px;padding:6px;color:#ff8a7a">Em vermelho: itens que ainda não têm efeito no jogo.</div>' : '') : '<div class="frI">' + (frAba === 'I' ? 'Nenhum objeto por identificar na mochila de ' : 'Nada para vender na mochila de ') + q.nome + '.</div>';
     $('frLista').querySelectorAll('.frI[data-i]').forEach(d => d.onclick = () => { frSelI = +d.dataset.i; frSel = itens[frSelI]; frMsg = ''; ferraria(); });
     let pv = '<h3>Selecione um item</h3>', fab = false, bloqueio = '';
-    if (frSel) {
+    if (frSel && frAba === 'I') {
+      const c = CC.precoIdentificar(frSel);
+      pv = '<h3>' + nomeItem(frSel) + '</h3><div class="lin"><span>Identificação por Enell</span><span>' + c + ' mo</span></div><div class="lin"><span>Raridade</span><span>' + CC.encDe(frSel).rar.replace('lendario', 'lendário') + '</span></div>' +
+        '<button class="bt verm" id="frAcao"' + (q.ouro < c ? ' disabled' : '') + '>Identificar</button>';
+    }
+    else if (frSel) {
       const ef = efId(), err = CC.podeUsar(q.classe, ef), pr = frAba === 'V' ? venda(frSel) : CC.precoItem(ef);
       fab = frAba !== 'V' && fabrica(q, ef); const esc = frSel[0] === 'W';
       if (esc && q.nivel < CC.NIVEL_ESCRITA) bloqueio = 'A Escrita de Pergaminhos exige o nível ' + CC.NIVEL_ESCRITA + '.';
@@ -1326,13 +1333,15 @@
       pv = '<h3>' + nomeItem(ef) + '</h3>' + mats + detalhes(ef).map(([a, b]) => '<div class="lin"><span>' + a + '</span><span style="text-align:right;max-width:65%">' + b + '</span></div>').join('') +
         (frAba === 'V' ? '<div class="lin"><span>Valor de venda (metade)</span><span>' + pr + ' mo</span></div>' : '') +
         (fab ? '<div class="lin"><span>Custo de fabricação (metade; perdido se falhar)</span><span>' + custo + ' mo</span></div>' : '') +
+        (CC.itemSemEfeito(ef) ? '<div class="av" style="color:#ff5a4a">Ainda sem efeito no jogo.</div>' : '') +
         (err ? '<div class="av">' + q.nome + ': ' + err + '</div>' : '') + (bloqueio ? '<div class="av">' + bloqueio + '</div>' : '') +
         '<button class="bt verm" id="frAcao"' + (frAba !== 'V' && (q.ouro < custo || bloqueio) ? ' disabled' : '') + '>' + (frAba === 'V' ? 'Vender' : fab ? 'Fabricar' : esc ? 'Escrever' : 'Comprar') + '</button>';
     }
     $('frPrev').innerHTML = pv + '<div class="av" style="color:#e8d4a0">' + frMsg + '</div>';
     $('frPrev').querySelectorAll('[data-m]').forEach(b => b.onclick = () => { frMat = b.dataset.m; frMsg = ''; ferraria(); });
     if ($('frAcao')) $('frAcao').onclick = () => {
-      if (frAba === 'V') { const ep = espDe(frSelI); if (ep) CC.desequipar(q, ep); const k = q.inv.lastIndexOf(frSel); if (k < 0) return; const v = venda(frSel); q.inv.splice(k, 1); q.ouro += v; frMsg = nomeItem(frSel) + ' vendido por ' + v + ' mo.'; frSel = null; }
+      if (frAba === 'I') { frMsg = CC.identificarPago(q, frSel); frSel = null; }
+      else if (frAba === 'V') { const ep = espDe(frSelI); if (ep) CC.desequipar(q, ep); const k = q.inv.lastIndexOf(frSel); if (k < 0) return; const v = venda(frSel); q.inv.splice(k, 1); q.ouro += v; frMsg = nomeItem(frSel) + ' vendido por ' + v + ' mo.'; frSel = null; }
       else if (frSel[0] === 'W') {
         if (q.ouro < 100 || bloqueio) return; q.ouro -= 100;
         const p = CC.criarDoElenco(q.id, 0), c = CC.conjuracao(p.dados), m = frSel.slice(2);
@@ -1396,7 +1405,7 @@
     const a0 = CC.ARMAS[q.arma], atq = CC.bonusAtaque(p, a0, a0.cat === 'disparo' ? 'disparo' : 'corpo'), sg = x => (x >= 0 ? '+' : '') + x;
     $('fgE').innerHTML = '<h2>' + e.nome + '</h2><div style="color:#bda97f">' + cl.nome + ' · Nível ' + e.nivel + (e.principal ? ' · principal' : '') + '</div><div style="color:#bda97f;font-size:14px">XP ' + p.xp + (e.nivel < 10 ? ' / ' + CC.XP_NIVEL[e.nivel] : ' (nível máximo)') + '</div>' + (CC.nivelPendente(e) > 0 ? '<button class="bt verm" id="fgLvl" style="margin-top:8px;padding:8px 14px;font-size:17px"' + (emBatalha() ? ' disabled' : '') + '>Subir para o nível ' + (e.nivel + 1) + '</button>' : '') +
       '<h4>Atributos</h4><table>' + A.map(([n, k]) => '<tr><td>' + n + '</td><td>' + p.attr[k] + '</td><td>' + modTxt(p.attr[k]) + '</td></tr>').join('') + '</table>' +
-      '<h4>Combate</h4><table><tr><td>PV</td><td>' + p.pv + '/' + p.pvMax + '</td></tr><tr><td>CA</td><td>' + p.caBase + '</td></tr><tr><td>Ataque</td><td>' + sg(atq) + '</td></tr><tr><td>Deslocamento</td><td>' + p.deslM + ' m</td></tr><tr><td>Carga</td><td style="color:' + (p.faixaCarga ? '#ff8a6a' : 'inherit') + '">' + kgTxt(p.peso) + ' / ' + kgTxt(p.carga) + '</td></tr></table>' + (p.faixaCarga ? '<div style="font-size:13px;color:#ff8a6a">' + (p.faixaCarga === 3 ? 'Carga excessiva: não consegue andar.' : 'Sobrecarregado: deslocamento reduzido.') + '</div>' : '') +
+      '<h4>Combate</h4><table><tr><td>PV</td><td>' + p.pv + '/' + p.pvMax + (p.vidaExtra ? ' (+' + p.vidaExtra + ' VE)' : '') + '</td></tr><tr><td>CA</td><td>' + p.caBase + '</td></tr><tr><td>Ataque</td><td>' + sg(atq) + '</td></tr><tr><td>Deslocamento</td><td>' + p.deslM + ' m</td></tr><tr><td>Carga</td><td style="color:' + (p.faixaCarga ? '#ff8a6a' : 'inherit') + '">' + kgTxt(p.peso) + ' / ' + kgTxt(p.carga) + '</td></tr></table>' + (p.faixaCarga ? '<div style="font-size:13px;color:#ff8a6a">' + (p.faixaCarga === 3 ? 'Carga excessiva: não consegue andar.' : 'Sobrecarregado: deslocamento reduzido.') + '</div>' : '') +
       '<h4>Resistências</h4><table><tr><td>Fortitude</td><td>' + p.res.fort + '%</td></tr><tr><td>Reflexos</td><td>' + p.res.ref + '%</td></tr><tr><td>Vontade</td><td>' + p.res.von + '%</td></tr></table>';
     const maoDir = q.arma === 'desarmado' ? null : q.arma, dois = maoDir && CC.ARMAS[maoDir].mao === 2;
     const livre = emBatalha() ? ' disabled' : '';
