@@ -1,0 +1,205 @@
+/* Telas do mundo: trilhas e viagem no mapa, acampamento, ajudantes, magias usadas na cidade, Bestiário e jogo salvo. */
+(function () {
+  'use strict';
+  const UI = window.UI, $ = id => document.getElementById(id);
+  const elen = id => CC.ELENCO.find(x => x.id === id);
+  const grupo = () => CC.grupoIds.map(elen).filter(e => e && !e.morto);
+  const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+
+  const estilo = document.createElement('style');
+  estilo.textContent = `
+  #mdl { position:fixed; inset:0; z-index:90; display:none; align-items:center; justify-content:center; background:#000b; font-family:Georgia,serif; color:#ecdcb6; }
+  #mdl .cx { width:760px; max-width:94vw; max-height:86vh; overflow:auto; padding:18px 20px; background:linear-gradient(#2a1c12,#150d08); border:3px solid #8a6a2f; border-radius:5px; }
+  #mdl h3 { margin:0 0 10px; font-weight:normal; font-size:25px; color:#f4e4b6; } #mdl h4 { margin:14px 0 6px; font-weight:normal; font-size:18px; color:#e0b860; }
+  #mdl .ln { display:flex; gap:10px; align-items:center; justify-content:space-between; padding:7px 0; border-bottom:1px solid #3a2a18; font-size:15px; } #mdl small { color:#bda97f; }
+  #mdl button { font:700 14px Georgia,serif; color:#f4e4b6; background:linear-gradient(#4a3010,#2a1a08); border:2px solid #c9a44c; border-radius:4px; padding:7px 14px; cursor:pointer; white-space:nowrap; }
+  #mdl button:disabled { opacity:.4; cursor:default; } #mdl .msg { margin:10px 0 0; color:#ffe39a; font-size:14px; min-height:18px; } #mdl .rod { display:flex; gap:10px; justify-content:flex-end; margin-top:14px; }
+  #mdl select { background:#1c130d; color:#ecdcb6; border:1px solid #8a6a2f; padding:4px; font-family:Georgia,serif; }
+  #btnBest, #btnAcampar { position:absolute; right:14px; z-index:3; padding:10px 22px; font:700 17px Georgia,serif; color:#f2dfae; background:linear-gradient(#4a3010,#2a1a08); border:2px solid #c9a44c; border-radius:4px; cursor:pointer; }
+  #btnBest { top:66px; } #btnAcampar { top:118px; }
+  #mundoOnde { position:absolute; right:14px; bottom:18px; padding:8px 14px; background:#1c130dee; border:2px solid #8a6a2f; border-radius:4px; color:#e9d9b4; font-size:14px; max-width:340px; z-index:3; }
+  #cidExtra { position:absolute; left:22px; top:16px; display:flex; gap:10px; z-index:3; } #cidExtra .bt { font-size:17px; padding:9px 18px; }
+  .best-stats { display:grid; grid-template-columns:repeat(4,1fr); gap:6px 14px; font-size:15px; } .best-stats b { color:#e0b860; font-weight:normal; display:block; font-size:12px; }
+  #tiCont { display:block; width:300px; margin:10px auto; font-size:28px; }`;
+  document.head.appendChild(estilo);
+  const mdl = document.createElement('div'); mdl.id = 'mdl'; mdl.innerHTML = '<div class="cx"></div>'; document.body.appendChild(mdl);
+  const cx = mdl.firstChild;
+  const abrir = html => { cx.innerHTML = html; mdl.style.display = 'flex'; };
+  const fechar = () => { mdl.style.display = 'none'; };
+  const liga = (sel, fn) => cx.querySelectorAll(sel).forEach(b => b.onclick = () => fn(b));
+  UI.fecharModal = fechar;
+  // Aviso na tela a cada gravação: confirma o salvamento ou mostra por que ele falhou.
+  const selo = document.createElement('div'); selo.id = 'seloSalvo'; document.body.appendChild(selo);
+  selo.style.cssText = 'position:fixed;left:50%;top:104px;transform:translateX(-50%);z-index:200;display:none;padding:10px 22px;border:2px solid #c9a44c;border-radius:4px;background:#1c130df2;color:#f4e4b6;font:700 18px Georgia,serif;text-align:center;pointer-events:none;max-width:80vw';
+  let seloT = null;
+  const salvarB = CC.salvar;
+  CC.salvar = function () {
+    const ok = salvarB();
+    selo.textContent = ok ? 'Jogo Salvo · Dia ' + CC.dia : 'O jogo NÃO foi salvo' + (CC.erroSalvar ? ': ' + CC.erroSalvar : '.');
+    selo.style.borderColor = ok ? '#c9a44c' : '#ff5a4a'; selo.style.display = 'block';
+    clearTimeout(seloT); seloT = setTimeout(() => { selo.style.display = 'none'; }, ok ? 4000 : 12000);
+    return ok;
+  };
+  function aviso(titulo, texto, depois) {
+    abrir('<h3>' + titulo + '</h3><div style="font-size:15px;line-height:1.5">' + texto + '</div><div class="rod"><button data-ok>Continuar</button></div>');
+    liga('[data-ok]', () => { fechar(); if (depois) depois(); });
+  }
+
+  /* ---------- título: continuar o jogo salvo ---------- */
+  if (CC.lerSalvo()) {
+    const b = document.createElement('button'); b.className = 'bt verm'; b.id = 'tiCont'; b.textContent = 'Continuar';
+    $('titulo').insertBefore(b, $('tiIni')); $('tiIni').textContent = 'Novo jogo'; b.onclick = () => UI.continuar();
+  }
+
+  /* ---------- mapa: trilhas, lugar do grupo, viagem ---------- */
+  UI.trilhas = function () {
+    const v = CC.VILA; let s = '';
+    for (const [a, b] of CC.CAMINHOS) {
+      const p = CC.ponto(a), q = CC.ponto(b), mx = (p.x + q.x) / 2 + (q.y - p.y) * .05, my = (p.y + q.y) / 2 - (q.x - p.x) * .05;
+      s += '<path d="M' + p.x + ' ' + p.y + ' Q' + mx + ' ' + my + ' ' + q.x + ' ' + q.y + '" fill="none" stroke="#4d2c10" stroke-width="4" stroke-dasharray="3 11" stroke-linecap="round"/>';
+    }
+    s += '<g class="pino" data-vila="1"><rect x="' + (v.x - 16) + '" y="' + (v.y - 14) + '" width="32" height="28" fill="#5a4730" stroke="#f2dfae" stroke-width="3"/><path d="M' + (v.x - 20) + ' ' + (v.y - 14) + 'l20 -18 20 18z" fill="#7a1d12" stroke="#f2dfae" stroke-width="2"/><text x="' + (v.x + 26) + '" y="' + (v.y + 8) + '">' + v.nome + '</text></g>';
+    const aqui = CC.ponto(CC.local);
+    s += '<g><circle cx="' + aqui.x + '" cy="' + (aqui.y - 36) + '" r="11" fill="#2b5fb3" stroke="#fff" stroke-width="3"/><path d="M' + (aqui.x - 6) + ' ' + (aqui.y - 27) + 'l6 10 6 -10z" fill="#2b5fb3"/></g>';
+    return s;
+  };
+  function atualizarMapa() {
+    UI.desenharPinos();
+    const vg = $('pinos').querySelector('[data-vila]'); if (vg) vg.onclick = () => irParaVila();
+    $('btnTav').textContent = CC.local === 'vila' ? 'Entrar na vila' : 'Voltar à vila';
+    $('btnAcampar').style.display = CC.local === 'vila' ? 'none' : 'block';
+    const aj = grupo().reduce((s, e) => s + (e.ajudantes || []).length, 0);
+    $('mundoOnde').innerHTML = 'Dia ' + CC.dia + ' · o grupo está em <b>' + CC.ponto(CC.local).nome + '</b><br>Rações: ' + CC.racoesDoGrupo() + ' · aventureiros: ' + grupo().length + (aj ? ' · ajudantes: ' + aj : '');
+  }
+  const mundo = $('mundo');
+  mundo.insertAdjacentHTML('beforeend', '<button id="btnBest">Bestiário</button><button id="btnAcampar">Acampar (descanso longo)</button><div id="mundoOnde"></div>');
+
+  function encontrar(enc, noite, depois) {
+    aviso(noite ? 'Ataque ao acampamento' : 'Encontro na trilha', enc.n + ' × ' + enc.def.nome + (noite ? ' atacam durante a noite.' : ' cruzam o caminho do grupo.'), () => {
+      UI.ponto = null; UI.etapa = null; UI.aventura = { encontro: true, nova: () => CC.batalhaEncontro(enc, noite) };
+      UI.depoisDoEncontro = depois || null;
+      UI.mostrar('batalha'); UI.novaBatalha();
+    });
+  }
+  // Abre a janela de viagem até o destino e chama `chegou` quando o grupo chega.
+  function viagem(destino, chegou) {
+    const n = CC.diasAte(destino), g = grupo(), p = CC.ponto(destino), bt = CC.batedor();
+    if (!n) return chegou();
+    const imp = CC.impedeViajar(destino, 'racoes');
+    abrir('<h3>Viagem até ' + p.nome + '</h3><p style="font-size:15px">São ' + n + ' dia(s) de trilha. O grupo tem ' + CC.racoesDoGrupo() + ' ração(ões) para ' + g.length + ' aventureiro(s). Os ajudantes recebem o salário de cada dia.</p>' +
+      '<div class="ln"><span><b>Levar rações</b><br><small>Gasta ' + (g.length * n) + ' ração(ões).' + (imp ? ' ' + imp : '') + '</small></span><button data-m="racoes"' + (imp ? ' disabled' : '') + '>Partir</button></div>' +
+      '<div class="ln"><span><b>Viver da terra</b><br><small>A cada dia, ' + bt.e.nome + ' testa Sobrevivência (' + (bt.bonus >= 0 ? '+' : '') + bt.bonus + ') contra CD 12. Passando, as rações são poupadas. Falhando, o grupo come das rações ou, sem elas, cada um perde 1d4 PV.</small></span><button data-m="terra">Partir</button></div>' +
+      '<div class="rod"><button data-x>Ficar</button></div>');
+    liga('[data-x]', fechar);
+    liga('[data-m]', b => {
+      const r = CC.viajar(destino, b.dataset.m); if (!r.ok) return aviso('Viagem', r.txt);
+      atualizarMapa();
+      aviso('A caminho de ' + p.nome, r.txt.replace(/(Dia \d+:)/g, '<br>$1'), () => { if (r.encontro) encontrar(r.encontro, false, destino === 'vila' ? 'vila' : null); else chegou(); });
+    });
+  }
+  const irParaVila = () => viagem('vila', () => { UI.mostrar('cidade'); UI.cidade(); });
+  $('btnTav').onclick = irParaVila;
+  const entrarBatalha = $('viajar').onclick;
+  $('viajar').onclick = () => {
+    const p = UI.ponto; if (!UI.aventura || !p) return;
+    viagem(p.id, () => { atualizarMapa(); entrarBatalha(); });
+  };
+  $('btnAcampar').onclick = () => {
+    const imp = CC.impedeAcampar(), g = grupo();
+    abrir('<h3>Acampar nos ermos</h3><p style="font-size:15px">Um descanso longo pede saco de dormir e uma ração para cada aventureiro. Os ajudantes não contam. Devolve 1 PV por nível, as magias bloqueadas e os usos diários. Há 1 chance em 6 de um ataque durante a noite.</p>' +
+      (imp ? '<p style="color:#ff9a7a">' + imp + '</p>' : '') + '<div class="rod"><button data-ok' + (imp ? ' disabled' : '') + '>Descansar (' + g.length + ' rações)</button><button data-x>Voltar</button></div>');
+    liga('[data-x]', fechar);
+    liga('[data-ok]', () => { const r = CC.acampar(); atualizarMapa(); if (r.interrompido) aviso('Descanso interrompido', r.txt, () => encontrar(r.encontro, true)); else aviso('Descanso longo', r.txt); });
+  };
+
+  const aoMostrarAnt = UI.aoMostrar;
+  UI.aoMostrar = t => {
+    if (aoMostrarAnt) aoMostrarAnt(t);
+    if (t === 'mundo') {
+      atualizarMapa();
+      // depois de um encontro a caminho da vila, o grupo entra na vila
+      if (UI.depoisDoEncontro === 'vila') { UI.depoisDoEncontro = null; setTimeout(() => { UI.mostrar('cidade'); UI.cidade(); }, 0); }
+    }
+  };
+  // voltarMapa redesenha os pinos depois de montar a tela
+  const fimM = $('fimM').onclick;
+  $('fimM').onclick = () => { fimM(); if (UI.telaAtual() === 'mundo') atualizarMapa(); };
+  $('cidMapa').onclick = () => { UI.voltarMapa(); atualizarMapa(); };
+
+  /* ---------- vila: Guilda de Mercenários (ajudantes) ---------- */
+  $('cidade').insertAdjacentHTML('beforeend', '<div id="cidExtra"><button class="bt" id="cidMag">Conjurar magias</button></div>');
+  let ajQuem = null, ajMsg = '';
+  function telaGuilda() {
+    const g = grupo(); if (!g.some(e => e.id === ajQuem)) ajQuem = g[0].id;
+    const e = elen(ajQuem), lista = e.ajudantes || [];
+    const bn = CC.bonusPericia(CC.criarDoElenco(ajQuem, 0), 'Persuasão');
+    const ficha = t => 'PV ' + t.pv + ' · CA ' + t.ca + ' · ataque +' + t.atq + ' · ' + t.dano + '. ' + t.nota;
+    const oferta = (chave, titulo, t, botao) => { const imp = CC.impedeContratar(ajQuem, chave); return '<div class="ln"><span><b>' + titulo + '</b><br><small>' + ficha(t) + (imp ? ' <span style="color:#ff9a7a">' + imp + '</span>' : '') + '</small></span><button data-c="' + chave + '"' + (imp ? ' disabled' : '') + '>' + botao + '</button></div>'; };
+    const cand = CC.listaCandidatos();
+    abrir('<h3>Guilda de Mercenários</h3><div>Quem contrata: <select id="ajSel">' + g.map(x => '<option value="' + x.id + '"' + (x.id === ajQuem ? ' selected' : '') + '>' + x.nome + '</option>').join('') + '</select> <small>Carisma ' + e.attrs.car + ' · mantém até ' + CC.maxAjudantes(e) + ' ajudante(s) · moral deles ' + CC.moralAjudantes(e) + ' · Persuasão ' + (bn >= 0 ? '+' : '') + bn + ' · ' + (e.ouro || 0) + ' mo</small></div>' +
+      '<h4>Ajudantes de ' + e.nome + '</h4>' + (lista.length ? lista.map(a => { const t = CC.AJUDANTES[a.tipo]; return '<div class="ln"><span><b>' + a.nome + '</b><br><small>PV ' + a.pv + '/' + t.pv + ' · CA ' + t.ca + ' · ataque +' + t.atq + ' · ' + t.dano + (t.salario ? ' · ' + t.salario + ' mo por dia' : '') + ' · moral ' + CC.moralDe(e, a) + (a.devendo ? ' · devendo ' + a.devendo + ' mo' : '') + '</small></span><button data-d="' + a.id + '">Dispensar</button></div>'; }).join('') : '<small>Nenhum.</small>') +
+      '<h4>À procura de trabalho</h4><small>Para o candidato aceitar, quem contrata testa Persuasão contra CD 10. A lista muda depois de cada combate. O salário do primeiro dia é pago na contratação.</small>' +
+      (cand.length ? cand.map(c => { const t = CC.AJUDANTES[c.tipo]; return oferta(c.id, c.nome + ' — ' + t.nome.toLowerCase() + ', ' + t.salario + ' mo por dia', t, 'Contratar'); }).join('') : '<div class="ln"><small>Não há mais ninguém por enquanto.</small></div>') +
+      '<h4>À venda</h4>' + oferta('cao', 'Cão de guerra — ' + CC.AJUDANTES.cao.preco + ' mo', CC.AJUDANTES.cao, 'Comprar') +
+      '<div class="msg">' + ajMsg + '</div><div class="rod"><button data-x>Sair</button></div>');
+    $('ajSel').onchange = () => { ajQuem = $('ajSel').value; ajMsg = ''; telaGuilda(); };
+    liga('[data-x]', fechar);
+    liga('[data-d]', b => { CC.dispensarAjudante(ajQuem, b.dataset.d); telaGuilda(); });
+    liga('[data-c]', b => { const top = cx.scrollTop; ajMsg = CC.contratarAjudante(ajQuem, b.dataset.c).txt; telaGuilda(); cx.scrollTop = top; });
+  }
+  UI.abrirGuilda = () => { ajMsg = ''; telaGuilda(); cx.scrollTop = 0; };
+
+  /* ---------- vila: magias fora do combate ---------- */
+  let mgQuem = null, mgMsg = '';
+  function telaMagias() {
+    const g = grupo().filter(e => CC.magiasDeCidade(e.id).length);
+    if (!g.length) return aviso('Conjurar magias', 'Ninguém do grupo conhece magias que se usem fora do combate.');
+    if (!g.some(e => e.id === mgQuem)) mgQuem = g[0].id;
+    const e = elen(mgQuem);
+    const alvoSel = m => {
+      const t = CC.alvoDeCidade(m); if (!t) return '';
+      const op = t === 'membro' ? grupo().map(x => [x.id, x.nome]) : t === 'morto' ? CC.ELENCO.filter(x => x.morto && !x.perdido && (x.mortoDias || 0) <= 2).map(x => [x.id, x.nome]) : CC.periciasTodas().map(p => [p, p]);
+      const sel = k => '<select data-alvo="' + m + '">' + op.map((o, i) => '<option value="' + o[0] + '"' + (i === k ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select> ';
+      return m === 'ler_as_estrelas' ? '<small>perícias (a 2ª e a 3ª só valem com 3 sucessos):</small><br>' + sel(0) + sel(1) + sel(2) : sel(-1);
+    };
+    abrir('<h3>Conjurar magias</h3><div>Conjurador: <select id="mgSel">' + g.map(x => '<option value="' + x.id + '"' + (x.id === mgQuem ? ' selected' : '') + '>' + x.nome + '</option>').join('') + '</select> <small>' + CC.criarDoElenco(mgQuem, 0).dados + 'd6 de conjuração · ' + (e.ouro || 0) + ' mo</small></div>' +
+      CC.magiasDeCidade(mgQuem).map(m => { const mg = CC.MAGIAS[m], imp = CC.impedeConjurar(mgQuem, m), c = CC.custoConjurarCidade(mgQuem, m); return '<div class="ln"><span title="' + esc(CC.textoMagia(m)) + '"><b' + (CC.magiaSemEfeito(m) ? ' class="semef"' : '') + '>' + mg.nome + '</b> <small>' + (mg.tempo || 'Ação') + (c ? ' · ' + c + ' mo em ingredientes' : '') + (CC.temEfeitoCidade(m) ? '' : ' · efeito não implementado') + (imp ? ' · <span style="color:#ff9a7a">' + imp + '</span>' : '') + '</small><br><small>' + (CC.DADOS_MAGIA[m] ? CC.DADOS_MAGIA[m].texto : mg.desc) + '</small></span><span style="white-space:nowrap">' + alvoSel(m) + '<button data-mg="' + m + '"' + (imp ? ' disabled' : '') + '>Conjurar</button></span></div>'; }).join('') +
+      '<div class="msg">' + mgMsg + '</div><div class="rod"><button data-x>Fechar</button></div>');
+    $('mgSel').onchange = () => { mgQuem = $('mgSel').value; mgMsg = ''; telaMagias(); };
+    liga('[data-x]', fechar);
+    liga('[data-mg]', b => { const m = b.dataset.mg, sels = [...cx.querySelectorAll('[data-alvo="' + m + '"]')]; mgMsg = CC.conjurarFora(mgQuem, m, sels.length ? sels.map(x => x.value).join('|') : null).txt; telaMagias(); });
+  }
+  $('cidMag').onclick = () => { mgMsg = ''; telaMagias(); };
+
+  /* ---------- Bestiário ---------- */
+  let bi = 0, ordem = null, ultimoFiltro = '';
+  const BEST = () => window.DADOS_BESTIARIO || { desc: {}, hab: {} };
+  function explicacoes(m) {
+    const txt = ' ' + (m.habilidades || '').toLowerCase(), out = [];
+    for (const k in BEST().hab) { const kk = k.toLowerCase(); let i = txt.indexOf(kk); while (i >= 0 && (/[a-zà-ú]/.test(txt[i - 1] || '') || /[a-zà-ú]/.test(txt[i + kk.length] || ''))) i = txt.indexOf(kk, i + 1); if (i >= 0) out.push([i, k, BEST().hab[k]]); }
+    return out.sort((a, b) => a[0] - b[0]);
+  }
+  function ficha() {
+    if (!ordem) ordem = DADOS_MONSTROS.slice();
+    const m = ordem[bi], bonus = a => a.bonus !== undefined ? (a.bonus >= 0 ? '+' : '') + a.bonus : '—';
+    const magias = [...new Set([...(m.magias || []), ...((CC.LISTAS_MAGIA || {})[m.id] || []).map(x => typeof x === 'string' ? x : x.id || x[0])])].filter(x => CC.MAGIAS[x]);
+    const notas = Object.keys(CC.SEM_EFEITO || {}).filter(k => CC.SEM_EFEITO[k] && (m.habilidades || '').toLowerCase().includes(k.toLowerCase())).map(k => k + ': ' + CC.SEM_EFEITO[k]);
+    abrir('<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><button data-n="-1">◀ Anterior</button><span><small>Criatura ' + (bi + 1) + ' de ' + ordem.length + '</small></span><button data-n="1">Próxima ▶</button></div>' +
+      '<h3 style="margin-top:12px">' + m.nome + '</h3><small>' + [m.grupo, m.tipo, m.tamanho].filter(Boolean).join(' · ') + '</small>' +
+      '<p style="font-size:14px;line-height:1.45">' + (m.desc || BEST().desc[m.nome] || (m.racas ? 'Usa a ficha do papel (' + m.racas.join(', ') + '). ' + (BEST().desc[m.racas[0]] || '') : BEST().desc[m.grupo === 'Dragões' ? 'Dragão' : m.nome] || '')) + '</p>' +
+      '<div class="best-stats"><span><b>PV</b>' + m.pv + ' (' + m.dv + 'd' + m.dado + ')</span><span><b>CA</b>' + m.ca + '</span><span><b>Deslocamento</b>' + String(m.desl_m).replace('.', ',') + ' m</span><span><b>XP</b>' + m.xp + '</span><span><b>Fortitude</b>' + (m.res.for || '—') + '</span><span><b>Reflexos</b>' + (m.res.ref || '—') + '</span><span><b>Vontade</b>' + (m.res.von || '—') + '</span><span><b>Moral</b>' + (m.moral || '—') + '</span></div>' +
+      '<h4>Ataques</h4>' + ((m.ataques || []).map(a => '<div class="ln"><span>' + (a.n > 1 ? a.n + ' × ' : '') + a.nome + ' <small>alcance ' + String(a.alc_m || 1.5).replace('.', ',') + ' m</small></span><span>' + bonus(a) + ' · ' + a.dano + '</span></div>').join('') || '<small>Nenhum.</small>') +
+      '<h4>Habilidades</h4><div style="font-size:15px">' + (m.habilidades || 'Nenhuma.') + '</div>' + explicacoes(m).map(x => '<p style="margin:6px 0;font-size:14px"><b>' + x[1] + '.</b> <small>' + x[2] + '</small></p>').join('') +
+      (notas.length ? '<p style="color:#ff9a7a;font-size:13px">No jogo — ' + notas.join('; ') + '.</p>' : '') +
+      (magias.length ? '<h4>Magias no jogo</h4><div style="font-size:14px">' + magias.map(x => '<span title="' + esc(CC.textoMagia(x)) + '">' + CC.MAGIAS[x].nome + '</span>').join(', ') + '</div>' : '') +
+      '<h4>Imunidades</h4><div style="font-size:14px">' + (m.imunidades || 'Nenhuma.') + '</div><h4>Posses</h4><div style="font-size:14px">' + (m.posses || 'Nenhuma.') + '</div><h4>Encontro</h4><div style="font-size:14px">' + (m.encontro || '—') + '</div>' +
+      '<div class="rod"><select id="bIr">' + ordem.map((x, i) => '<option value="' + i + '"' + (i === bi ? ' selected' : '') + '>' + x.nome + '</option>').join('') + '</select><button data-t>Testar em combate</button><button data-x>Fechar</button></div>');
+    cx.scrollTop = 0;
+    liga('[data-n]', b => { bi = (bi + +b.dataset.n + ordem.length) % ordem.length; ficha(); });
+    liga('[data-x]', fechar);
+    $('bIr').onchange = () => { bi = +$('bIr').value; ficha(); };
+    liga('[data-t]', () => { fechar(); UI.ponto = null; UI.etapa = null; UI.aventura = { encontro: false, teste: true, nova: () => CC.batalhaEncontro({ def: m, n: 1 }) }; UI.mostrar('batalha'); UI.novaBatalha(); });
+  }
+  $('btnBest').onclick = ficha;
+  addEventListener('keydown', e => { if (mdl.style.display !== 'flex' || !cx.querySelector('#bIr')) return; if (e.key === 'ArrowRight') { bi = (bi + 1) % ordem.length; ficha(); } if (e.key === 'ArrowLeft') { bi = (bi - 1 + ordem.length) % ordem.length; ficha(); } if (e.key === 'Escape') fechar(); });
+})();

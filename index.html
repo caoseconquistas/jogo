@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Caos &amp; Conquistas Tático — protótipo de combate</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --ouro:#c9a24b; --ouro2:#7a5a22; --fundo:#0e0b0a; --painel:#1a1412; --painel2:#241b17; --tinta:#eadfc4; --sutil:#a99877; --azul:#3b78d8; --verm:#c0392b; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; background:var(--fundo); color:var(--tinta); font-family:Georgia,'Times New Roman',serif; overflow:hidden; user-select:none; }
+  #jogo { position:fixed; inset:0; }
+  canvas { position:absolute; inset:0; width:100%; height:100%; display:block; }
+  .painel { position:absolute; background:linear-gradient(180deg,var(--painel2),var(--painel)); border:2px solid var(--ouro2); outline:1px solid #000; box-shadow:inset 0 0 0 1px #3a2a1a, 0 4px 16px #000a; border-radius:3px; }
+  #ordem { left:8px; top:8px; width:64px; padding:6px 4px; display:flex; flex-direction:column; gap:5px; max-height:calc(100% - 230px); overflow:hidden; }
+  .chip { width:54px; height:54px; border:2px solid #4a3a2a; border-radius:3px; position:relative; display:flex; align-items:center; justify-content:center; font-size:22px; font-weight:bold; color:#fff; text-shadow:0 1px 2px #000; cursor:pointer; }
+  .chip.a { border-color:#3b78d8; } .chip.i { border-color:#b03a2e; }
+  .chip.sel { box-shadow:0 0 0 2px var(--ouro); }
+  .chip.off { opacity:.35; filter:grayscale(1); }
+  .chip.feito::after { content:'✓'; position:absolute; right:2px; bottom:0; font-size:13px; color:#9fd89f; }
+  .chip small { position:absolute; left:0; right:0; bottom:0; height:5px; background:#300; } .chip small i { display:block; height:100%; background:#d03a2a; }
+  #rodada { right:8px; top:8px; padding:8px 16px; text-align:center; min-width:150px; }
+  #camera { right:8px; top:84px; padding:6px; gap:4px; display:none; flex-direction:column; align-items:stretch; width:44px; } #camera button { padding:4px 0; font-size:18px; line-height:1; cursor:pointer; background:#2a2418; color:#e8dcc0; border:1px solid #6b5a3a; border-radius:4px; } #camera button:hover { background:#3a3122; } #camera small { color:var(--sutil); font-size:10px; text-align:center; }
+  #rodada b { font-size:20px; letter-spacing:.5px; } #rodada div { color:var(--sutil); font-size:13px; margin-top:2px; }
+  #ficha { left:8px; bottom:8px; width:430px; height:150px; display:flex; padding:8px; gap:10px; }
+  #retrato { width:118px; height:132px; border:2px solid var(--ouro2); border-radius:3px; display:flex; align-items:center; justify-content:center; font-size:56px; color:#fff; text-shadow:0 2px 4px #000; flex:none; }
+  #dados { flex:1; font-size:14px; line-height:1.25; }
+  #dados h2 { margin:0; font-size:21px; font-weight:normal; } #dados .cl { color:var(--sutil); font-size:13px; margin-bottom:5px; }
+  .linha { display:flex; justify-content:space-between; gap:8px; } .linha span:first-child { color:var(--sutil); }
+  .barra { height:15px; background:#2a1010; border:1px solid #000; border-radius:2px; position:relative; margin:3px 0 4px; }
+  .barra i { display:block; height:100%; background:linear-gradient(#e24a3a,#a02418); border-radius:1px; } .barra span { position:absolute; inset:0; text-align:center; font-size:11px; line-height:15px; color:#fff; text-shadow:0 1px 1px #000; }
+  #acoes { left:448px; bottom:8px; padding:8px; display:flex; gap:6px; flex-wrap:wrap; max-width:calc(100% - 448px - 420px); min-height:150px; align-content:flex-start; }
+  .btn { background:linear-gradient(#3a2a1e,#241912); color:var(--tinta); border:1px solid var(--ouro2); border-radius:3px; padding:7px 10px; font:inherit; font-size:13px; cursor:pointer; min-width:92px; text-align:left; }
+  .btn:hover:not(:disabled) { border-color:var(--ouro); background:linear-gradient(#4a3626,#2e2118); }
+  .btn:disabled { opacity:.38; cursor:default; } .btn.on { border-color:#ffd56b; box-shadow:0 0 6px #ffd56b88; }
+  .btn small { display:block; color:var(--sutil); font-size:11px; margin-top:1px; }
+  .btn.fim { border-color:#7a2a1e; margin-left:auto; } .btn.fim:hover:not(:disabled) { border-color:#e06a4a; }
+  #dica { position:absolute; left:50%; transform:translateX(-50%); bottom:170px; background:#000c; border:1px solid var(--ouro2); padding:5px 12px; border-radius:3px; font-size:13px; pointer-events:none; opacity:0; transition:opacity .15s; white-space:nowrap; }
+  #diario { right:8px; bottom:8px; width:404px; height:150px; padding:6px 8px; overflow-y:auto; font-size:12.5px; line-height:1.35; user-select:text; }
+  #diario div { margin-bottom:2px; } .acerto { color:#f0c27a; } .erro { color:#b8ab92; } .morte { color:#ff7a6a; } .info { color:#9cc4ee; } .magia { color:#d4a8ff; } .cura { color:#8fe0a0; } .rodada { color:var(--ouro); border-top:1px solid #4a3a2a; padding-top:3px; margin-top:3px; }
+  #tip { position:absolute; pointer-events:none; background:#000d; border:1px solid var(--ouro2); padding:6px 9px; font-size:12.5px; border-radius:3px; display:none; max-width:260px; line-height:1.35; }
+  #mundo { position:fixed; inset:0; z-index:20; background:radial-gradient(ellipse at 50% 45%,#c9b27a 0%,#a98d57 55%,#6e5632 100%); display:flex; font-family:Georgia,serif; color:#2b1c0e; }
+  #mundo svg { position:absolute; inset:0; width:100%; height:100%; }
+  #mundoT { position:absolute; top:14px; left:0; right:0; text-align:center; font-size:38px; letter-spacing:10px; color:#3a2410; text-shadow:0 1px 0 #e8d7a8; pointer-events:none; }
+  #lista { position:absolute; left:14px; top:70px; bottom:84px; width:330px; background:#1c130dee; border:2px solid #8a6a2f; border-radius:4px; padding:14px; color:#e9d9b4; overflow:auto; }
+  #lista h2 { margin:0 0 4px; font-weight:normal; font-size:21px; color:#e0b860; } #lista .sub { color:#a89574; font-size:13px; margin-bottom:12px; }
+  .aven { border:1px solid #6b4f26; border-radius:3px; padding:10px; margin-bottom:8px; cursor:pointer; background:#2a1d13; } .aven:hover { border-color:#e0b860; } .aven.sel { border-color:#ffd56b; box-shadow:0 0 8px #ffd56b66; background:#3a281a; }
+  .aven.trav { opacity:.5; cursor:default; } .aven.trav:hover { border-color:#6b4f26; }
+  .aven b { display:block; font-size:16px; color:#f2dfae; } .aven span { font-size:13px; color:#b8a684; }
+  #viajar { position:absolute; left:14px; bottom:18px; width:330px; padding:16px; font:700 22px Georgia,serif; letter-spacing:3px; color:#f2dfae; background:linear-gradient(#6a2416,#3c130b); border:2px solid #c9a44c; border-radius:4px; cursor:pointer; } #viajar:disabled { opacity:.4; cursor:default; }
+  .pino { cursor:pointer; } .pino circle.o { fill:#7a1d12; stroke:#f2dfae; stroke-width:3; } .pino:hover circle.o, .pino.sel circle.o { fill:#c0301e; } .pino text { font:bold 15px Georgia; fill:#2b1c0e; paint-order:stroke; stroke:#e8d7a8; stroke-width:4px; }
+  #taverna { position:fixed; inset:0; z-index:25; font-family:Georgia,serif; color:#ecdcb6; overflow:hidden;
+    background:radial-gradient(ellipse at 50% 30%,#4a2a14 0%,#2a160a 55%,#120904 100%); }
+  #taverna .piso { position:absolute; left:0; right:0; bottom:0; top:36%; background:repeating-linear-gradient(90deg,transparent 0 78px,#0006 78px 80px),linear-gradient(#4a3326,#2a1c14); border-top:6px solid #3b2514; }
+  #taverna .tapete { position:absolute; background:repeating-linear-gradient(45deg,#5a1722 0 10px,#6c2330 10px 12px); border:4px double #c9a44c88; opacity:.75; }
+  #taverna .balcao { position:absolute; left:20%; top:20%; width:34%; height:90px; background:linear-gradient(#6b4423,#3d2512); border:3px solid #1b0f07; border-radius:4px; }
+  #taverna .lareira { position:absolute; right:3%; top:14%; width:15%; height:26%; background:#3b3536; border:6px solid #241d1e; } #taverna .lareira i { position:absolute; left:20%; right:20%; bottom:8%; height:46%; background:radial-gradient(#ffd76a,#e0701a 55%,#7a1d0a); border-radius:50% 50% 12% 12%; }
+  #tvTit { position:absolute; top:10px; left:50%; transform:translateX(-50%); text-align:center; }
+  #tvTit .faixa { font-size:34px; color:#f4e4b6; padding:6px 60px; border:3px solid #c9a44c; background:#1b0f08ee; border-radius:4px; text-shadow:0 2px 4px #000; }
+  #tvTit .sub { margin-top:6px; font-size:17px; color:#e8d4a0; text-shadow:0 1px 3px #000; }
+  #tvSlots { display:flex; gap:12px; justify-content:center; margin-top:10px; padding:10px; background:#1b0f08dd; border:3px solid #8a6a2f; border-radius:4px; }
+  .slot { width:92px; height:92px; border:3px solid #c9a44c; background:#120a05; border-radius:4px; display:flex; align-items:center; justify-content:center; flex-direction:column; font-size:12px; text-align:center; cursor:pointer; position:relative; }
+  .slot.vazio { color:#c9a44c; font-size:46px; cursor:default; } .slot.sel { box-shadow:0 0 12px #ffd56b; }
+  .slot .nm { position:absolute; bottom:2px; left:0; right:0; background:#000a; font-size:12px; padding:1px; } .slot .prin { position:absolute; top:2px; left:4px; font-size:11px; color:#ffd56b; text-shadow:0 1px 2px #000; }
+  .retr { width:100%; height:100%; display:flex; align-items:center; justify-content:center; font-size:42px; font-weight:bold; color:#fff; text-shadow:0 2px 4px #000; border-radius:3px; }
+  #tvFicha { position:absolute; left:10px; top:150px; width:300px; padding:14px; background:#150d08f0; border:3px solid #8a6a2f; border-radius:4px; }
+  #tvFicha .cab { display:flex; gap:12px; align-items:center; } #tvFicha .ret { width:104px; height:104px; border:2px solid #c9a44c; flex:none; }
+  #tvFicha h2 { margin:0; font-size:26px; font-weight:normal; color:#f4e4b6; } #tvFicha .cl { color:#bda97f; font-size:14px; }
+  #tvFicha table { width:100%; margin:12px 0 8px; font-size:17px; border-collapse:collapse; } #tvFicha td { padding:2px 4px; } #tvFicha td:nth-child(2) { text-align:right; } #tvFicha td:nth-child(3) { color:#bda97f; text-align:right; }
+  #tvFicha .der { display:flex; justify-content:space-between; font-size:15px; padding:2px 4px; border-top:1px solid #3a2a18; }
+  #tvFicha .hab { font-size:12.5px; color:#bda97f; margin:8px 0; line-height:1.35; }
+  #tvBtn { width:100%; margin-top:8px; padding:12px; font:700 20px Georgia,serif; color:#f4e4b6; background:linear-gradient(#6a2416,#3c130b); border:2px solid #c9a44c; border-radius:4px; cursor:pointer; } #tvBtn:disabled { opacity:.4; cursor:default; }
+  .cand { position:absolute; width:96px; margin-left:-48px; text-align:center; cursor:pointer; transition:transform .1s; } .cand:hover { transform:translateY(-4px); }
+  .cand .fig { width:54px; height:84px; margin:0 auto; border-radius:26px 26px 8px 8px; border:2px solid #000; display:flex; align-items:center; justify-content:center; font:bold 24px Georgia; color:#fff; text-shadow:0 2px 3px #000; position:relative; }
+  .cand .fig:before { content:''; position:absolute; top:-24px; left:11px; width:28px; height:28px; border-radius:50%; background:#e2c19a; border:2px solid #000; }
+  .cand .nome { margin-top:6px; background:#000b; border-radius:3px; font-size:13px; padding:1px 4px; } .cand .nome small { display:block; color:#bda97f; font-size:11px; }
+  .cand.sel .fig { box-shadow:0 0 14px 4px #ffd56b; } .cand.contratado { opacity:.45; } .cand.contratado .nome:after { content:'✓ no grupo'; display:block; font-size:11px; color:#8fd18f; }
+  #tvSair { position:absolute; right:22px; bottom:18px; padding:14px 40px; font:700 24px Georgia,serif; color:#f4e4b6; background:linear-gradient(#4a3010,#2a1a08); border:3px solid #c9a44c; border-radius:4px; cursor:pointer; }
+  #btnTav { position:absolute; right:14px; top:14px; padding:10px 22px; font:700 17px Georgia,serif; color:#f2dfae; background:linear-gradient(#4a3010,#2a1a08); border:2px solid #c9a44c; border-radius:4px; cursor:pointer; z-index:3; }
+  #fim { position:absolute; inset:0; display:none; align-items:center; justify-content:center; background:#000a; }
+  #fim .caixa { padding:26px 40px; text-align:center; min-width:380px; } #fim h1 { margin:0 0 8px; font-size:34px; font-weight:normal; color:var(--ouro); }
+  #nota { position:absolute; left:50%; top:8px; transform:translateX(-50%); font-size:11px; color:var(--sutil); background:#0008; padding:3px 10px; border-radius:3px; pointer-events:none; }
+
+  .tela { position:fixed; inset:0; display:none; font-family:Georgia,serif; color:#ecdcb6; overflow:hidden; }
+  .bt { padding:12px 34px; font:700 22px Georgia,serif; color:#f4e4b6; background:linear-gradient(#4a3010,#2a1a08); border:3px solid #c9a44c; border-radius:4px; cursor:pointer; }
+  .bt:hover:not(:disabled) { filter:brightness(1.25); } .bt:disabled { opacity:.45; cursor:default; }
+  .bt.verm { background:linear-gradient(#6a2416,#3c130b); }
+  #titulo { z-index:40; background:radial-gradient(ellipse at 50% 40%,#3a2a1c 0%,#150e09 70%,#050302 100%); flex-direction:column; align-items:center; justify-content:center; text-align:center; }
+  #titulo h1 { margin:0; font-size:78px; font-weight:normal; color:#f0d58a; text-shadow:0 4px 0 #3a2208,0 0 40px #c9a44c66; letter-spacing:3px; }
+  #titulo h2 { margin:6px 0 40px; font-size:40px; font-weight:normal; color:#d8c08a; letter-spacing:14px; text-transform:uppercase; }
+  #titulo .bt { display:block; width:300px; margin:10px auto; font-size:28px; }
+  #titulo small { position:absolute; bottom:14px; color:#7a6a4c; font-size:13px; }
+  #selecao { z-index:40; background:radial-gradient(ellipse at 50% 30%,#2f2217,#0d0805 80%); flex-direction:column; align-items:center; }
+  #selecao h1 { margin:22px 0 4px; font-size:38px; font-weight:normal; color:#f4e4b6; } #selecao .sub { color:#bda97f; margin-bottom:16px; }
+  #clGrade { display:grid; grid-template-columns:repeat(4,200px); gap:14px; }
+  .clc { height:150px; padding:10px; background:#1b1008ee; border:3px solid #5a4423; border-radius:4px; text-align:center; cursor:pointer; position:relative; }
+  .clc .fg { width:54px; height:54px; margin:0 auto 6px; border-radius:50%; border:2px solid #000; display:flex; align-items:center; justify-content:center; font:700 26px Georgia; color:#fff; text-shadow:0 2px 3px #000; }
+  .clc b { display:block; font-size:19px; color:#f4e4b6; font-weight:normal; } .clc span { font-size:11.5px; color:#bda97f; line-height:1.3; display:block; margin-top:3px; }
+  .clc.sel { border-color:#ffd56b; box-shadow:0 0 16px #ffd56b88; } .clc.off { opacity:.4; cursor:default; } .clc.off:after { content:'em breve'; position:absolute; top:4px; right:8px; font-size:11px; color:#c9a44c; }
+  #crCols { display:flex; gap:14px; align-items:flex-start; margin-top:2px; }
+  .crC { background:#1b1008ee; border:2px solid #5a4423; border-radius:4px; padding:10px 14px; color:#e9d9b4; height:520px; overflow:auto; } #crA { width:310px; } #crB { width:500px; } #crC { width:370px; }
+  .crC h3 { margin:0 0 6px; font-weight:normal; color:#e0b860; font-size:19px; } .crC .dica { color:#a89574; font-size:12.5px; margin:8px 0; line-height:1.35; }
+  #crB #clGrade { grid-template-columns:repeat(4,1fr); gap:8px; } #crB .clc { height:78px; padding:5px; border-width:2px; } #crB .clc .fg { width:30px; height:30px; font-size:16px; margin:0 auto 2px; } #crB .clc b { font-size:15px; } #crB .clc span { display:none; }
+  #crResumo { margin-top:12px; font-size:14px; line-height:1.5; color:#d8c8a0; } #crResumo b { color:#f4e4b6; font-weight:normal; }
+  #crChips { display:flex; gap:6px; margin:8px 0; min-height:42px; } .chip { width:42px; height:38px; font:700 19px Georgia; background:#150d08; color:#f4e4b6; border:2px solid #8a6a2f; border-radius:4px; cursor:pointer; } .chip.sel { border-color:#ffd56b; background:#6b4a14; box-shadow:0 0 8px #ffd56b88; } .chip.usado { opacity:.25; cursor:default; }
+  .arow { display:flex; align-items:center; padding:6px 8px; margin-bottom:4px; background:#150d08; border:2px solid #3b2a14; border-radius:4px; cursor:pointer; font-size:16px; } .arow:hover { border-color:#8a6a2f; } .arow .an { flex:1; } .arow .av { width:36px; text-align:center; font:700 18px Georgia; color:#ffe9a0; } .arow .am { width:34px; text-align:right; color:#bda97f; } .arow .rec { color:#e0b860; font-size:12px; margin-left:4px; }
+  #pick { display:none; position:fixed; left:50%; transform:translateX(-50%); top:64px; z-index:40; align-items:center; gap:10px; max-width:80vw; background:#140d08f2; border:2px solid var(--ouro2); border-radius:4px; padding:8px 14px; font-size:15px; }
+  #pick .bt { font-size:14px; padding:4px 14px; }
+  .semef, button .semef, label .semef { color:#ff5a4a !important; }
+  .opc { display:flex; align-items:center; gap:8px; padding:4px 6px; font-size:14.5px; cursor:pointer; border-radius:3px; } .opc:hover { background:#2a1d13; } .opc.fixa { color:#bda97f; cursor:default; } .opc input { accent-color:#e0b860; width:16px; height:16px; }
+  #crFalta { color:#ff9a7a; font-size:14px; margin-top:8px; min-height:18px; }
+  #lvl { position:fixed; inset:0; z-index:90; display:none; align-items:center; justify-content:center; background:#000c; font-family:Georgia,serif; }
+  #lvlCx { width:620px; max-height:90%; overflow:auto; background:#1c130d; border:3px solid #c9a44c; border-radius:4px; padding:18px 24px; color:#e9d9b4; } #lvlCx h2 { margin:0 0 4px; font-weight:normal; color:#f4e4b6; font-size:28px; } #lvlCx h4 { margin:14px 0 6px; color:#e0b860; font-weight:normal; letter-spacing:1px; text-transform:uppercase; font-size:14px; }
+  .lrow { display:flex; align-items:center; gap:8px; padding:5px 8px; background:#150d08; border:1px solid #3b2a14; margin-bottom:3px; } .lrow .n { flex:1; } .lrow button { width:30px; height:28px; font:700 18px Georgia; background:#3a281a; color:#f4e4b6; border:1px solid #8a6a2f; cursor:pointer; } .lrow .v { width:70px; text-align:center; }
+  #lvlMsg { color:#ff9a7a; min-height:20px; margin:8px 0; font-size:14px; }
+  #selSexo { display:flex; } .sx { width:48px; height:46px; font:700 20px Georgia; background:#150d08; color:#bda97f; border:2px solid #5a4423; cursor:pointer; } .sx:first-child { border-radius:4px 0 0 4px; } .sx:last-child { border-radius:0 4px 4px 0; border-left:0; } .sx.on { background:#6b4a14; color:#ffe9a0; border-color:#ffd56b; }
+  #selRod { margin-top:18px; display:flex; gap:14px; align-items:center; } #selRod input { font:18px Georgia; padding:10px; background:#150d08; color:#f4e4b6; border:2px solid #8a6a2f; border-radius:4px; width:220px; }
+  #cidade { z-index:26; background:linear-gradient(#6b8cae 0%,#c9d6df 38%,#6f5a3a 38.2%,#5a4730 100%); }
+  #cidade:before { content:''; position:absolute; left:0; right:0; top:40%; bottom:0; background:repeating-linear-gradient(90deg,#0000 0 120px,#0003 120px 122px),repeating-linear-gradient(0deg,#0000 0 60px,#0002 60px 62px); }
+  #cidT { position:absolute; top:12px; left:50%; transform:translateX(-50%); font-size:34px; color:#f4e4b6; text-shadow:0 2px 6px #000; padding:4px 50px; background:#1b0f08cc; border:3px solid #c9a44c; border-radius:4px; }
+  .pred { position:absolute; cursor:pointer; text-align:center; transition:transform .12s; } .pred:hover { transform:translateY(-5px); }
+  .pred .corpo { position:relative; margin:0 auto; border:3px solid #1b0f07; border-radius:3px 3px 0 0; } .pred .teto { position:absolute; left:-14px; right:-14px; top:-46px; height:56px; clip-path:polygon(0 100%,50% 0,100% 100%); background:#7b3a20; border:0; }
+  .pred .placa { position:absolute; left:50%; transform:translateX(-50%); top:22px; background:#3b2512; border:3px solid #c9a44c; padding:5px 14px; font-size:20px; color:#f4e4b6; white-space:nowrap; z-index:2; }
+  .pred .porta { position:absolute; bottom:0; left:50%; width:44px; height:70px; margin-left:-22px; background:#2d190b; border:3px solid #120a04; border-radius:22px 22px 0 0; }
+  .pred.sel .corpo { box-shadow:0 0 22px 6px #ffd56b; }
+  #cidInfo { position:absolute; left:16px; bottom:16px; width:340px; padding:14px; background:#150d08f2; border:3px solid #8a6a2f; border-radius:4px; }
+  #cidInfo h3 { margin:0 0 4px; font-size:23px; font-weight:normal; color:#f4e4b6; } #cidInfo p { margin:0 0 10px; font-size:14px; color:#bda97f; min-height:38px; } #cidInfo .bt { width:100%; padding:10px; font-size:20px; }
+  #cidMapa { position:absolute; right:22px; bottom:18px; }
+  #estalagem, #templo { z-index:27; background:radial-gradient(ellipse at 50% 35%,#5a4330,#1c120b 80%); }
+  #templo { background:radial-gradient(ellipse at 50% 30%,#4c4a5a,#14121c 80%); }
+  .ptit { position:absolute; top:10px; left:50%; transform:translateX(-50%); font-size:32px; color:#f4e4b6; padding:5px 50px; border:3px solid #c9a44c; background:#1b0f08ee; border-radius:4px; white-space:nowrap; }
+  .psub { position:absolute; top:70px; left:50%; transform:translateX(-50%); width:80%; text-align:center; font-size:17px; color:#d8c493; text-shadow:0 2px 4px #000; }
+  .plista { position:absolute; top:118px; left:30px; right:30px; bottom:130px; overflow:auto; display:flex; flex-wrap:wrap; gap:14px; align-content:flex-start; }
+  .pc { width:300px; padding:10px 12px; background:#1b1008ee; border:3px solid #5a4423; border-radius:4px; color:#f4e4b6; font-size:16px; } .pc h4 { margin:0 0 4px; font-weight:normal; font-size:21px; } .pc small { color:#bda97f; display:block; }
+  .pc .pvb { height:12px; background:#3b1410; border:1px solid #000; margin:6px 0; } .pc .pvb i { display:block; height:100%; background:#b8322a; }
+  .pc .mo { display:flex; gap:6px; margin-top:8px; flex-wrap:wrap; } .pc .mo button, .pc .srv { font:15px Georgia,serif; color:#f4e4b6; background:#3b2512; border:2px solid #7a5a2c; border-radius:3px; padding:4px 9px; cursor:pointer; } .pc .mo button.on { border-color:#ffd56b; background:#6b4a1a; } .pc .mo button:disabled, .pc .srv:disabled { opacity:.4; cursor:default; }
+  .pc .trab { margin-top:12px; } .pc .tag { display:inline-block; font-size:13px; padding:1px 6px; border-radius:3px; margin:2px 3px 0 0; background:#5a2a14; color:#ffd9a0; } .pc.morto { border-color:#6a2a2a; opacity:.92; } .pc .srv { display:block; margin-top:8px; width:100%; }
+  .pmsg { position:absolute; left:30px; right:300px; bottom:20px; max-height:100px; overflow:auto; font-size:16px; color:#f4e4b6; background:#000a; padding:6px 10px; border-radius:4px; min-height:24px; }
+  #esDormir, #tmLoja { position:absolute; right:22px; bottom:90px; } #esSair, #tmSair { position:absolute; right:22px; bottom:18px; }
+  #ferraria { z-index:27; background:radial-gradient(ellipse at 50% 35%,#4a3524,#1c120b 80%); }
+  #frT { position:absolute; top:10px; left:50%; transform:translateX(-50%); font-size:32px; color:#f4e4b6; padding:5px 50px; border:3px solid #c9a44c; background:#1b0f08ee; border-radius:4px; white-space:nowrap; }
+  #frAbas { position:absolute; left:16px; top:70px; display:flex; gap:6px; } #frAbas button { padding:8px 16px; font:17px Georgia; color:#e8d4a0; background:#2a1a0e; border:2px solid #6a5026; border-radius:4px 4px 0 0; cursor:pointer; } #frAbas button.on { background:#4a3010; border-color:#c9a44c; color:#fff; }
+  #frLista { position:absolute; left:16px; top:112px; bottom:190px; width:46%; overflow:auto; background:#150d08ee; border:3px solid #8a6a2f; padding:6px; }
+  .frI { display:flex; justify-content:space-between; padding:7px 10px; font-size:17px; border-bottom:1px solid #3a2a18; cursor:pointer; } .frI:hover { background:#3a2a18; } .frI.sel { background:#5a3a14; } .frI.nao { color:#a07a6a; } .frI small { color:#bda97f; }
+  #frPrev { position:absolute; left:calc(46% + 34px); top:112px; right:16px; bottom:190px; padding:18px; background:#150d08ee; border:3px solid #8a6a2f; font-size:18px; }
+  #frPrev h3 { margin:0 0 10px; font-size:28px; font-weight:normal; color:#f4e4b6; } #frPrev .lin { display:flex; justify-content:space-between; padding:5px 0; border-bottom:1px solid #3a2a18; } #frPrev .av { margin:12px 0; color:#ff9a7a; font-size:15px; } #frPrev .bt { width:100%; margin-top:14px; }
+  #tmMsg { bottom:190px; }
+  .prece { margin-top:8px; font-size:14px; color:#f4e4b6; } .prece select { font-size:13px; display:block; width:100%; margin:2px 0; } .prece button { font-size:13px; cursor:pointer; }
+  #frMochilas, #tmMochilas { position:absolute; left:16px; bottom:16px; display:flex; gap:12px; }
+  .moc { width:150px; height:160px; padding:8px; text-align:center; background:#1b1008ee; border:3px solid #5a4423; border-radius:4px; cursor:pointer; } .moc.sel { border-color:#ffd56b; box-shadow:0 0 14px #ffd56b88; } .moc .mi { font-size:44px; line-height:1.1; } .moc b { display:block; font-weight:normal; font-size:17px; color:#f4e4b6; } .moc .ou { color:#ffd56b; font-size:19px; margin-top:6px; } .moc small { display:block; color:#bda97f; font-size:12px; }
+  #frSair { position:absolute; right:22px; bottom:18px; }
+  #btnFicha { position:fixed; right:200px; top:14px; z-index:70; display:none; padding:10px 22px; font:700 17px Georgia,serif; color:#f2dfae; background:linear-gradient(#4a3010,#2a1a08); border:2px solid #c9a44c; border-radius:4px; cursor:pointer; }
+  #fichaG { z-index:80; background:#000b; align-items:center; justify-content:center; }
+  #fgCx { width:min(1060px,96vw); height:min(640px,94vh); background:linear-gradient(#2a1c12,#150d08); border:4px solid #8a6a2f; border-radius:5px; padding:14px; position:relative; display:flex; flex-direction:column; }
+  #fgAbas { display:flex; gap:6px; margin-bottom:10px; } #fgAbas button { padding:6px 16px; font:17px Georgia; color:#e8d4a0; background:#2a1a0e; border:2px solid #6a5026; border-radius:4px; cursor:pointer; } #fgAbas button.on { background:#4a3010; border-color:#c9a44c; color:#fff; }
+  #fgCorpo { flex:1; display:flex; gap:14px; min-height:0; } #fgCorpo > div { background:#150d08ee; border:2px solid #5a4423; padding:12px; overflow:auto; }
+  #fgE { width:300px; } #fgM { flex:1; } #fgD { width:300px; }
+  #fgCx h2 { margin:0 0 4px; font-size:27px; font-weight:normal; color:#f4e4b6; } #fgCx h4 { margin:12px 0 6px; font-weight:normal; color:#c9a44c; font-size:15px; letter-spacing:1px; text-transform:uppercase; }
+  #fgCx table { width:100%; border-collapse:collapse; font-size:16px; } #fgCx td { padding:2px 4px; border-bottom:1px solid #3a2a18; } #fgCx td:not(:first-child) { text-align:right; }
+  .esp { display:flex; align-items:center; gap:8px; margin:6px 0; padding:8px; border:2px solid #5a4423; background:#1b1008; border-radius:3px; } .esp .rot { width:90px; color:#bda97f; font-size:13px; } .esp .nome { flex:1; font-size:16px; color:#f4e4b6; } .esp.bloq .nome { color:#7a6a52; }
+  .mi2 { display:flex; align-items:center; gap:6px; padding:5px 6px; border-bottom:1px solid #3a2a18; font-size:15px; } .mi2 .n { flex:1; } .mi2 small { color:#bda97f; } .mi2.nao .n { color:#a07a6a; }
+  .mini { padding:3px 9px; font:13px Georgia; color:#f4e4b6; background:#3a2412; border:1px solid #c9a44c; border-radius:3px; cursor:pointer; } .mini:disabled { opacity:.35; cursor:default; }
+  #fgMsg { color:#ff9a7a; min-height:20px; font-size:14px; margin-top:6px; } #fgFechar { position:absolute; right:14px; top:12px; padding:6px 20px; font-size:17px; }
+  #frPrev .mats .bt { width:auto; margin-top:0; }
+  .mats { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 10px; } .mats .mini { font-size:13px; padding:5px 9px; } .mats .mini.on { outline:2px solid #e8d4a0; filter:brightness(1.25); } .mats small { opacity:.8; }
+  #equip { position:fixed; inset:0; z-index:75; display:none; align-items:center; justify-content:center; background:#000a; }
+  #equip .cx { width:620px; max-height:80vh; overflow:auto; padding:16px; background:linear-gradient(#2a1c12,#150d08); border:3px solid #8a6a2f; border-radius:5px; font-family:Georgia,serif; color:#ecdcb6; }
+  #equip h3 { margin:0 0 10px; font-weight:normal; font-size:24px; color:#f4e4b6; } #equip .f { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:7px 10px; border-bottom:1px solid #3a2a18; font-size:15px; } #equip .f small { color:#bda97f; } #equip .mini { font-size:13px; padding:3px 9px; margin-left:4px; }
+  #reac, #ord, #dard, #avb { position:fixed; inset:0; z-index:80; display:none; align-items:center; justify-content:center; background:#000a; }
+  #reac .cx, #ord .cx, #dard .cx, #avb .cx .cx { width:620px; max-height:80vh; overflow:auto; padding:16px; background:linear-gradient(#2a1c12,#150d08); border:3px solid #8a6a2f; border-radius:5px; font-family:Georgia,serif; color:#ecdcb6; }
+  #reac h3, #ord h3, #dard h3, #avb h3 h3 { margin:0 0 10px; font-weight:normal; font-size:24px; color:#f4e4b6; } #reac .f, #ord .f, #dard .f, #avb .f { padding:8px 10px; border-bottom:1px solid #3a2a18; cursor:pointer; font-size:15px; } #reac .f:hover, #ord .f:hover { background:#4a3010; } #reac small, #ord small, #dard small, #avb small { color:#bda97f; }
+  #fug, #man, #meta { position:fixed; inset:0; z-index:75; display:none; align-items:center; justify-content:center; background:#000a; }
+  #fug .cx, #man .cx, #meta .cx { width:620px; max-height:80vh; overflow:auto; padding:16px; background:linear-gradient(#2a1c12,#150d08); border:3px solid #8a6a2f; border-radius:5px; font-family:Georgia,serif; color:#ecdcb6; }
+  #fug h3, #man h3, #meta h3 { margin:0 0 10px; font-weight:normal; font-size:24px; color:#f4e4b6; } #man .f, #meta .f { display:flex; justify-content:space-between; gap:10px; padding:7px 10px; border-bottom:1px solid #3a2a18; cursor:pointer; font-size:15px; } #man .f:hover, #meta .f:hover { background:#4a3010; } #meta .f small { color:#bda97f; }
+  #man .f.off { opacity:.45; cursor:default; }
+</style>
+</head>
+<body>
+<div id="jogo">
+  <canvas id="tela"></canvas>
+  <div id="nota">Protótipo de combate — arte provisória</div>
+  <div id="ordem" class="painel"></div>
+  <div id="rodada" class="painel"><b>Rodada 1</b><div>Ordem de ação</div></div>
+  <div id="ficha" class="painel"><div id="retrato"></div><div id="dados"></div></div>
+  <div id="acoes" class="painel"></div>
+  <div id="diario" class="painel"></div>
+  <div id="camera" class="painel"><button id="zmMais" title="Aproximar (roda do mouse ou +)">+</button><button id="zmMenos" title="Afastar (roda do mouse ou −)">−</button><button id="zmCentro" title="Centralizar (tecla 0)">⌂</button><small title="Arraste o mapa ou use as setas / WASD">mover</small></div>
+  <div id="dica"></div>
+  <div id="tip"></div>
+  <div id="fim"><div class="caixa painel" style="position:relative"><h1 id="fimT"></h1><div id="fimX" style="margin-bottom:16px"></div><button class="btn" id="fimM" style="min-width:160px;margin-right:8px">Voltar ao mapa</button><button class="btn" id="fimB" style="min-width:160px;text-align:center">Nova batalha</button></div></div>
+</div>
+<div id="taverna"><div class="piso"></div>
+<div class="balcao"></div><div class="lareira"><i></i></div>
+<div class="tapete" style="left:36%;top:52%;width:22%;height:20%"></div><div class="tapete" style="left:62%;top:68%;width:20%;height:18%"></div>
+<div id="tvTit"><div class="faixa">Taverna do Leão Dourado</div><div class="sub" id="tvSub"></div><div id="tvSlots"></div></div>
+<div id="tvFicha"></div><div id="tvCands"></div>
+<button id="tvSair">Sair ➤</button></div>
+<div id="mundo"><div id="mundoT">EDRATH</div><button id="btnTav">Cidade</button>
+<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice"><defs><filter id="rug"><feTurbulence baseFrequency=".02" numOctaves="3" seed="4"/><feDisplacementMap in="SourceGraphic" scale="14"/></filter></defs>
+<g filter="url(#rug)"><path d="M420 180 C600 90 900 110 1130 170 C1330 220 1450 360 1420 520 C1390 690 1210 790 980 800 C760 810 560 780 430 690 C300 600 310 520 340 430 C360 330 330 250 420 180Z" fill="#c2a56a" stroke="#4d3417" stroke-width="5"/>
+<path d="M430 690 C380 760 300 780 260 740" fill="none" stroke="#4d3417" stroke-width="3"/></g>
+<g fill="#7a5c33" stroke="#3a2410" stroke-width="2"><path d="M1050 220l40-80 40 80z"/><path d="M1110 240l50-95 50 95z"/><path d="M1180 250l35-70 35 70z"/><path d="M980 250l30-60 30 60z"/></g>
+<g fill="#4b6a33" stroke="#2a3d1c" stroke-width="2"><circle cx="560" cy="330" r="20"/><circle cx="600" cy="350" r="24"/><circle cx="640" cy="325" r="19"/><circle cx="585" cy="385" r="20"/><circle cx="640" cy="385" r="22"/></g>
+<path d="M1060 300 C980 380 900 420 860 520 C830 600 760 640 700 700" fill="none" stroke="#3f5f7a" stroke-width="7" stroke-linecap="round"/>
+<g id="pinos"></g></svg>
+<div id="lista"><h2 id="listaT">Aventuras Disponíveis</h2><div class="sub" id="listaSub">Selecione um ponto no mapa.</div><div id="avens"></div></div>
+<button id="viajar" disabled>VIAJAR</button></div>
+<div id="titulo" class="tela"><h1>Caos &amp; Conquistas</h1><h2>Tático</h2><button class="bt verm" id="tiIni">Iniciar</button><button class="bt" disabled>Créditos</button><small>Protótipo — baseado em Caos &amp; Conquistas: Old School</small></div>
+<div id="selecao" class="tela"><h1>Crie o seu personagem principal</h1><div class="sub">Se ele morrer, a aventura termina.</div>
+<div id="crCols">
+<div class="crC" id="crA"><h3>1. Atributos</h3><button class="bt" id="crRolar">Rolar 4d6 (descarta o menor)</button><div class="dica" id="crDicaA">Role seis vezes e atribua cada resultado a um atributo: clique num resultado e depois no atributo.</div><div id="crChips"></div><div id="crAtr"></div><button class="bt mini" id="crAuto" disabled>Distribuir pela classe</button></div>
+<div class="crC" id="crB"><h3>2. Classe</h3><div id="clGrade"></div><div id="crResumo"></div></div>
+<div class="crC" id="crC"><h3 id="crPerT">3. Perícias</h3><div id="crPer"></div><h3 id="crMagT">4. Magias</h3><div id="crMag"></div></div>
+</div>
+<div id="selRod"><span id="selSexo"><button class="sx on" data-s="M">M</button><button class="sx" data-s="F">F</button></span><input id="selNome" maxlength="16" placeholder="Nome (opcional)"><button class="bt verm" id="selOk" disabled>Começar</button></div><div id="crFalta"></div></div>
+<div id="cidade" class="tela"><div id="cidT">Vila de Edrath</div><div id="cidPred"></div><div id="cidInfo"><h3 id="cidN"></h3><p id="cidD"></p><button class="bt verm" id="cidEnt" disabled>Entrar</button></div><button class="bt" id="cidMapa">Mapa ➤</button></div>
+<div id="ferraria" class="tela"><div id="frT">Ferraria do Martelo de Ferro</div><div id="frAbas"></div><div id="frLista"></div><div id="frPrev"></div><div id="frMochilas"></div><button class="bt" id="frSair">Sair ➤</button></div>
+<div id="estalagem" class="tela"><div class="ptit" id="esT">Estalagem do Vau</div><div class="psub">Cada noite custa de 1 a 3 mo por personagem e devolve de 1 a 3 PV por nível. Magias e usos diários sempre voltam.</div><div class="plista" id="esL"></div><div class="pmsg" id="esMsg"></div><button class="bt verm" id="esDormir">Descansar</button><button class="bt" id="esSair">Sair ➤</button></div>
+<div id="templo" class="tela"><div class="ptit" id="tmT">Templo da Luz Pálida</div><div class="psub">Doença 30 mo · maldição 100 mo por sucesso (licantropia: 200 mo) · ressurreição 1000 mo, até o 2º descanso longo depois da morte.</div><div class="plista" id="tmL"></div><div class="pmsg" id="tmMsg"></div><div id="tmMochilas"></div><button class="bt" id="tmLoja">Loja do templo</button><button class="bt" id="tmSair">Sair ➤</button></div>
+<div id="fichaG" class="tela"><div id="fgCx"><div id="fgAbas"></div><button class="bt" id="fgFechar">Fechar</button><div id="fgCorpo"><div id="fgE"></div><div id="fgM"></div><div id="fgD"></div></div><div id="fgMsg"></div></div></div>
+<div id="lvl"><div id="lvlCx"></div></div>
+<button id="btnFicha">Ficha</button>
+<div id="equip"><div class="cx"><h3>Equipamento</h3><div id="equipL"></div><button class="bt" id="equipX" style="margin-top:12px;font-size:16px;padding:6px 20px">Fechar</button></div></div>
+<div id="reac"><div class="cx"><h3 id="reacT"></h3><p id="reacQ" style="margin:0 0 10px;font-size:15px"></p><div id="reacL"></div><button class="bt" id="reacN" style="margin-top:12px;font-size:16px;padding:6px 20px">Não usar reação</button></div></div>
+<div id="avb"><div class="cx"><h3>Entrar na batalha sem descansar?</h3><p style="margin:0 0 10px;font-size:15px">Alguns do grupo estão com magias bloqueadas ou habilidades diárias gastas. Elas só voltam depois de um descanso longo na Estalagem.</p><div id="avbL"></div><button class="bt" id="avbSim" style="margin-top:12px;font-size:16px;padding:6px 20px">Entrar mesmo assim</button> <button class="bt" id="avbNao" style="margin-top:12px;font-size:16px;padding:6px 20px">Voltar</button></div></div>
+<div id="dard"><div class="cx"><h3>Dardo Arcano: escolha os alvos</h3><p id="dardQ" style="margin:0 0 10px;font-size:15px"></p><div id="dardL"></div><button class="bt" id="dardOk" style="margin-top:12px;font-size:16px;padding:6px 20px">Lançar os dardos</button></div></div>
+<div id="pick"><span id="pickT"></span><button class="bt" id="pickOk">Confirmar</button><button class="bt" id="pickNao">Ninguém</button></div>
+<div id="ord"><div class="cx"><h3 id="ordT">Ordem: escolha a palavra</h3><div id="ordL"></div><button class="bt" id="ordX" style="margin-top:12px;font-size:16px;padding:6px 20px">Cancelar</button></div></div>
+<div id="fug"><div class="cx"><h3>Fugir da batalha?</h3><p style="margin:8px 0 14px;max-width:420px">O grupo abandona o combate. Não há XP nem tesouro, e a batalha continua por vencer. Quem está inconsciente é carregado pelos companheiros.</p><button class="bt" id="fugS" style="font-size:16px;padding:6px 20px">Fugir</button> <button class="bt" id="fugN" style="font-size:16px;padding:6px 20px">Continuar lutando</button></div></div>
+<div id="man"><div class="cx"><h3>Manobra</h3><div id="manL"></div><button class="bt" id="manX" style="margin-top:12px;font-size:16px;padding:6px 20px">Cancelar</button></div></div>
+<div id="meta"><div class="cx"><h3>Metamorfose</h3><div id="metaL"></div><button class="bt" id="metaX" style="margin-top:12px;font-size:16px;padding:6px 20px">Cancelar</button></div></div>
+<div id="ini" style="position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:18px;z-index:5;pointer-events:none">
+<button id="iniB" style="pointer-events:auto;font:700 30px Georgia,serif;letter-spacing:4px;color:#f2dfae;background:linear-gradient(#5a1d12,#33100a);border:3px solid #c9a44c;border-radius:6px;padding:18px 54px;cursor:pointer;box-shadow:0 0 40px #000c">INICIATIVA</button>
+<div id="iniT" style="font:22px Georgia,serif;color:#f2dfae;text-align:center;text-shadow:0 2px 6px #000;background:#000a;padding:0 18px;border-radius:6px"></div></div>
+<script src="dados_livros.js"></script>
+<script src="dados_humanoides.js"></script>
+<script src="dados_dragoes.js"></script>
+<script src="regras.js"></script>
+<script src="batalha.js"></script>
+<script src="habilidades.js"></script>
+<script src="dados_magias.js"></script>
+<script src="magias.js"></script>
+<script src="cenarios.js"></script>
+<script src="progressao.js"></script>
+<script src="mundo.js"></script>
+<script src="encantados.js"></script>
+<script src="armadilhas.js"></script>
+<script src="ui.js"></script>
+<script src="dados_bestiario.js"></script>
+<script src="ui_mundo.js"></script>
+</body>
+</html>
