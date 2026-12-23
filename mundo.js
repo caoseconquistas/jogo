@@ -238,7 +238,7 @@
   // Coordenadas na Carta Regional (1 unidade = 4 km). Cada dia de trilha vale 30 km a pé.
   CC.VILA = { id: 'vila', nome: 'Allfrendfell', x: 606, y: 346, dias: 0 };
   // Trilhas do mapa, com os dias de viagem. Os caminhos não se cruzam. Bandidos na estrada fica no meio do caminho entre a vila e os goblinoides.
-  CC.CAMINHOS = [['vila', 'bandidos', 1], ['bandidos', 'goblinoides', 1], ['vila', 'terror', 2], ['vila', 'pantano', 3], ['bandidos', 'terror', 2], ['bandidos', 'pantano', 2], ['terror', 'goblinoides', 3], ['goblinoides', 'pantano', 2]];
+  CC.CAMINHOS = [['vila', 'bandidos', 1], ['bandidos', 'goblinoides', 1], ['vila', 'terror', 2], ['vila', 'pantano', 3], ['bandidos', 'terror', 2], ['bandidos', 'pantano', 2], ['terror', 'goblinoides', 3], ['goblinoides', 'pantano', 2], ['terror', 'floresta', 1], ['vila', 'montanhas', 1], ['floresta', 'montanhas', 1]];
   CC.ponto = id => id === 'vila' ? CC.VILA : CC.PONTOS.find(p => p.id === id);
   // Dias pelo caminho mais curto sobre as trilhas.
   function diasEntre(a, b) {
@@ -396,6 +396,14 @@
       if (CC.PV_FIXO[e.id] !== undefined) CC.PV_FIXO[e.id] = Math.max(e.nivel, CC.PV_FIXO[e.id] + (CC.mod(e.attrs.con) - CC.mod(conAntes)) * e.nivel);
     }
   }
+  // Jogos salvos com o sexo ou o nome antigo de três aventureiros iniciais. O personagem do jogador não muda.
+  function corrigirIniciais() {
+    for (const e of CC.ELENCO) {
+      if (e.principal || e.recruta || !['vess', 'maeve', 'pip'].includes(e.id)) continue;
+      const atual = CC.ELENCO0.find(x => x.id === e.id);
+      e.sexo = atual.sexo; e.nome = atual.nome;
+    }
+  }
   CC.carregar = function () {
     const s = CC.lerSalvo(); if (!s) return false;
     CC.ELENCO.length = 0; s.elenco.forEach(e => CC.ELENCO.push(e));
@@ -403,6 +411,7 @@
     CC.grupoIds = s.grupo; CC.progresso = s.progresso || {}; CC.recrutasLiberados = s.recrutas; CC.local = s.local && CC.ponto(s.local) ? s.local : 'vila'; CC.dia = s.dia || 1; CC.candidatos = s.candidatos || null;
     for (const k in CC.efeitosDia) delete CC.efeitosDia[k]; Object.assign(CC.efeitosDia, s.efeitos || {});
     atualizarAtributos();
+    corrigirIniciais();
     if (CC.restaurarExtra) CC.restaurarExtra(s.extra || {});
     return true;
   };

@@ -100,6 +100,8 @@
     ruina:   { fundo: ['#2a211c', '#0c0807'], chao: ['#6d645c', '#635b54', '#706760', '#5d5650'], lado: '#2b2420', rocha: ['#8a827a', '#554f4a'], junta: '#2a231f', enfeite: 'entulho' },
     caverna: { fundo: ['#1c1a26', '#06050a'], chao: ['#575058', '#4f4952', '#5b535a', '#49434c'], lado: '#1f1b22', rocha: ['#726a74', '#453f49'], junta: '#1d1920', enfeite: 'estalagmite' },
     campo:   { fundo: ['#1d2416', '#0a0c07'], chao: ['#5f6b3c', '#566236', '#66703f', '#535e35'], lado: '#3a2a1c', rocha: ['#8a8378', '#56514a'], junta: '#3b4324', enfeite: 'mato' },
+    floresta: { fundo: ['#15220f', '#050904'], chao: ['#4d5a2e', '#465228', '#545f31', '#414c25'], lado: '#2f2115', rocha: ['#76806a', '#45503a'], junta: '#2a3319', enfeite: 'arvore' },
+    montanha: { fundo: ['#262d38', '#0b0d12'], chao: ['#6f6a66', '#67635f', '#76716c', '#605c59'], lado: '#2d2a2a', rocha: ['#9a9a9e', '#575860'], junta: '#34302e', enfeite: 'pico' },
     pantano: { fundo: ['#17231f', '#070c0a'], chao: ['#56573f', '#4e503a', '#5a5a41', '#494c37'], lado: '#2a261b', rocha: ['#6f7362', '#43463a'], junta: '#2b2e1f', enfeite: 'junco' }
   };
   const semente = (a, b, c) => { let h = (a * 374761393 + b * 668265263 + (c || 0) * 1442695041) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
@@ -110,12 +112,13 @@
     if (cena && cena.mapa === b.mapa && cena.n === b.mapa.cel.size) return cena;
     const cels = [...b.mapa.cel.values()], n = cels.length, molhado = cels.filter(c => c.t === 'agua' || c.t === 'lama').length / n;
     const nome = ((UI.aventura && UI.aventura.nome) || '') + ' ' + (b.nome || '');
-    const bioma = b.mapa.luz === 'escuro' ? 'caverna' : molhado > .12 ? 'pantano' : /estrada|trilha|mata|floresta|lobo|encontro|acampamento|bandido/i.test(nome) ? 'campo' : 'ruina';
+    const bioma = b.mapa.tema === 'floresta' || b.mapa.tema === 'montanha' ? b.mapa.tema : b.mapa.luz === 'escuro' ? 'caverna' : molhado > .12 ? 'pantano' : /estrada|trilha|mata|floresta|lobo|encontro|acampamento|bandido/i.test(nome) ? 'campo' : 'ruina';
     const enfeites = [], tochas = [], fora = new Map();
     for (const c of cels) for (const [dq, dr] of DIRS) { const q = c.q + dq, r = c.r + dr; if (!b.mapa.cel.has(K(q, r))) fora.set(K(q, r), { q, r }); }
     for (const h of fora.values()) {
       const x = semente(h.q, h.r, 7);
-      if (x < .09 && !tochas.some(t => CC.hd(t, h) < 5)) tochas.push(h);
+      if (b.mapa.tema === 'floresta') { if (x > .3) enfeites.push({ q: h.q, r: h.r, s: Math.floor(x * 1e6) }); }   // mata fechada em volta, sem tochas
+      else if (x < .09 && !tochas.some(t => CC.hd(t, h) < 5)) tochas.push(h);
       else if (x > .66) enfeites.push({ q: h.q, r: h.r, s: Math.floor(x * 1e6) });
     }
     return cena = { mapa: b.mapa, n, bioma, pal: BIOMAS[bioma], enfeites, tochas };
@@ -125,7 +128,8 @@
   function ladrilho(bioma, t, v) {
     const chave = bioma + t + v; if (sprites[chave]) return sprites[chave];
     const P = BIOMAS[bioma], larg = SP * 2.6, alt = SP * 1.6 + PROF * 2, el = document.createElement('canvas'); el.width = larg; el.height = alt;
-    const g = el.getContext('2d'), o = { x: larg / 2, y: SP * .8 }, rnd = gerador(v * 977 + t.length * 31 + bioma.length);
+    // willReadFrequently guarda o ladrilho na memória comum, fora do alcance de uma falha da placa de vídeo
+    const g = el.getContext('2d', { willReadFrequently: true }), o = { x: larg / 2, y: SP * .8 }, rnd = gerador(v * 977 + t.length * 31 + bioma.length);
     const topo = cantos(o, SP);
     const caminho = pts => { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); g.closePath(); };
     for (let i = 0; i < 6; i++) {   // faces laterais
@@ -139,7 +143,7 @@
     const ponto = () => ({ x: o.x + (rnd() - .5) * SP * 2.4, y: o.y + (rnd() - .5) * SP * 1.3 });
     if (t !== 'agua') for (let i = 0; i < 420; i++) { const p = ponto(), c = rnd(); g.fillStyle = c < .5 ? 'rgba(0,0,0,' + (.05 + rnd() * .16) + ')' : 'rgba(255,240,215,' + (.03 + rnd() * .09) + ')'; g.fillRect(p.x, p.y, 1.5 + rnd() * 3.5, 1.5 + rnd() * 2); }
     for (let i = 0; i < 5; i++) { const p = ponto(), R = 18 + rnd() * 40, gr = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, R), claro = rnd() < .45; gr.addColorStop(0, claro ? 'rgba(255,235,200,.10)' : 'rgba(0,0,0,.16)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(p.x - R, p.y - R, R * 2, R * 2); }
-    if (t === 'chao' && bioma === 'campo') {
+    if (t === 'chao' && (bioma === 'campo' || bioma === 'floresta')) {
       for (let i = 0; i < 26; i++) { const p = ponto(); g.strokeStyle = rnd() < .5 ? '#8b9a55' : '#3f4a27'; g.lineWidth = 2; for (let j = -1; j <= 1; j++) { g.beginPath(); g.moveTo(p.x + j * 3, p.y); g.lineTo(p.x + j * 7, p.y - 6 - rnd() * 7); g.stroke(); } }
     } else if (t === 'chao') {   // lajes: juntas e rachaduras
       const fenda = (larg_, passos, forte) => { let p = ponto(), a = rnd() * 6.3; g.beginPath(); g.moveTo(p.x, p.y); for (let i = 0; i < passos; i++) { a += (rnd() - .5) * 1.3; p = { x: p.x + Math.cos(a) * 17, y: p.y + Math.sin(a) * 10 }; g.lineTo(p.x, p.y); } g.strokeStyle = forte; g.lineWidth = larg_; g.stroke(); };
@@ -155,7 +159,13 @@
     g.restore();
     // borda: luz em cima, sombra embaixo, para a grade ficar legível
     for (let i = 0; i < 6; i++) { const p1 = topo[i], p2 = topo[(i + 1) % 6], cima = (p1.y + p2.y) / 2 < o.y; g.beginPath(); g.moveTo(p1.x, p1.y); g.lineTo(p2.x, p2.y); g.strokeStyle = cima ? 'rgba(255,235,200,.20)' : 'rgba(0,0,0,.55)'; g.lineWidth = cima ? 3 : 4; g.stroke(); }
-    return sprites[chave] = { el, ox: o.x, oy: o.y };
+    return sprites[chave] = { el, g, ox: o.x, oy: o.y };
+  }
+  /* O navegador pode descartar o conteúdo de um canvas guardado. O ladrilho apagado é jogado fora e desenhado de novo. */
+  let conferido = 0;
+  function conferirLadrilhos() {
+    const agora = performance.now(); if (agora - conferido < 1000) return; conferido = agora;
+    for (const chave in sprites) { const s = sprites[chave]; if (!s.g.getImageData(s.ox, s.oy, 1, 1).data[3]) delete sprites[chave]; }
   }
   function marca(c, R, realce, k) {   // hexágono marcado, com brilho na borda
     hexPath(c, R * .92); cx.fillStyle = realce.f; cx.fill();
@@ -181,6 +191,12 @@
   }
   function enfeite(e) {
     const c = cel2px(e.q, e.r), k = UI.off.k, rnd = gerador(e.s), tipo = cena.pal.enfeite, n = 2 + Math.floor(rnd() * 3);
+    if (tipo === 'arvore') {   // um pinheiro por hexágono
+      const x = c.x + (rnd() - .5) * 16 * k, y = c.y + 6 * k, h = (42 + rnd() * 30) * k, w = (13 + rnd() * 7) * k, tom = ['#24401c', '#2d4a20', '#1c3318'][Math.floor(rnd() * 3)];
+      cx.fillStyle = '#0007'; cx.beginPath(); cx.ellipse(x + 4 * k, y, w, w * .4, 0, 0, 6.3); cx.fill(); cx.fillStyle = '#3a2814'; cx.fillRect(x - 2.5 * k, y - h * .25, 5 * k, h * .25);
+      for (let i = 0; i < 3; i++) { const by = y - h * (.2 + i * .24), bw = w * (1.15 - i * .25); cx.beginPath(); cx.moveTo(x - bw, by); cx.lineTo(x, by - h * .4); cx.lineTo(x + bw, by); cx.closePath(); cx.fillStyle = shade(tom, i * 10); cx.fill(); cx.strokeStyle = '#0009'; cx.lineWidth = 1; cx.stroke(); }
+      return;
+    }
     for (let i = 0; i < n; i++) {
       const x = c.x + (rnd() - .5) * 36 * k, y = c.y + (rnd() - .5) * 18 * k + 6 * k, h = (7 + rnd() * 15) * k, w = (4 + rnd() * 8) * k;
       cx.fillStyle = '#0006'; cx.beginPath(); cx.ellipse(x, y, w * 1.2, w * .45, 0, 0, 6.3); cx.fill();
@@ -188,7 +204,7 @@
         cx.strokeStyle = tipo === 'mato' ? (rnd() < .5 ? '#566a2e' : '#70823c') : (rnd() < .5 ? '#5f7048' : '#8a8a52'); cx.lineWidth = 1.6 * k;
         for (let j = -3; j <= 3; j++) { cx.beginPath(); cx.moveTo(x + j * 1.5 * k, y); cx.quadraticCurveTo(x + j * 3 * k, y - h * .7, x + j * 5 * k, y - h * (tipo === 'junco' ? 1.5 : .9) + Math.abs(j) * 2 * k); cx.stroke(); }
       } else {
-        const pts = tipo === 'estalagmite' ? [[-w * .7, 0], [-w * .15, -h * 1.5], [w * .15, -h * 1.1], [w * .7, 0]] : [[-w, 0], [-w * .5, -h * .6], [w * .2, -h * .75], [w, -h * .2], [w * .8, 0]];
+        const pts = tipo === 'estalagmite' || tipo === 'pico' ? [[-w * (tipo === 'pico' ? 1.6 : .7), 0], [-w * .15, -h * (tipo === 'pico' ? 2.4 : 1.5)], [w * .15, -h * (tipo === 'pico' ? 1.6 : 1.1)], [w * (tipo === 'pico' ? 1.6 : .7), 0]] : [[-w, 0], [-w * .5, -h * .6], [w * .2, -h * .75], [w, -h * .2], [w * .8, 0]];
         cx.beginPath(); pts.forEach((p, j) => j ? cx.lineTo(x + p[0], y + p[1]) : cx.moveTo(x + p[0], y + p[1])); cx.closePath(); cx.fillStyle = shade(cena.pal.rocha[1], rnd() < .5 ? 6 : -10); cx.fill(); cx.strokeStyle = '#000a'; cx.lineWidth = 1; cx.stroke();
       }
     }
@@ -341,6 +357,7 @@
     const b = UI.b; if (!b) { requestAnimationFrame(desenhar); return; }
     cx.clearRect(0, 0, innerWidth, innerHeight);
     fundo(b);
+    conferirLadrilhos();
     const R = realces();
     const am = ameacaDe(); if (am) for (const k of am) { const v = R.get(k); R.set(k, v ? { f: v.f, s: 'rgba(255,70,50,1)' } : { f: 'rgba(220,40,30,.20)', s: 'rgba(255,90,70,.75)' }); }
     const cels = [...b.mapa.cel.values()].sort((a, c) => a.r - c.r || a.q - c.q);

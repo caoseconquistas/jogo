@@ -22,15 +22,15 @@
     { id: 'thorin', sexo: 'M', nome: 'Thorin', classe: 'guerreiro', nivel: 3, principal: true, cor: '#b8863b', attrs: { for: 17, des: 13, con: 15, int: 8, sab: 12, car: 10 }, equip: { arma: 'espada_longa', arm: 'cota', esc: 'guerra' } },
     { id: 'ilaris', sexo: 'F', nome: 'Ilaris', classe: 'clerigo', nivel: 3, cor: '#e6e0c8', attrs: { for: 13, des: 8, con: 15, int: 10, sab: 17, car: 12 }, equip: { arma: 'maca', arm: 'cota', esc: 'guerra' }, magias: ['imposicao_maos', 'oracao_cura', 'arma_espiritual', 'ordem', 'bencao_braco', 'castigo', 'infligir_ferimentos'] },
     { id: 'aldor', sexo: 'M', nome: 'Aldor', classe: 'mago', nivel: 3, cor: '#4a64b8', attrs: { for: 8, des: 15, con: 13, int: 17, sab: 12, car: 10 }, equip: { arma: 'adaga', arm: 'nenhuma', esc: 'nenhum' }, magias: ['dardo_arcano', 'faisca', 'sono', 'bola_de_fogo', 'lanca_de_gelo'] },
-    { id: 'vess', sexo: 'M', nome: 'Vess', classe: 'ladrao', nivel: 3, cor: '#4a4a52', attrs: { for: 8, des: 17, con: 13, int: 15, sab: 12, car: 10 }, equip: { arma: 'espada_curta', arm: 'couro', esc: 'nenhum' } },
+    { id: 'vess', sexo: 'F', nome: 'Vess', classe: 'ladrao', nivel: 3, cor: '#4a4a52', attrs: { for: 8, des: 17, con: 13, int: 15, sab: 12, car: 10 }, equip: { arma: 'espada_curta', arm: 'couro', esc: 'nenhum' } },
     { id: 'borin', sexo: 'M', nome: 'Borin', classe: 'anao', nivel: 3, cor: '#a8602a', attrs: { for: 17, des: 12, con: 15, int: 10, sab: 13, car: 8 }, equip: { arma: 'martelo_guerra', arm: 'cota', esc: 'guerra' } },
     { id: 'lyriel', sexo: 'F', nome: 'Lyriel', classe: 'elfo', nivel: 3, cor: '#4f9a5a', attrs: { for: 8, des: 17, con: 13, int: 15, sab: 12, car: 10 }, equip: { arma: 'espada_longa', arm: 'camisao', esc: 'nenhum' }, magias: ['dardo_arcano', 'chuva_laminas', 'sono', 'faisca'] },
     { id: 'nilo', sexo: 'M', nome: 'Nilo', classe: 'gnomo', nivel: 3, cor: '#3fa3a8', attrs: { for: 8, des: 15, con: 13, int: 17, sab: 12, car: 10 }, equip: { arma: 'adaga', arm: 'couro', esc: 'nenhum' }, inv: ['A:besta_leve'], magias: ['espelho_falso', 'invisibilidade'] },
     { id: 'aldric', sexo: 'M', nome: 'Aldric', classe: 'paladino', nivel: 3, cor: '#d8cfa0', attrs: { for: 17, des: 10, con: 13, int: 8, sab: 12, car: 15 }, equip: { arma: 'espada_longa', arm: 'cota', esc: 'guerra' }, magias: ['bencao_braco', 'bencao_fortaleza'] },
-    { id: 'maeve', sexo: 'F', nome: 'Maeve', classe: 'druida', nivel: 3, cor: '#6b8f3a', attrs: { for: 8, des: 13, con: 15, int: 12, sab: 17, car: 10 }, equip: { arma: 'bordao', arm: 'couro', esc: 'nenhum' }, magias: ['coluna_chamas', 'estrondo', 'neutralizar_veneno'] },
+    { id: 'maeve', sexo: 'M', nome: 'Ronan', classe: 'druida', nivel: 3, cor: '#6b8f3a', attrs: { for: 8, des: 13, con: 15, int: 12, sab: 17, car: 10 }, equip: { arma: 'bordao', arm: 'couro', esc: 'nenhum' }, magias: ['coluna_chamas', 'estrondo', 'neutralizar_veneno'] },
     { id: 'kael', sexo: 'M', nome: 'Kael', classe: 'meioelfo', nivel: 3, cor: '#7a9ec2', attrs: { for: 8, des: 15, con: 12, int: 13, sab: 10, car: 17 }, equip: { arma: 'espada_curta', arm: 'camisao', esc: 'nenhum' }, magias: ['dardo_arcano', 'cegar', 'sono'] },
     { id: 'grosh', sexo: 'M', nome: 'Grosh', classe: 'meioorc', nivel: 3, cor: '#7c8a52', attrs: { for: 17, des: 13, con: 15, int: 10, sab: 12, car: 8 }, equip: { arma: 'machado_batalha', arm: 'couro', esc: 'nenhum' } },
-    { id: 'pip', sexo: 'M', nome: 'Pip', classe: 'halfling', nivel: 3, cor: '#b07a9a', attrs: { for: 8, des: 17, con: 15, int: 10, sab: 13, car: 12 }, equip: { arma: 'funda', arm: 'couro', esc: 'nenhum' } }
+    { id: 'pip', sexo: 'F', nome: 'Fav', classe: 'halfling', nivel: 3, cor: '#b07a9a', attrs: { for: 8, des: 17, con: 15, int: 10, sab: 13, car: 12 }, equip: { arma: 'funda', arm: 'couro', esc: 'nenhum' } }
   ];
   const pvFixo = {};
   // Mochila e ouro iniciais (provisório, para teste; o livro prevê 3d6 x 10 mo).
@@ -42,7 +42,7 @@
   CC.NOMES_CLASSE = {
     guerreiro: { M: 'Thorin', F: 'Brenna' }, clerigo: { M: 'Ansel', F: 'Ilaris' }, mago: { M: 'Aldor', F: 'Selene' },
     ladrao: { M: 'Corvin', F: 'Vess' }, anao: { M: 'Borin', F: 'Dagna' }, elfo: { M: 'Faelar', F: 'Lyriel' },
-    halfling: { M: 'Pip', F: 'Poppy' }, gnomo: { M: 'Nilo', F: 'Fizzra' }, paladino: { M: 'Aldric', F: 'Adelina' },
+    halfling: { M: 'Pip', F: 'Fav' }, gnomo: { M: 'Nilo', F: 'Fizzra' }, paladino: { M: 'Aldric', F: 'Adelina' },
     druida: { M: 'Ronan', F: 'Maeve' }, meioelfo: { M: 'Kael', F: 'Eirian' }, meioorc: { M: 'Grosh', F: 'Gruna' }
   };
   const NOMES_PADRAO = {};
@@ -237,7 +237,7 @@
     let s = semente >>> 0;
     const rnd = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
     const velho = b.mapa, dc = Math.floor((LADO - velho.largura) / 2), dr = 2 * Math.floor((LADO - velho.altura) / 4), dq = dc - dr / 2;   // deslocamento com linhas pares: a forma do desenho não muda
-    const mapa = CC.criarMapa(LADO, LADO, {}); mapa.luz = velho.luz;
+    const mapa = CC.criarMapa(LADO, LADO, {}); mapa.luz = velho.luz; mapa.tema = tema;
     const meio = new Set();
     for (const c of velho.cel.values()) { const k = (c.q + dq) + ',' + (c.r + dr), n = mapa.cel.get(k); if (n) { n.t = c.t; meio.add(k); } }
     for (const u of b.unidades) if (u.pos) u.pos = { q: u.pos.q + dq, r: u.pos.r + dr };
@@ -521,6 +521,95 @@
     b.msg(N.msg, 'info');
     return b;
   };
+  /* ---------- Perdidos na Floresta: cinco batalhas para o nível 2 ou 3, a última com a Dríade e os Centauros ---------- */
+  const FLORESTA = [
+    { nome: 'A mata fechada', w: 16, h: 10,
+      pedra: [[4, 1], [5, 1], [4, 8], [6, 3], [7, 6], [7, 7], [9, 1], [9, 8], [12, 2], [13, 7]], lama: [[6, 6], [8, 3], [9, 5]], agua: [],
+      grupo: ['formiga_gigante', 'formiga_gigante', 'formiga_gigante', 'formiga_gigante'], lugares: [[7, 0], [13, 3], [9, 9], [12, 7]],
+      msg: 'A trilha desaparece entre as árvores, e o grupo está perdido. Quatro formigas gigantes surgem de pontos diferentes da mata.' },
+    { nome: 'As teias', w: 16, h: 11,
+      pedra: [[4, 2], [4, 8], [6, 0], [6, 10], [7, 4], [8, 8], [14, 1], [14, 9]], lama: [[6, 5], [7, 6], [8, 3], [9, 7]], agua: [],
+      grupo: ['aranha_gigante', 'aranha_gigante', 'plantas_carnivoras'], lugares: [[12, 3], [12, 8], [10, 6]],
+      msg: 'Fios grossos cobrem os galhos. Duas aranhas gigantes descem das copas, e uma planta carnívora se abre ao lado do caminho.' },
+    { nome: 'O riacho', w: 16, h: 11,
+      pedra: [[4, 1], [5, 9], [6, 2], [6, 3], [11, 1], [11, 9], [13, 5], [5, 5]], lama: [[7, 1], [7, 9], [9, 2], [9, 8]], agua: [[8, 0], [8, 1], [8, 2], [8, 3], [8, 4], [8, 7], [8, 8], [8, 9], [8, 10], [7, 4], [7, 7]],
+      grupo: ['harpia', 'harpia', 'harpia', 'tigre'], lugares: [[12, 2], [11, 5], [12, 8], [3, 9]],
+      flanco: { i: 3, col: 6, lin: 18 },   // o tigre embosca pela lateral do mapa ampliado
+      msg: 'O grupo segue um riacho para se orientar. Três harpias cantam nos galhos, e um tigre salta do mato pelo flanco.' },
+    { nome: 'As tocas', w: 16, h: 11, tesouro: 'A',
+      pedra: [[4, 2], [4, 3], [4, 7], [4, 8], [8, 1], [8, 2], [8, 8], [8, 9], [14, 3], [14, 7], [13, 1], [13, 9]], lama: [[6, 4], [6, 5], [6, 6], [9, 5]], agua: [],
+      grupo: ['urso_coruja', 'urso_coruja'], lugares: [[11, 3], [11, 7]],
+      msg: 'Ossos e restos de acampamentos cercam duas tocas. Dois ursos-coruja defendem o território. Há pertences de viajantes na toca.' },
+    { nome: 'O bosque da dríade', w: 16, h: 11,
+      pedra: [[4, 1], [4, 9], [6, 3], [6, 7], [9, 0], [9, 10], [11, 2], [11, 8], [14, 3], [14, 7]], lama: [], agua: [[14, 4], [14, 5], [14, 6], [15, 5]],
+      grupo: ['driade', 'centauro', 'centauro', 'centauro'], lugares: [[13, 5], [11, 4], [11, 6], [12, 9]],
+      msg: 'Uma dríade sai do tronco de um carvalho antigo. “Vocês mataram os animais desta mata”, ela acusa. Três centauros baixam os piques.' }
+  ];
+  /* ---------- Montanhas Sanguinárias: cinco batalhas para o nível 4 ou 5, a última com a Wyvern ---------- */
+  const MONTANHAS = [
+    { nome: 'As minas infestadas', w: 16, h: 11,
+      pedra: [[4, 1], [4, 2], [4, 8], [4, 9], [7, 3], [7, 4], [7, 6], [7, 7], [9, 1], [9, 9], [13, 2], [13, 8], [12, 5]], lama: [[6, 5], [8, 5]], agua: [],
+      grupo: ['kobold', 'kobold', 'kobold', 'kobold', 'kobold', 'kobold', 'kobold', 'kobold', 'kobold', 'kobold', 'kobold', 'kobold'],
+      lugares: [[10, 2], [10, 4], [10, 6], [10, 8], [11, 3], [11, 5], [11, 7], [12, 2], [12, 8], [13, 4], [13, 6], [14, 5]],
+      msg: 'A velha mina no sopé da serra está tomada por kobolds. Uma dúzia deles guincha e arremessa azagaias. O chão esconde armadilhas.' },
+    { nome: 'O desfiladeiro', w: 16, h: 10,
+      pedra: [[3, 1], [4, 1], [5, 1], [6, 1], [7, 1], [8, 1], [9, 1], [10, 1], [11, 1], [12, 1], [3, 8], [4, 8], [5, 8], [6, 8], [7, 8], [8, 8], [9, 8], [10, 8], [11, 8], [12, 8], [8, 4]], lama: [[7, 5], [9, 3]], agua: [],
+      grupo: ['troglodita', 'troglodita', 'troglodita', 'troglodita', 'troglodita', 'troglodita', 'troglodita', 'troglodita'],
+      lugares: [[10, 3], [10, 5], [11, 4], [11, 6], [12, 3], [12, 5], [13, 2], [13, 7]],
+      msg: 'A trilha se aperta entre paredões. Oito trogloditas surgem das fendas, e o fedor deles chega antes.' },
+    { nome: 'O acampamento orc', w: 16, h: 11, tesouro: 'A',
+      pedra: [[5, 2], [5, 8], [7, 1], [7, 9], [8, 4], [8, 6], [14, 2], [14, 8]], lama: [[10, 5], [11, 5], [6, 5]], agua: [],
+      grupo: ['ogro', 'orc', 'orc', 'orc'], lugares: [[12, 5], [10, 2], [10, 8], [13, 3]],
+      msg: 'Num platô, três orcs e um ogro dividem o saque das caravanas.' },
+    { nome: 'A ponte de pedra', w: 16, h: 11,
+      pedra: [[5, 0], [5, 1], [5, 9], [5, 10], [9, 2], [9, 8], [13, 1], [13, 9]], lama: [], agua: [[7, 0], [7, 1], [7, 2], [7, 3], [7, 7], [7, 8], [7, 9], [7, 10], [8, 0], [8, 1], [8, 3], [8, 7], [8, 9], [8, 10]],
+      grupo: ['troll', 'troll'], lugares: [[11, 3], [11, 7]],
+      msg: 'Uma torrente corta a subida, com uma única passagem de pedra. Dois trolls cobram o pedágio em carne. As feridas deles se fecham, salvo as de fogo e ácido.' },
+    { nome: 'O ninho da wyvern', w: 17, h: 12,
+      pedra: [[5, 1], [6, 2], [4, 9], [5, 10], [7, 11], [8, 1], [9, 10], [10, 0], [15, 2], [15, 9], [6, 5], [7, 6]], lama: [[11, 4], [11, 7], [10, 6], [14, 4], [14, 8]], agua: [],
+      grupo: ['wyvern', 'kobold', 'kobold', 'kobold', 'kobold'], lugares: [[13, 6], [10, 2], [10, 9], [11, 3], [11, 8]],
+      msg: 'No pico, entre ossos e escudos amassados, a wyvern se ergue. Quatro kobolds que a servem correm para defendê-la.' }
+  ];
+  function montar(N, semente, tema, etapa) {
+    const tipos = {};
+    const pc = (c, r) => ({ q: c - Math.floor(r / 2), r });
+    const kk = (c, r) => pc(c, r).q + ',' + pc(c, r).r;
+    N.agua.forEach(([c, r]) => { tipos[kk(c, r)] = 'agua'; });
+    N.lama.forEach(([c, r]) => { tipos[kk(c, r)] = 'lama'; });
+    N.pedra.forEach(([c, r]) => { tipos[kk(c, r)] = 'pedra'; });
+    const mapa = CC.criarMapa(N.w, N.h, tipos);
+    mapa.luz = 'plena';
+    const herois = CC.grupoDemo();
+    const pos = [[2, 4], [1, 5], [1, 3], [2, 6], [1, 7], [2, 2], [1, 1]];
+    herois.forEach((u, i) => { u.pos = pc(pos[i % pos.length][0], pos[i % pos.length][1]); });
+    const cont = {}, tot = {}; N.grupo.forEach(g => { tot[g] = (tot[g] || 0) + 1; });
+    const inim = N.grupo.map((id, i) => {
+      const m = CC.criarMonstro(mon(id), 'm' + (i + 1), pc(N.lugares[i][0], N.lugares[i][1]));
+      cont[id] = (cont[id] || 0) + 1; if (tot[id] > 1) m.nome = mon(id).nome + ' ' + cont[id];
+      return m;
+    });
+    const b = CC.ampliarMapa(new CC.Batalha(mapa, herois.concat(inim)), semente + etapa, tema);
+    if (N.flanco) {   // posição dada no mapa já ampliado, com o chão limpo ao redor
+      const u = inim[N.flanco.i], alvo = pc(N.flanco.col, N.flanco.lin);
+      u.pos = alvo;
+      for (const [a, z] of [[0, 0], [1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]]) { const c = b.mapa.cel.get((alvo.q + a) + ',' + (alvo.r + z)); if (c) c.t = 'chao'; }
+    }
+    CC.abrirCaminho(b);   // rochas não podem encurralar as criaturas grandes
+    b.msg(N.msg, 'info');
+    return b;
+  }
+  CC.batalhaFloresta = function (etapa) {
+    const b = montar(FLORESTA[etapa], 500, 'floresta', etapa);
+    if (etapa === 4) {   // no covil, com a líder: Moral +10
+      b.unidades.forEach(u => { if (!u.pj && u.moral !== null && u.moral !== undefined) u.moral += 10; });
+    }
+    return b;
+  };
+  CC.batalhaMontanhas = function (etapa) {
+    const b = montar(MONTANHAS[etapa], 600, 'montanha', etapa);
+    if (etapa === 4) b.unidades.forEach(u => { if (!u.pj && u.moral !== null && u.moral !== undefined) u.moral += 10; });   // no covil, com a líder
+    return b;
+  };
   CC.AVENTURAS = [
     { id: 'teste_ogro', sexo: 'M', nome: 'Teste Ogro', resumo: 'Três goblins, dois orcs e um ogro num campo aberto com rochas e lama.', nova: () => CC.batalhaDemo() },
     { id: 'teste_basilisco', sexo: 'M', nome: 'Teste Basilisco', resumo: 'Um basilisco e quatro aranhas gigantes numa caverna. Teia, Veneno e Olhar petrificante.', nova: () => CC.batalhaBasilisco() },
@@ -530,6 +619,24 @@
   ];
   // Cada ponto do mapa é uma aventura; cada batalha da lista é uma etapa, na ordem em que acontece.
   CC.PONTOS = [
+    { id: 'floresta', nome: 'Perdidos na Floresta', x: 604.3, y: 354.6, nivel: '2 ou 3', tesouro: 'A',
+      resumo: 'A leste do cemitério, a mata engole as trilhas. Sobreviva às feras e descubra quem comanda a floresta.',
+      batalhas: [
+        { id: 'fl1', nome: 'Batalha 1: A mata fechada', resumo: 'Quatro formigas gigantes.', nova: () => CC.batalhaFloresta(0) },
+        { id: 'fl2', nome: 'Batalha 2: As teias', resumo: 'Duas aranhas gigantes e uma planta carnívora.', nova: () => CC.batalhaFloresta(1) },
+        { id: 'fl3', nome: 'Batalha 3: O riacho', resumo: 'Três harpias e um tigre.', nova: () => CC.batalhaFloresta(2) },
+        { id: 'fl4', nome: 'Batalha 4: As tocas', tesouro: 'A', resumo: 'Dois ursos-coruja. Há tesouro na toca.', nova: () => CC.batalhaFloresta(3) },
+        { id: 'fl5', nome: 'Batalha 5: O bosque da dríade', resumo: 'Uma dríade e três centauros cobram os animais mortos.', nova: () => CC.batalhaFloresta(4) }
+      ] },
+    { id: 'montanhas', nome: 'Montanhas Sanguinárias', x: 611.3, y: 351.3, nivel: '4 ou 5', tesouro: 'B',
+      resumo: 'Kobolds descem das minas, e coisas piores os seguem. Suba a serra, da mina ao ninho no pico.',
+      batalhas: [
+        { id: 'mo1', nome: 'Batalha 1: As minas infestadas', resumo: 'Doze kobolds e as armadilhas deles.', nova: () => CC.batalhaMontanhas(0) },
+        { id: 'mo2', nome: 'Batalha 2: O desfiladeiro', resumo: 'Oito trogloditas entre os paredões.', nova: () => CC.batalhaMontanhas(1) },
+        { id: 'mo3', nome: 'Batalha 3: O acampamento orc', tesouro: 'A', resumo: 'Três orcs e um ogro. Há tesouro com eles.', nova: () => CC.batalhaMontanhas(2) },
+        { id: 'mo4', nome: 'Batalha 4: A ponte de pedra', resumo: 'Dois trolls. Só fogo e ácido impedem a regeneração.', nova: () => CC.batalhaMontanhas(3) },
+        { id: 'mo5', nome: 'Batalha 5: O ninho da wyvern', resumo: 'A Wyvern e quatro kobolds. O ferrão dela tem veneno Mortal.', nova: () => CC.batalhaMontanhas(4) }
+      ] },
     { id: 'bandidos', nome: 'Bandidos na estrada', x: 601.2, y: 340.3, nivel: '1 ou 2', tesouro: 'A',
       resumo: 'Um bando assalta quem viaja para o norte. Vença as três batalhas para chegar ao líder e ao tesouro dele.',
       batalhas: [
