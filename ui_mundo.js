@@ -56,11 +56,11 @@
     const v = CC.VILA; let s = '';
     for (const [a, b] of CC.CAMINHOS) {
       const p = CC.ponto(a), q = CC.ponto(b), mx = (p.x + q.x) / 2 + (q.y - p.y) * .05, my = (p.y + q.y) / 2 - (q.x - p.x) * .05;
-      s += '<path d="M' + p.x + ' ' + p.y + ' Q' + mx + ' ' + my + ' ' + q.x + ' ' + q.y + '" fill="none" stroke="#4d2c10" stroke-width="4" stroke-dasharray="3 11" stroke-linecap="round"/>';
+      s += '<path class="trilha" d="M' + p.x + ' ' + p.y + ' Q' + mx + ' ' + my + ' ' + q.x + ' ' + q.y + '" fill="none" stroke="#4d2c10" stroke-width="2.5" stroke-dasharray="2 7" stroke-linecap="round"/>';
     }
-    s += '<g class="pino" data-vila="1"><rect x="' + (v.x - 16) + '" y="' + (v.y - 14) + '" width="32" height="28" fill="#5a4730" stroke="#f2dfae" stroke-width="3"/><path d="M' + (v.x - 20) + ' ' + (v.y - 14) + 'l20 -18 20 18z" fill="#7a1d12" stroke="#f2dfae" stroke-width="2"/><text x="' + (v.x + 26) + '" y="' + (v.y + 8) + '">' + v.nome + '</text></g>';
+    s += '<g class="pino vila" data-vila="1" transform="translate(' + v.x + ' ' + v.y + ')"><g class="esc"><rect x="-11" y="-9" width="22" height="18" fill="#5a4730" stroke="#f2dfae" stroke-width="2"/><path d="M-14 -9l14 -13 14 13z" fill="#7a1d12" stroke="#f2dfae" stroke-width="1.5"/><text x="19" y="6">' + v.nome + '</text></g></g>';
     const aqui = CC.ponto(CC.local);
-    s += '<g><circle cx="' + aqui.x + '" cy="' + (aqui.y - 36) + '" r="11" fill="#2b5fb3" stroke="#fff" stroke-width="3"/><path d="M' + (aqui.x - 6) + ' ' + (aqui.y - 27) + 'l6 10 6 -10z" fill="#2b5fb3"/></g>';
+    s += '<g transform="translate(' + aqui.x + ' ' + aqui.y + ')" style="pointer-events:none"><g class="esc"><circle cx="0" cy="-31" r="8" fill="#2b5fb3" stroke="#fff" stroke-width="2"/><path d="M-4 -24l4 8 4 -8z" fill="#2b5fb3"/></g></g>';
     return s;
   };
   function atualizarMapa() {

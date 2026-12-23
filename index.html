@@ -195,13 +195,7 @@
 <div id="tvFicha"></div><div id="tvCands"></div>
 <button id="tvSair">Sair ➤</button></div>
 <div id="mundo"><div id="mundoT">EDRATH</div><button id="btnTav">Cidade</button>
-<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice"><defs><filter id="rug"><feTurbulence baseFrequency=".02" numOctaves="3" seed="4"/><feDisplacementMap in="SourceGraphic" scale="14"/></filter></defs>
-<g filter="url(#rug)"><path d="M420 180 C600 90 900 110 1130 170 C1330 220 1450 360 1420 520 C1390 690 1210 790 980 800 C760 810 560 780 430 690 C300 600 310 520 340 430 C360 330 330 250 420 180Z" fill="#c2a56a" stroke="#4d3417" stroke-width="5"/>
-<path d="M430 690 C380 760 300 780 260 740" fill="none" stroke="#4d3417" stroke-width="3"/></g>
-<g fill="#7a5c33" stroke="#3a2410" stroke-width="2"><path d="M1050 220l40-80 40 80z"/><path d="M1110 240l50-95 50 95z"/><path d="M1180 250l35-70 35 70z"/><path d="M980 250l30-60 30 60z"/></g>
-<g fill="#4b6a33" stroke="#2a3d1c" stroke-width="2"><circle cx="560" cy="330" r="20"/><circle cx="600" cy="350" r="24"/><circle cx="640" cy="325" r="19"/><circle cx="585" cy="385" r="20"/><circle cx="640" cy="385" r="22"/></g>
-<path d="M1060 300 C980 380 900 420 860 520 C830 600 760 640 700 700" fill="none" stroke="#3f5f7a" stroke-width="7" stroke-linecap="round"/>
-<g id="pinos"></g></svg>
+<svg viewBox="560 310 90 60"><g id="pinos"></g></svg>
 <div id="lista"><h2 id="listaT">Aventuras Disponíveis</h2><div class="sub" id="listaSub">Selecione um ponto no mapa.</div><div id="avens"></div></div>
 <button id="viajar" disabled>VIAJAR</button></div>
 <div id="titulo" class="tela"><h1>Caos &amp; Conquistas</h1><h2>Tático</h2><button class="bt verm" id="tiIni">Iniciar</button><button class="bt" disabled>Créditos</button><small>Protótipo — baseado em Caos &amp; Conquistas: Old School</small></div>
@@ -212,7 +206,7 @@
 <div class="crC" id="crC"><h3 id="crPerT">3. Perícias</h3><div id="crPer"></div><h3 id="crMagT">4. Magias</h3><div id="crMag"></div></div>
 </div>
 <div id="selRod"><span id="selSexo"><button class="sx on" data-s="M">M</button><button class="sx" data-s="F">F</button></span><input id="selNome" maxlength="16" placeholder="Nome (opcional)"><button class="bt verm" id="selOk" disabled>Começar</button></div><div id="crFalta"></div></div>
-<div id="cidade" class="tela"><div id="cidT">Vila de Edrath</div><div id="cidPred"></div><div id="cidInfo"><h3 id="cidN"></h3><p id="cidD"></p><button class="bt verm" id="cidEnt" disabled>Entrar</button></div><button class="bt" id="cidMapa">Mapa ➤</button></div>
+<div id="cidade" class="tela"><div id="cidT">Allfrendfell</div><div id="cidPred"></div><div id="cidInfo"><h3 id="cidN"></h3><p id="cidD"></p><button class="bt verm" id="cidEnt" disabled>Entrar</button></div><button class="bt" id="cidMapa">Mapa ➤</button></div>
 <div id="ferraria" class="tela"><div id="frT">Ferraria do Martelo de Ferro</div><div id="frAbas"></div><div id="frLista"></div><div id="frPrev"></div><div id="frMochilas"></div><button class="bt" id="frSair">Sair ➤</button></div>
 <div id="estalagem" class="tela"><div class="ptit" id="esT">Estalagem do Vau</div><div class="psub">Cada noite custa de 1 a 3 mo por personagem e devolve de 1 a 3 PV por nível. Magias e usos diários sempre voltam.</div><div class="plista" id="esL"></div><div class="pmsg" id="esMsg"></div><button class="bt verm" id="esDormir">Descansar</button><button class="bt" id="esSair">Sair ➤</button></div>
 <div id="templo" class="tela"><div class="ptit" id="tmT">Templo da Luz Pálida</div><div class="psub">Doença 30 mo · maldição 100 mo por sucesso (licantropia: 200 mo) · ressurreição 1000 mo, até o 2º descanso longo depois da morte.</div><div class="plista" id="tmL"></div><div class="pmsg" id="tmMsg"></div><div id="tmMochilas"></div><button class="bt" id="tmLoja">Loja do templo</button><button class="bt" id="tmSair">Sair ➤</button></div>
@@ -247,5 +241,7 @@
 <script src="ui.js"></script>
 <script src="dados_bestiario.js"></script>
 <script src="ui_mundo.js"></script>
+<script src="carta_edrath.js"></script>
+<script src="mapa.js"></script>
 </body>
 </html>

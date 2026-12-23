@@ -1001,12 +1001,13 @@
   /* ---------- mapa de Edrath ---------- */
   const mundo = $('mundo'); let pontoSel = null;
   function desenharPinos() {
-    $('pinos').innerHTML = (UI.trilhas ? UI.trilhas() : '') + CC.PONTOS.map(p => '<g class="pino' + (pontoSel === p ? ' sel' : '') + '" data-id="' + p.id + '"><circle class="o" cx="' + p.x + '" cy="' + p.y + '" r="15"/><circle cx="' + p.x + '" cy="' + p.y + '" r="5" fill="#f2dfae"/><text x="' + (p.x + 25) + '" y="' + (p.y + 6) + '">' + p.nome + '</text></g>').join('');
+    $('pinos').innerHTML = (UI.trilhas ? UI.trilhas() : '') + CC.PONTOS.map(p => '<g class="pino' + (pontoSel === p ? ' sel' : '') + '" data-id="' + p.id + '" transform="translate(' + p.x + ' ' + p.y + ')"><g class="esc"><circle class="o" r="11"/><circle r="4" fill="#f2dfae"/><text x="17" y="5">' + p.nome + '</text></g></g>').join('');
+    if (UI.mapa) UI.mapa.atualizar();
     $('pinos').querySelectorAll('.pino[data-id]').forEach(g => g.onclick = () => { pontoSel = CC.PONTOS.find(p => p.id === g.dataset.id); UI.ponto = pontoSel; UI.aventura = null; UI.etapa = null; $('viajar').disabled = true; desenharPinos(); listaAventuras(); });
   }
   function listaAventuras() {
     $('avens').innerHTML = ''; $('listaT').textContent = pontoSel ? pontoSel.nome : 'Aventuras Disponíveis';
-    $('listaSub').textContent = pontoSel ? (pontoSel.nivel ? 'Para o nível ' + pontoSel.nivel + '. ' : '') + pontoSel.resumo : 'Selecione um ponto no mapa.';
+    $('listaSub').textContent = pontoSel ? (pontoSel.nivel ? 'Para o nível ' + pontoSel.nivel + '. ' : '') + (CC.diasAte(pontoSel.id) ? 'A ' + CC.diasAte(pontoSel.id) + ' dia(s) de trilha daqui. ' : '') + pontoSel.resumo : 'Selecione um ponto no mapa.';
     if (!pontoSel) return;
     pontoSel.batalhas.forEach((a, i) => {
       const lib = CC.batalhaLiberada(pontoSel, i), venc = CC.batalhaVencida(pontoSel, i);
@@ -1238,7 +1239,7 @@
     $('cidPred').innerHTML = PREDIOS.map(b => '<div class="pred' + (predSel === b.id ? ' sel' : '') + '" data-id="' + b.id + '" style="left:' + b.x + '%;top:' + b.y + '%;width:' + b.w + 'px"><div class="corpo" style="height:' + b.h + 'px;background:' + b.cor + '"><div class="teto"></div><div class="placa">' + (b.placa ? b.placa : b.nome.split(' ').slice(0, 1).join(' ') + (b.id === 'taverna' ? ' do Leão' : b.id === 'emporio' ? ' do Alquimista' : b.id === 'estalagem' ? ' do Vau' : b.id === 'templo' ? ' da Luz' : ' do Martelo')) + '</div><div class="porta"></div></div></div>').join('');
     $('cidPred').querySelectorAll('.pred').forEach(d => { d.onclick = () => { predSel = d.dataset.id; cidade(); }; d.ondblclick = () => PREDIOS.find(b => b.id === predSel).tela(); });
     const b = PREDIOS.find(x => x.id === predSel);
-    $('cidN').textContent = b ? b.nome : 'Vila de Edrath'; $('cidD').textContent = b ? b.desc : 'Escolha um local para visitar.'; $('cidEnt').disabled = !b;
+    $('cidN').textContent = b ? b.nome : 'Allfrendfell'; $('cidD').textContent = b ? b.desc : 'Escolha um local para visitar.'; $('cidEnt').disabled = !b;
   }
   $('cidEnt').onclick = () => { const b = PREDIOS.find(x => x.id === predSel); if (b) b.tela(); };
   $('cidMapa').onclick = voltarMapa;

@@ -529,14 +529,14 @@
   ];
   // Cada ponto do mapa é uma aventura; cada batalha da lista é uma etapa, na ordem em que acontece.
   CC.PONTOS = [
-    { id: 'bandidos', nome: 'Bandidos na estrada', x: 925, y: 517, nivel: '1 ou 2', tesouro: 'A',
+    { id: 'bandidos', nome: 'Bandidos na estrada', x: 601.2, y: 340.3, nivel: '1 ou 2', tesouro: 'A',
       resumo: 'Um bando assalta quem viaja para o norte. Vença as três batalhas para chegar ao líder e ao tesouro dele.',
       batalhas: [
         { id: 'ba1', nome: 'Batalha 1: A barreira', resumo: 'Três salteadores e um ladrão de guilda fecham a estrada.', nova: () => CC.batalhaBandidos(0) },
         { id: 'ba2', nome: 'Batalha 2: O posto na ruína', resumo: 'Um mercenário, um caçador e um ladrão de guilda.', nova: () => CC.batalhaBandidos(1) },
         { id: 'ba3', nome: 'Batalha 3: O acampamento', tesouro: 'A', resumo: 'O líder, um mercenário veterano, e seis cães de guerra. Há tesouro com eles.', nova: () => CC.batalhaBandidos(2) }
       ] },
-    { id: 'goblinoides', nome: 'Malditos goblinoides', x: 1130, y: 345, nivel: '1 ou 2', tesouro: 'A',
+    { id: 'goblinoides', nome: 'Malditos goblinoides', x: 596.4, y: 334.6, nivel: '1 ou 2', tesouro: 'A',
       resumo: 'Uma tropa de goblinoides saqueia a região. Vença as sete batalhas para chegar ao Hobgoblin Líder e ao tesouro dele.',
       batalhas: [
         { id: 'gb1', nome: 'Batalha 1: A trilha', resumo: 'Seis goblins emboscam o grupo na trilha, entre rochas e lama.', nova: () => CC.batalhaGoblinoides(0) },
@@ -547,7 +547,7 @@
         { id: 'gb6', nome: 'Batalha 6: O vau', resumo: 'Dois worgs, um bugbear e três goblins atacam o grupo no vau do rio.', nova: () => CC.batalhaGoblinoides(5) },
         { id: 'gb7', nome: 'Batalha 7: O acampamento', resumo: 'O Hobgoblin Líder, dois hobgoblins, um bugbear, um worg e um goblin defendem o acampamento.', nova: () => CC.batalhaGoblinoides(6) }
       ] },
-    { id: 'terror', nome: 'Noites do Terror', x: 560, y: 520, nivel: '2 ou 3', tesouro: 'A',
+    { id: 'terror', nome: 'Noites do Terror', x: 596.8, y: 354.6, nivel: '2 ou 3', tesouro: 'A',
       resumo: 'Os mortos deixam as covas e um culto profano ronda a região. Vença as cinco batalhas, da estrada ao altar do Sacerdote negro.',
       batalhas: [
         { id: 'nt1', nome: 'Batalha 1: A estrada', resumo: 'Três lobos e um lobo atroz atacam o grupo na estrada, à noite.', nova: () => CC.batalhaNoitesTerror(0) },
@@ -556,8 +556,8 @@
         { id: 'nt4', nome: 'Batalha 4: A cripta', resumo: 'Dois carniçais, três esqueletos e um zumbi. Os carniçais são Amaldiçoados e a Garra deles paralisa.', nova: () => CC.batalhaNoitesTerror(3) },
         { id: 'nt5', nome: 'Batalha 5: O altar', resumo: 'O Sacerdote negro, dois cultistas e dois esqueletos defendem o altar. Aura de medo e magia divina.', nova: () => CC.batalhaNoitesTerror(4) }
       ] },
-    { id: 'pantano', nome: 'O predador do pântano', x: 1010, y: 560, nivel: '2 ou 3', tesouro: 'A',
-      resumo: 'Algo caça nos brejos do sul: cobras, homens-lagarto, crocodilos e sapos gigantes fogem de um predador maior. Siga o rastro até o covil.',
+    { id: 'pantano', nome: 'O predador do pântano', x: 598.8, y: 330, nivel: '2 ou 3', tesouro: 'A',
+      resumo: 'Algo caça nos brejos do norte: cobras, homens-lagarto, crocodilos e sapos gigantes fogem de um predador maior. Siga o rastro até o covil.',
       batalhas: [
         { id: 'pa1', nome: 'Batalha 1: A trilha', resumo: 'Quatro serpentes venenosas e uma serpente constritora emboscam o grupo no brejo.', nova: () => CC.batalhaPantano(0) },
         { id: 'pa2', nome: 'Batalha 2: A aldeia dos homens-lagarto', resumo: 'Quatro homens-lagarto defendem a aldeia de lama e palha.', nova: () => CC.batalhaPantano(1) },

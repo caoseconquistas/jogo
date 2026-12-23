@@ -227,7 +227,8 @@
   /* ---------- viagem ---------- */
   CC.local = 'vila';
   CC.dia = 1;
-  CC.VILA = { id: 'vila', nome: 'Vila de Edrath', x: 720, y: 690, dias: 0 };
+  // Coordenadas na Carta Regional (1 unidade = 4 km). Cada dia de trilha vale 30 km a pé.
+  CC.VILA = { id: 'vila', nome: 'Allfrendfell', x: 606, y: 346, dias: 0 };
   // Trilhas do mapa, com os dias de viagem. Os caminhos não se cruzam. Bandidos na estrada fica no meio do caminho entre a vila e os goblinoides.
   CC.CAMINHOS = [['vila', 'bandidos', 1], ['bandidos', 'goblinoides', 1], ['vila', 'terror', 2], ['vila', 'pantano', 3], ['bandidos', 'terror', 2], ['bandidos', 'pantano', 2], ['terror', 'goblinoides', 3], ['goblinoides', 'pantano', 2]];
   CC.ponto = id => id === 'vila' ? CC.VILA : CC.PONTOS.find(p => p.id === id);
