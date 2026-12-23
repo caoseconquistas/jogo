@@ -110,8 +110,16 @@
       for (const c of this.mapa.cel.values()) { if (c.t === 'pedra' || this.quemOcupa(c.q, c.r)) continue; const dist = this.distPonto(h, c); if (dist < md) { md = dist; melhor = c; } }
       if (!melhor) return; u.pos = { q: melhor.q, r: melhor.r }; this.unidades.push(u);
     });
-    // criatura sobrenatural diante da qual há motivo para fugir: moral já no começo
-    if (this.unidades.some(x => !x.pj && SOBRENATURAL.test(x.tipoTxt || ''))) for (const u of this.unidades.filter(x => x.ajudante && !x.ficha.tipo.startsWith('servo'))) this.moralAjudante(u, 'diante de uma criatura sobrenatural');
+  };
+  /* Diante de criatura sobrenatural, o ajudante testa a moral logo depois da iniciativa, para o resultado ficar no registro. */
+  const rolarB = B.rolarIniciativa;
+  B.rolarIniciativa = function () {
+    const r = rolarB.apply(this, arguments);
+    if (!this.testouSobrenatural && this.unidades.some(x => x.lado !== 'a' && SOBRENATURAL.test(x.tipoTxt || ''))) {
+      this.testouSobrenatural = true;
+      for (const u of this.unidades.filter(x => x.ajudante && !x.ficha.tipo.startsWith('servo'))) this.moralAjudante(u, 'diante de uma criatura sobrenatural');
+    }
+    return r;
   };
   B.moralAjudante = function (u, quando) {
     if (!this.ativo(u)) return;
@@ -249,13 +257,14 @@
     return n;
   };
   CC.racoesDoGrupo = () => grupo().reduce((s, e) => s + CC.cargaRestante(e, 'racoes'), 0);
-  // Consome uma ração de cada aventureiro (quem não tem recebe de quem tem). Retorna false se não bastar.
+  /* As rações são do grupo: cada um come primeiro das suas e, sem elas, das de quem tem mais.
+     Retorna quem ficou sem comer (ninguém, se as rações bastam). */
   function comer() {
-    const g = grupo(); if (CC.racoesDoGrupo() < g.length) return false;
-    for (const e of g) { const dono = CC.cargaRestante(e, 'racoes') > 0 ? e : g.slice().sort((a, b) => CC.cargaRestante(b, 'racoes') - CC.cargaRestante(a, 'racoes'))[0]; CC.darRacoes(dono, -1); }
-    return true;
+    const g = grupo(), tem = e => CC.cargaRestante(e, 'racoes'), semProprias = [];
+    for (const e of g) { if (tem(e) > 0) CC.darRacoes(e, -1); else semProprias.push(e); }
+    return semProprias.filter(() => { const dono = g.slice().sort((a, b) => tem(b) - tem(a))[0]; if (!tem(dono)) return true; CC.darRacoes(dono, -1); return false; });
   }
-  const ferir = n => grupo().map(e => { const u = CC.criarDoElenco(e.id, 0), g = Math.min(e.vidaExtra || 0, n); if (g) e.vidaExtra -= g; e.pvAtual = Math.max(1, u.pv - (n - g)); return e.nome; });
+  const ferir = (n, quem) => (quem || grupo()).map(e => { const u = CC.criarDoElenco(e.id, 0), g = Math.min(e.vidaExtra || 0, n); if (g) e.vidaExtra -= g; e.pvAtual = Math.max(1, u.pv - (n - g)); return e.nome; });
   // Quem guia: o maior bônus de Sobrevivência do grupo
   CC.batedor = function (quem) { let best = null; for (const e of grupo().filter(x => !quem || x.id === quem || !grupo().some(y => y.id === quem))) { const u = CC.criarDoElenco(e.id, 0), b = CC.bonusPericia(u, 'Sobrevivência'); if (!best || b > best.bonus) best = { e, bonus: b }; } return best; };
   CC.impedeViajar = function (destino, modo) {
@@ -313,8 +322,11 @@
       if (modo === 'terra') {
         const bt = CC.batedor(quem), r = d3(), tot = r + bt.bonus;
         if (tot >= 12) rel.push('Dia ' + i + ': ' + bt.e.nome + ' acha comida e água (Sobrevivência ' + tot + ' contra CD 12).');
-        else if (comer()) rel.push('Dia ' + i + ': nada se acha (' + tot + ' contra CD 12) e o grupo come das rações.');
-        else { const p = d(4); ferir(p); rel.push('Dia ' + i + ': nada se acha (' + tot + ' contra CD 12) e não há rações. Cada um perde ' + p + ' PV.'); }
+        else {
+          const sem = comer(), dia = 'Dia ' + i + ': nada se acha (' + tot + ' contra CD 12)';
+          if (!sem.length) rel.push(dia + ' e o grupo come das rações.');
+          else { const p = d(4), nomes = ferir(p, sem); rel.push(dia + ' e as rações não bastam. Sem comida, ' + (nomes.length > 2 ? nomes.slice(0, -1).join(', ') + ' e ' + nomes[nomes.length - 1] : nomes.join(' e ')) + (nomes.length > 1 ? ' perdem ' : ' perde ') + p + ' PV.'); }
+        }
       } else { comer(); rel.push('Dia ' + i + ': o grupo come as rações que levou.'); }
       rel.push(...CC.pagarSalarios(1));
       CC.dia++;

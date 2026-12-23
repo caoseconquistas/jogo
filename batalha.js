@@ -792,6 +792,7 @@
       if (u.cond.semCura && u.cond.semCura.ate === lado) delete u.cond.semCura;
       u.mov = this.deslHex(u); u.acao = !u.inconsciente && !u.cond.petrificado && !u.cond.paralisado; u.furtivoUsado = false; u.cadeiaUsada = false; u.moveu = false; u.concentrou = false; u.corrida = false;
       if (u.cond.caido) { u.mov = Math.floor(u.mov / 2); delete u.cond.caido; }
+      u.ameacadoNoInicio = this.inimigos(u).some(x => this.ativo(x) && this.dist(u, x) <= 1);
       if (u.inconsciente || u.cond.paralisado) u.mov = 0;
       u.reacao = !u.cond.paralisado; delete u.cond.escudoArc; delete u.ordemAtual;
       if (u.cond.ordem) {   // Ordem: o alvo cumpre a palavra nesta vez
@@ -883,11 +884,13 @@
     u.acao = false; u.recarregando = false; this.fx('aura', u, null, '#d8d8c0'); this.msg(u.nome + ' recarrega a besta.', 'info'); return true;
   };
   B.defesaTotal = function (u) { if (!u.acao) return false; u.acao = false; u.cond.defesaTotal = true; this.fx('aura', u, null, '#8ab4ff'); this.msg(u.nome + ' assume Defesa total.', 'info'); return true; };
+  B.motivoNaoCorrer = function (u) {
+    return !u.acao ? 'sem ação disponível' : u.corrida ? 'já correu nesta vez' : u.cond.lento ? 'está Lento' : u.ameacadoNoInicio ? 'começou a vez com inimigo adjacente' : '';
+  };
   B.correr = function (u) {
-    if (!u.acao || u.moveu) return false;
-    if (u.cond.lento) { this.msg(u.nome + ' está Lento e não pode correr.', 'info'); return false; }
-    if (this.inimigos(u).some(x => this.ativo(x) && this.dist(u, x) <= 1)) { this.msg(u.nome + ' não pode correr com inimigo adjacente.', 'info'); return false; }
-    u.acao = false; u.mov += this.deslHex(u); u.corrida = true; this.fx('aura', u, null, '#c8b88a'); this.msg(u.nome + ' corre.', 'info'); return true;
+    // Livro do Jogador: a ação vira um segundo movimento, antes ou depois de andar. Só o inimigo adjacente no início da vez impede.
+    const m = this.motivoNaoCorrer(u); if (m) { if (u.acao) this.msg(u.nome + ' não pode correr: ' + m + '.', 'info'); return false; }
+    u.acao = false; u.mov += this.deslHex(u); u.corrida = true; this.fx('aura', u, null, '#c8b88a'); this.msg(u.nome + ' corre: mais ' + this.deslHex(u) + ' hex de movimento.', 'info'); return true;
   };
   B.rolarAoChao = function (u) {
     if (!u.acao || !u.cond.emChamas) return false;

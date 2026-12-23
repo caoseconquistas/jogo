@@ -50,6 +50,21 @@
     return 'Enell identifica o objeto: ' + x.nome + '. ' + x.desc + ' (−' + preco + ' mo)';
   };
 
+  /* ---------- passar objeto encantado a um companheiro ---------- */
+  CC.podeEnviar = id => { const x = CC.encDe(id); return !!x && x.tipo !== 'pocao'; };
+  CC.enviarItem = function (de, paraId, id) {
+    const para = CC.ELENCO.find(e => e.id === paraId), i = de.inv.indexOf(id);
+    if (!para || para === de || para.morto || !CC.grupoIds.includes(paraId) || i < 0 || !CC.podeEnviar(id)) return '';
+    const nome = CC.itemInfo(id).d.nome, x = CC.encDe(id);
+    de.inv.splice(i, 1); (para.inv = para.inv || []).push(id);
+    // os usos gastos hoje acompanham o objeto
+    for (const k of Object.keys(de.usos || {})) {
+      const dono = Object.keys(CC.ENC).filter(n => k === 'it_' + n || k.startsWith('it_' + n + '_')).sort((a, b) => b.length - a.length)[0];
+      if (dono === x.k) { (para.usos = para.usos || {})[k] = de.usos[k]; delete de.usos[k]; }
+    }
+    return nome + ' passa de ' + de.nome + ' para ' + para.nome + '.';
+  };
+
   /* ---------- itens que ainda não mudam nada no jogo (as lojas escrevem o nome em vermelho) ---------- */
   CC.OBJETOS_SEM_EFEITO = ['corda', 'arpeu', 'escada_corda', 'barraca', 'mochila', 'odre', 'pe_cabra', 'marreta_estacas', 'espelho', 'algemas', 'corrente', 'apito', 'giz', 'papel_tinta',
     'traje_viajante', 'traje_corte', 'manto_la', 'aljava', 'gazuas', 'disfarces', 'astrolabio', 'mapa', 'balanca', 'veneno', 'ervas_sopor'];

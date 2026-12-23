@@ -588,7 +588,7 @@
       el.appendChild(btn('Mover', u.mov + ' hex', () => { UI.modo = 'mover'; atualizar(); }, { on: UI.modo === 'mover', off: u.mov <= 0 }));
       el.appendChild(btn('Atacar', u.atqAj.nome, () => { UI.modo = 'atacar'; UI.atqIdx = 0; dica('Clique num inimigo marcado em vermelho.'); atualizar(); }, { on: UI.modo === 'atacar', off: !tem }));
       el.appendChild(btn('Defesa total', 'ataques c/ desvantagem', () => executar(() => b.defesaTotal(u)), { off: !tem }));
-      el.appendChild(btn('Correr', '2× deslocamento', () => executar(() => b.correr(u)), { off: !tem || u.moveu }));
+      el.appendChild(btn('Correr', b.motivoNaoCorrer(u) || 'troca a ação por +' + b.deslHex(u) + ' hex', () => executar(() => b.correr(u)).then(() => { UI.modo = 'mover'; atualizar(); }), { off: !!b.motivoNaoCorrer(u) }));
       if (u.cond.preso) el.appendChild(btn('Escapar', 'CD 12', () => executar(() => b.escapar(u)).then(() => proximoOuFim()), { off: !tem }));
       el.appendChild(btn('Terminar vez', '', () => passarVez(u), { cls: 'fim' }));
     } else if (u && u.pj && !u.inconsciente && !u.cond.petrificado) {
@@ -607,7 +607,7 @@
       if (u.cond.preso) el.appendChild(btn('Escapar', 'CD 12', () => executar(() => b.escapar(u)).then(() => proximoOuFim()), { off: !tem }));
       if (b.unidades.some(x => x.lado !== u.lado && x.hab && x.hab.olhar && b.naMesa(x))) el.appendChild(btn(u.cond.desviaOlhar ? 'Encarar' : 'Desviar o olhar', u.cond.desviaOlhar ? 'volta a ver o inimigo' : 'imune ao olhar; ataca c/ desv.', () => executar(() => b.desviarOlhar(u, !u.cond.desviaOlhar)), { on: !!u.cond.desviaOlhar }));
       el.appendChild(btn('Defesa total', 'ataques c/ desvantagem', () => executar(() => b.defesaTotal(u)), { off: !tem }));
-      el.appendChild(btn('Correr', '2× deslocamento', () => executar(() => b.correr(u)), { off: !tem || u.moveu }));
+      el.appendChild(btn('Correr', b.motivoNaoCorrer(u) || 'troca a ação por +' + b.deslHex(u) + ' hex', () => executar(() => b.correr(u)).then(() => { UI.modo = 'mover'; atualizar(); }), { off: !!b.motivoNaoCorrer(u) }));
       if (u.hab && u.hab.voo && !(u.hab.sucubo && u.aparencia === 'humana')) el.appendChild(u.alto ? btn('Descer', 'pousa; gasta todo o movimento', () => executar(() => b.descer(u)), { off: u.mov <= 0 }) : btn('Subir', 'só voadores o atingem em corpo a corpo; gasta todo o movimento', () => executar(() => b.subir(u)), { off: u.mov <= 0 }));
       if (u.pj && !u.forma && b.unidades.some(x => x.vivo && x.lado === u.lado && x.cond.sangrando && (x === u || b.dist(u, x) <= 1))) el.appendChild(btn('Estancar', 'Medicina CD 12 · você ou adjacente', () => { UI.modo = 'magia'; UI.magia = 'estancar'; UI.perg = null; dica('Estancar o sangramento: uma ação, Medicina CD 12 (sem maleta, com Desvantagem).'); atualizar(); }, { on: UI.modo === 'magia' && UI.magia === 'estancar', off: !tem }));
       if (u.cond.emChamas) el.appendChild(btn('Rolar ao chão', 'apaga o fogo', () => executar(() => b.rolarAoChao(u)), { off: !tem }));
@@ -1420,11 +1420,14 @@
       '<div class="esp' + (dois ? ' bloq' : '') + '"><span class="rot">Mão esquerda</span>' + E + '</div>' +
       (q.mag || []).map(k => { const x = CC.ENC[k]; return '<div class="esp"><span class="rot">' + (x.tipo === 'anel' ? 'Anel' : x.tipo === 'varinha' ? 'Varinha' : 'Item') + '</span><span class="nome" title="' + x.desc + '">' + x.nome + ((q.maldito || []).includes(k) ? ' <small style="color:#ff8a6a">amaldiçoado</small>' : '') + '</span><button class="mini" data-r="M:' + k + '"' + livre + '>Remover</button></div>'; }).join('') +
       CC.emUso(p).map(x => '<div style="font-size:12.5px;color:#c9b4ef;padding:2px 6px"><b>' + x.nome + '.</b> ' + (x.desc || (CC.POCOES[x.k] || {}).desc || '') + (x.ni ? ' <span style="color:#ff8a6a">Sem efeito no jogo.</span>' : '') + '</div>').join('');
+    const outros = g.filter(x => x !== e.id && !elenco(x).morto);
+    const enviar = (id, i) => !CC.podeEnviar(id) || emBatalha() || !outros.length ? '' :
+      '<div class="env">Enviar para ' + outros.map(x => '<button class="mini" data-env="' + i + '" data-para="' + x + '">' + elenco(x).nome + '</button>').join('') + '</div>';
     const mochila = e.inv.length ? e.inv.map((id, i) => {
       const it = CC.itemInfo(id), d = it.d, er = CC.podeUsar(e.classe, id), info = it.tipo === 'arma' ? d.dano + (d.mao === 2 ? ' · 2 mãos' : '') : it.tipo === 'armadura' ? 'CA ' + d.ca : it.tipo === 'escudo' ? '+' + d.ca + ' CA' : d.desc;
       const off = (emBatalha() || er) ? ' disabled title="' + (er || 'Sem trocas durante o combate') + '"' : '';
       let bts;
-      if (it.oculto) return emBatalha() ? '<div class="mi2"><span class="n">' + d.nome + ' <small>' + kgTxt(d.kg || 0) + '</small></span></div>' : '<div class="mi2"><span class="n">' + d.nome + ' <small>' + kgTxt(d.kg || 0) + (er ? ' · classe não usa' : '') + '</small></span><button class="mini" data-i="' + i + '">Identificar</button>' + (er ? '' : '<button class="mini" data-e="' + i + '">Usar sem identificar</button>') + '</div>';
+      if (it.oculto) return emBatalha() ? '<div class="mi2"><span class="n">' + d.nome + ' <small>' + kgTxt(d.kg || 0) + '</small></span></div>' : '<div class="mi2"><span class="n">' + d.nome + ' <small>' + kgTxt(d.kg || 0) + (er ? ' · classe não usa' : '') + '</small></span><button class="mini" data-i="' + i + '">Identificar</button>' + (er ? '' : '<button class="mini" data-e="' + i + '">Usar sem identificar</button>') + '</div>' + enviar(id, i);
       if (it.tipo === 'magico') bts = '<button class="mini" data-e="' + i + '"' + off + '>Usar</button>';
       else if (it.tipo === 'objeto') { const uso = CC.USO_OBJETO[it.k]; bts = '<span style="color:' + (uso ? '#c9b98a' : '#7a6a52') + ';font-size:12px">' + (uso ? uso : 'sem uso em combate') + (CC.CARGAS[it.k] ? ' · ' + CC.cargaRestante(e, it.k) + ' uso(s)' : '') + '</span>'; }
       else if (it.tipo === 'pocao' || it.tipo === 'pergaminho') {
@@ -1434,7 +1437,7 @@
       }
       else if (it.tipo === 'arma' && d.mao === 1) bts = '<button class="mini" data-e="' + i + '" data-l="D"' + off + '>Mão D</button><button class="mini" data-e="' + i + '" data-l="E"' + off + '>Mão E</button>';
       else bts = '<button class="mini" data-e="' + i + '"' + off + '>Equipar</button>';
-      return '<div class="mi2' + (er ? ' nao' : '') + '" title="' + (d.enc ? d.desc : '') + '"><span class="n">' + d.nome + ' <small>' + (info || '') + ' · ' + kgTxt(d.kg || 0) + (er ? ' · classe não usa' : '') + '</small></span>' + bts + '</div>';
+      return '<div class="mi2' + (er ? ' nao' : '') + '" title="' + (d.enc ? d.desc : '') + '"><span class="n">' + d.nome + ' <small>' + (info || '') + ' · ' + kgTxt(d.kg || 0) + (er ? ' · classe não usa' : '') + '</small></span>' + bts + '</div>' + enviar(id, i);
     }).join('') : '<div style="color:#7a6a52;padding:6px">Mochila vazia.</div>';
     $('fgM').innerHTML = slots + '<h4>Mochila · ' + e.ouro + ' mo · ' + kgTxt(p.peso) + ' carregados</h4><div style="font-size:12.5px;color:#a89468;padding:0 6px 4px">A mochila pesa ' + kgTxt(CC.KG_MOCHILA) + ' e cada 100 moedas pesam 0,35 kg.</div>' + mochila;
     $('fgM').querySelectorAll('[data-r]').forEach(b => b.onclick = () => { fgMsg = CC.desequipar(e, b.dataset.r) === false ? 'Item amaldiçoado: ' + e.nome + ' não consegue largá-lo. Só Quebrar a Maldição encerra.' : ''; fichaG(); });
@@ -1444,6 +1447,7 @@
     });
     $('fgM').querySelectorAll('[data-e]').forEach(b => b.onclick = () => { CC.avisoItem = ''; fgMsg = CC.equipar(e, e.inv[+b.dataset.e], b.dataset.l) || CC.avisoItem || ''; fichaG(); });
     $('fgM').querySelectorAll('[data-i]').forEach(b => b.onclick = () => { fgMsg = CC.identificar(e, e.inv[+b.dataset.i]).txt; fichaG(); });
+    $('fgM').querySelectorAll('[data-env]').forEach(b => b.onclick = () => { fgMsg = CC.enviarItem(e, b.dataset.para, e.inv[+b.dataset.env]); fichaG(); });
     if ($('fgLvl')) $('fgLvl').onclick = () => abrirNivel(e);
     const ok2 = CC.duasArmasOk(p);
     $('fgD').innerHTML = '<h4>Habilidades</h4><div style="font-size:14px;line-height:1.4;color:#d8c8a0">' + HAB[e.classe] + '</div>' +
