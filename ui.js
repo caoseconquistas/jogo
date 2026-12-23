@@ -1,65 +1,10 @@
 /* Caos & Conquistas Tático — interface de combate (canvas isométrico em hexágonos). */
 (function () {
   'use strict';
-  const CC = window.CC, K = CC.K, DIRS = CC.DIRS;
-  const cv = document.getElementById('tela'), cx = cv.getContext('2d');
+  const CC = window.CC, K = CC.K, DIRS = CC.DIRS, UI = window.UI;
   const $ = id => document.getElementById(id);
-  const S = 34, KY = 0.58, SQ3 = Math.sqrt(3);
+  const { cv, S, raw, cel2px, px2cel, ajustar, ALT_PEDRA, sobreRocha, pos2, corDe, shade, inicial, fxAdd, desenhar } = window.R;
 
-  const UI = window.UI = {
-    b: null, sel: null, modo: 'mover', magia: null, trava: false, hover: null, vis: {}, pvVis: {}, flut: [], off: { x: 0, y: 0, k: 1 }, rx: {}, flash: {}, t0: performance.now()
-  };
-
-  /* ---------- geometria (isométrica: tabuleiro girado 45° e inclinado) ---------- */
-  const R2 = Math.SQRT1_2;
-  const raw = (q, r) => { const wx = S * SQ3 * (q + r / 2), wy = S * 1.5 * r; return { x: (wx + wy) * R2, y: (wy - wx) * R2 * KY }; };
-  function cel2px(q, r) { const p = raw(q, r), o = UI.off; return { x: o.x + p.x * o.k, y: o.y + p.y * o.k }; }
-  UI.cel2px = cel2px;
-  const ALT_PEDRA = 34;   // altura desenhada da plataforma de 3 m, antes do zoom
-  const sobreRocha = p => { const c = UI.b && UI.b.mapa.cel.get(K(p.q, p.r)); return !!(c && c.t === 'pedra' && !c.barreira); };
-  const subida = p => sobreRocha(p) ? ALT_PEDRA * UI.off.k : 0;
-  const elevada = u => !!(u.pos && UI.b.cels(u).every(sobreRocha));
-  // Hexágono adjacente a `u` na direção do ponteiro: é onde o cone começa.
-  const DIRS_CONE = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]];
-  function miraCone(u, p) {
-    const o = UI.off, a = (p.x - o.x) / o.k, v = (p.y - o.y) / o.k / KY, c = raw(u.pos.q, u.pos.r);
-    const wx = (a - v) * R2 - S * SQ3 * (u.pos.q + u.pos.r / 2), wy = (a + v) * R2 - S * 1.5 * u.pos.r;
-    if (!wx && !wy) return null;
-    let melhor = null, ms = -Infinity;
-    for (const [dq, dr] of DIRS_CONE) { const x = SQ3 * (dq + dr / 2), y = 1.5 * dr, s = (x * wx + y * wy) / Math.hypot(x, y); if (s > ms) { ms = s; melhor = { q: u.pos.q + dq, r: u.pos.r + dr }; } }
-    return melhor;
-  }
-  UI.miraCone = miraCone;
-  function px2cel(x, y) {   // o topo das plataformas é desenhado acima do hexágono: ele tem prioridade no clique
-    const t = px2chao(x, y + ALT_PEDRA * UI.off.k); if (sobreRocha(t)) return t;
-    return px2chao(x, y);
-  }
-  function px2chao(x, y) {
-    const o = UI.off, u = (x - o.x) / o.k, v = (y - o.y) / o.k / KY;
-    const wx = (u - v) * R2, wy = (u + v) * R2;
-    const r0 = wy / (1.5 * S), q0 = wx / (S * SQ3) - r0 / 2;
-    let rx = Math.round(q0), rz = Math.round(r0), ry = Math.round(-q0 - r0);
-    const dx = Math.abs(rx - q0), dy = Math.abs(ry + q0 + r0), dz = Math.abs(rz - r0);
-    if (dx > dy && dx > dz) rx = -ry - rz; else if (dy > dz) ry = -rx - rz; else rz = -rx - ry;
-    return { q: rx, r: rz };
-  }
-  // vértices do hexágono no mundo -> tela (relativo ao centro da célula)
-  function cantos(c, raio) {
-    const out = [];
-    for (let k = 0; k < 6; k++) { const a = Math.PI / 180 * (60 * k - 30), wx = raio * Math.cos(a), wy = raio * Math.sin(a); out.push({ x: c.x + (wx + wy) * R2, y: c.y + (wy - wx) * R2 * KY }); }
-    return out;
-  }
-  function ajustar() {
-    const dpr = window.devicePixelRatio || 1, w = innerWidth, h = innerHeight;
-    cv.width = w * dpr; cv.height = h * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    if (!UI.b) return;
-    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
-    for (const c of UI.b.mapa.cel.values()) { const p = raw(c.q, c.r); x0 = Math.min(x0, p.x - S * 1.2); x1 = Math.max(x1, p.x + S * 1.2); y0 = Math.min(y0, p.y - S * .8 - 46); y1 = Math.max(y1, p.y + S * .8 + 26); }
-    const areaW = w - 160, areaH = h - 215;
-    const k = Math.min(areaW / (x1 - x0), areaH / (y1 - y0), 1.8);
-    UI.fit = { k, x: 80 + 40 + (areaW - (x1 - x0) * k) / 2 - x0 * k, y: 40 + (areaH - (y1 - y0) * k) / 2 - y0 * k };
-    UI.off = Object.assign({}, UI.fit);   // câmera: zoom e deslocamento partem do enquadramento inicial
-  }
   /* ---------- câmera: zoom (roda, + e −) e deslocamento (arrastar, setas, WASD); o ângulo não muda ---------- */
   function zoom(f, mx, my) {
     const o = UI.off, f0 = UI.fit; if (!o || !f0) return;
@@ -85,257 +30,6 @@
   });
   addEventListener('resize', ajustar);
 
-  /* ---------- aparência provisória ---------- */
-  const COR_MON = { sucubo: '#b0284f', cultista: '#4d3a73', mercenario: '#767a82', campones: '#9a8756', goblin: '#6b8e3a', orc: '#4a6b3a', ogro: '#a07a4a', lobo: '#777', esqueleto: '#d8d4c0', zumbi: '#6a7a5a', aranha_gigante: '#5b2a63', basilisco: '#2f8a76', wyvern: '#7a4a2a', homem_rato: '#6a5240', rato_gigante: '#8a8478', hobgoblin: '#8a5a3a', hobgoblin_lider: '#a83a22', bugbear: '#7a5a34', worg: '#4a4a52' };
-  const SIGLA = { aranha_gigante: 'S', basilisco: 'B', sucubo: 'S', cultista: 'C', mercenario: 'M', campones: 'P', wyvern: 'W', homem_rato: 'H', rato_gigante: 'r' };
-  function corDe(u) {
-    if (u.pj) return u.cor || '#888';
-    if (COR_MON[u.monstroId]) return COR_MON[u.monstroId];
-    let h = 0; for (const ch of u.monstroId) h = (h * 31 + ch.charCodeAt(0)) % 360; return 'hsl(' + h + ',35%,42%)';
-  }
-  const inicial = u => (!u.pj && SIGLA[u.monstroId]) || u.nome[0].toUpperCase();
-  const escalaU = u => ({ 'Minúsculo': .35, 'Pequeno': .6, 'Médio': 1, 'Grande': 1.5, 'Enorme': 2.6, 'Colossal': 3.4 }[u.tamanho] || 1);
-
-  /* ---------- desenho ---------- */
-  function poly(pts) { cx.beginPath(); pts.forEach((p, i) => i ? cx.lineTo(p.x, p.y) : cx.moveTo(p.x, p.y)); cx.closePath(); }
-  function hexPath(c, raio) { poly(cantos(c, raio)); }
-  // prisma: topo na altura "alt" acima do centro c; lados descem "prof" pixels
-  function prisma(c, raio, alt, prof, topo, lado) {
-    const t = cantos({ x: c.x, y: c.y - alt }, raio);
-    for (let i = 0; i < 6; i++) {
-      const p1 = t[i], p2 = t[(i + 1) % 6], mx = (p1.x + p2.x) / 2, my = (p1.y + p2.y) / 2;
-      if (my - (c.y - alt) <= 0) continue;           // face de trás
-      cx.fillStyle = mx < c.x - 1 ? shade(lado, 14) : mx > c.x + 1 ? shade(lado, -22) : lado;
-      poly([p1, p2, { x: p2.x, y: p2.y + prof }, { x: p1.x, y: p1.y + prof }]); cx.fill();
-      cx.strokeStyle = '#0008'; cx.lineWidth = 1; cx.stroke();
-    }
-    poly(t); cx.fillStyle = topo; cx.fill(); cx.strokeStyle = '#000a'; cx.lineWidth = 1; cx.stroke();
-    return t;
-  }
-  function tile(q, r, t, realce) {
-    const c = cel2px(q, r), k = UI.off.k, R = S * k, par = (q + r) & 1;
-    const cor = { chao: ['#4b4341', '#3b3432', '#2d2523'], lama: ['#4d4128', '#3c331f', '#2b2417'], agua: ['#2a4a52', '#223e46', '#162a30'] }[t];
-    prisma(c, R, 0, 15 * k, par ? cor[0] : cor[1], cor[2]);
-    if (t === 'lama') { cx.strokeStyle = '#8a7a4a99'; cx.lineWidth = 1; cx.beginPath(); cx.ellipse(c.x - R * .2, c.y, R * .32, R * .1, 0, 0, 6.3); cx.stroke(); cx.beginPath(); cx.ellipse(c.x + R * .22, c.y + R * .08, R * .22, R * .07, 0, 0, 6.3); cx.stroke(); }
-    if (t === 'agua') { cx.strokeStyle = '#8fc4d066'; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(c.x - R * .5, c.y - R * .05); cx.quadraticCurveTo(c.x - R * .25, c.y - R * .25, c.x, c.y - R * .05); cx.quadraticCurveTo(c.x + R * .25, c.y + R * .15, c.x + R * .5, c.y - R * .05); cx.stroke(); }
-    if (realce) { hexPath(c, R * .94); cx.fillStyle = realce.f; cx.fill(); cx.strokeStyle = realce.s; cx.lineWidth = 2; cx.stroke(); }
-  }
-  function pedra(q, r, realce) {
-    const c = cel2px(q, r), k = UI.off.k, R = S * k;
-    prisma(c, R, 34 * k, 49 * k, '#76706a', '#4c4743');
-    const t = cantos({ x: c.x, y: c.y - 34 * k }, R);
-    cx.fillStyle = '#ffffff14'; poly([t[4], t[5], t[0], c]); cx.fill();
-    if (realce) { hexPath({ x: c.x, y: c.y - ALT_PEDRA * k }, R * .94); cx.fillStyle = realce.f; cx.fill(); cx.strokeStyle = realce.s; cx.lineWidth = 2; cx.stroke(); }
-  }
-
-  function pos2(u) { // centro em pixels (com animação)
-    const a = UI.rx[u.id]; if (a) return a;
-    const c = UI.b.centro(u), p = cel2px(c.q, c.r);
-    if (elevada(u)) p.y -= ALT_PEDRA * UI.off.k;
-    if (u.pos && UI.b.cels(u).length === 1 && u.vivo) {   // criaturas que dividem o hexágono com uma maior ficam lado a lado
-      const g = UI.b.unidades.filter(x => x.vivo && x.pos && x.pos.q === u.pos.q && x.pos.r === u.pos.r);
-      if (g.length > 1) { const i = g.indexOf(u); p.x += (i - (g.length - 1) / 2) * S * UI.off.k * .5; p.y += (i % 2 ? .12 : -.06) * S * UI.off.k; }
-    }
-    return p;
-  }
-  function unidade(u) {
-    const c = pos2(u), k = UI.off.k, e = escalaU(u), h = 40 * k * (e > 1 ? e * .85 : e), w = 20 * k * e;
-    const f = UI.flash[u.id], t = (performance.now() - UI.t0) / 1000;
-    const dormindo = u.inconsciente, morto = !u.vivo;
-    const alpha = UI.vis[u.id] === 0 ? 0 : 1;
-    cx.save(); cx.globalAlpha = alpha * (morto ? .45 : u.cond.oculto ? .5 : 1);
-    // área ocupada por criaturas grandes
-    if (UI.b.cels(u).length > 1 && !morto && alpha) { for (const cc of UI.b.cels(u)) { const p = cel2px(cc.q, cc.r); if (elevada(u)) p.y -= ALT_PEDRA * k; poly(cantos(p, S * k * .96)); cx.fillStyle = u.pj ? 'rgba(80,130,255,.12)' : 'rgba(200,60,40,.16)'; cx.fill(); cx.strokeStyle = u.pj ? 'rgba(110,160,255,.5)' : 'rgba(230,90,70,.6)'; cx.lineWidth = 1.5; cx.stroke(); } }
-    // sombra
-    cx.fillStyle = '#0007'; cx.beginPath(); cx.ellipse(c.x, c.y + 4 * k, w * 1.15, w * .45, 0, 0, 6.3); cx.fill();
-    if (UI.sel === u.id) { cx.strokeStyle = '#ffd56b'; cx.lineWidth = 2.5; cx.beginPath(); cx.ellipse(c.x, c.y + 4 * k, w * 1.4, w * .62, 0, 0, 6.3); cx.stroke(); }
-    const cor = f ? '#ffffff' : u.cond.petrificado ? '#8d8d8d' : corDe(u);
-    cx.translate(c.x, c.y - (u.alto ? 20 * k : 0));
-    if (dormindo || morto) cx.rotate(-Math.PI / 2.4), cx.translate(0, -h * .15);
-    const bob = (!dormindo && !morto) ? Math.sin(t * 2 + u.id.length * 1.7) * 1.2 * k : 0;
-    cx.translate(0, bob);
-    // corpo
-    cx.fillStyle = cor; cx.strokeStyle = '#000'; cx.lineWidth = 1.5;
-    cx.beginPath(); cx.moveTo(-w * .75, 0); cx.lineTo(-w * .55, -h * .62); cx.lineTo(w * .55, -h * .62); cx.lineTo(w * .75, 0); cx.closePath(); cx.fill(); cx.stroke();
-    // cabeça
-    cx.fillStyle = u.pj ? '#e2c19a' : shade(cor, 12); cx.beginPath(); cx.arc(0, -h * .8, w * .48, 0, 6.3); cx.fill(); cx.stroke();
-    if (u.pj) { cx.fillStyle = '#0006'; cx.fillRect(-w * .5, -h * .66, w, 3 * k); }
-    // símbolo
-    cx.fillStyle = '#fff'; cx.font = 'bold ' + Math.max(9, 13 * k * Math.min(e, 1.5)) + 'px Georgia'; cx.textAlign = 'center'; cx.textBaseline = 'middle';
-    cx.strokeStyle = '#000'; cx.lineWidth = 2.5; cx.strokeText(inicial(u), 0, -h * .32); cx.fillText(inicial(u), 0, -h * .32);
-    if (u.alto && !morto) asas(0, -h * .5, w * 1.5);
-    // arma
-    if (!dormindo && !morto) { cx.strokeStyle = '#d8d8d8'; cx.lineWidth = 2.5 * k; cx.beginPath(); cx.moveTo(w * .8, -h * .25); cx.lineTo(w * 1.35, -h * .75); cx.stroke(); }
-    cx.restore();
-    // barra de PV
-    if (!morto && alpha) {
-      const bw = Math.max(34 * k, 30) * Math.min(e, 1.6), pv = UI.pvVis[u.id] !== undefined ? UI.pvVis[u.id] : u.pv, y = c.y - h - 14 * k - (u.alto ? 20 * k : 0);
-      cx.fillStyle = '#000b'; cx.fillRect(c.x - bw / 2 - 1, y - 1, bw + 2, 7);
-      cx.fillStyle = u.pj ? '#3b78d8' : '#c0392b'; cx.fillRect(c.x - bw / 2, y, bw * Math.max(0, pv) / u.pvMax, 5);
-      const cs = Object.keys(u.cond || {}).filter(x => ['emChamas', 'lento', 'defesaTotal', 'investida', 'caido', 'bencaoBraco', 'semCura'].includes(x));
-      let tx = ''; if (u.inconsciente) tx += '💤'; if (u.cond.oculto) tx += '👁'; if (u.cond.preso) tx += '🕸'; if (u.cond.envenenado) tx += '☠'; if (u.cond.doente) tx += '🤢'; if (u.cond.petrificado) tx += '🗿'; if (u.cond.desviaOlhar) tx += '🙈'; if (u.cond.emChamas) tx += '🔥'; if (u.cond.lento) tx += '🐌'; if (u.cond.defesaTotal) tx += '🛡'; if (u.cond.bencaoBraco) tx += '✦'; if (u.cond.caido) tx += '⤓'; if (u.cond.enfeiticado) tx += '💗'; if (u.cond.fascinado || u.cond.confuso || u.cond.atordoado) tx += '💫'; if (u.voa) tx += '🦇';
-      if (tx) { cx.font = (11 * Math.max(.9, k)) + 'px sans-serif'; cx.textAlign = 'center'; cx.fillStyle = '#fff'; cx.fillText(tx, c.x, y - 8); }
-    }
-  }
-  // marcador de asa: duas asas abertas atrás do corpo
-  function asas(x, y, L) {
-    cx.save(); cx.fillStyle = '#ece8ff'; cx.strokeStyle = '#2a2450'; cx.lineWidth = 1.4;
-    for (const d of [-1, 1]) { cx.beginPath(); cx.moveTo(x + d * L * .25, y); cx.quadraticCurveTo(x + d * L * 1.0, y - L * .95, x + d * L * 1.25, y - L * .35); cx.quadraticCurveTo(x + d * L * 1.0, y - L * .45, x + d * L * .95, y - L * .05); cx.quadraticCurveTo(x + d * L * .7, y - L * .3, x + d * L * .55, y + L * .1); cx.closePath(); cx.fill(); cx.stroke(); }
-    cx.restore();
-  }
-  function shade(hex, n) { if (hex[0] !== '#') return hex; const v = parseInt(hex.slice(1), 16); const f = x => Math.max(0, Math.min(255, x + n)); return 'rgb(' + f(v >> 16) + ',' + f((v >> 8) & 255) + ',' + f(v & 255) + ')'; }
-
-  /* realces de acordo com o modo */
-  function realces() {
-    const b = UI.b, m = new Map(), u = UI.sel && b.u(UI.sel);
-    if (UI.pick) {
-      const [pos, esc] = UI.pick.hexes();
-      for (const c of pos) m.set(K(c.q, c.r), { f: 'rgba(190,120,255,.28)', s: 'rgba(205,160,255,.95)' });
-      for (const c of esc) m.set(K(c.q, c.r), { f: 'rgba(255,210,70,.55)', s: 'rgba(255,235,140,1)' });
-      return m;
-    }
-    if (!u || b.fase !== 'a' || UI.trava) return m;
-    const add = (q, r, f, s) => m.set(K(q, r), { f, s });
-    if (UI.modo === 'mover' && u.mov > 0) for (const [k, no] of b.alcance(u)) { if (no.custo > 0) add(no.pos.q, no.pos.r, 'rgba(70,130,255,.30)', 'rgba(110,170,255,.9)'); }
-    if (UI.modo === 'atacar' || UI.modo === 'conc' || UI.modo === 'invest') {
-      for (const x of b.inimigos(u)) if (UI.mostraAlvo(u, x)) for (const c of b.cels(x)) add(c.q, c.r, 'rgba(255,60,40,.35)', 'rgba(255,120,90,.95)');
-      if (UI.modo === 'invest') for (const o of (UI.invOpts || [])) add(o.fim.q, o.fim.r, 'rgba(255,200,60,.35)', 'rgba(255,220,100,.95)');
-    }
-    if (UI.modo === 'manobra') for (const x of b.inimigos(u)) if (!b.podeManobra(u, x, UI.manTipo)) for (const c of b.cels(x)) add(c.q, c.r, 'rgba(255,170,40,.38)', 'rgba(255,200,90,.95)');
-    if (UI.modo === 'magia' && UI.magia) {
-      const mg = UI.magia === 'arremessar' ? { alvo: 'ponto', alc: 6 } : CC.MAGIAS[UI.magia];
-      const cone = CC.CONES[UI.magia];
-      if (cone) {   // mostra só o cone, na direção do ponteiro; em tom fraco, o que só é alcançado com mais sucessos
-        const mira = UI.ponteiro && miraCone(u, UI.ponteiro); if (!mira) return m;
-        const fixo = UI.perg && UI.perg.s ? cone(UI.perg.s) : null, menor = fixo || cone(1), maior = fixo || cone(3);
-        for (const c of b.mapa.cel.values()) if (CC.noCone(u.pos, mira, c, maior) && b.linhaLivre(u.pos, c, b.nivel(u))) { const certo = CC.noCone(u.pos, mira, c, menor); add(c.q, c.r, certo ? 'rgba(255,120,40,.42)' : 'rgba(255,170,80,.16)', certo ? 'rgba(255,180,90,.95)' : 'rgba(255,190,110,.5)'); }
-        return m;
-      }
-      if (mg.alvo === 'ponto') { for (const c of b.mapa.cel.values()) if (b.distPonto(u, c) <= mg.alc) add(c.q, c.r, 'rgba(190,120,255,.14)', 'rgba(190,140,255,.3)'); }
-      else for (const x of b.unidades.filter(x => b.naMesa(x) && (mg.qualquer || ((mg.alvo === 'inimigo') ? x.lado !== u.lado : x.lado === u.lado)) && (x.lado === u.lado || b.visivelAoGrupo(x)))) {
-        if (b.dist(u, x) <= mg.alc && (b.veAlvo(u, x) || mg.alc <= 1)) for (const c of b.cels(x)) add(c.q, c.r, mg.alvo === 'inimigo' ? 'rgba(255,60,40,.35)' : 'rgba(80,220,120,.35)', mg.alvo === 'inimigo' ? 'rgba(255,120,90,.95)' : 'rgba(120,255,160,.95)');
-      }
-      if (UI.magia === 'arremessar' && UI.hover && b.distPonto(u, UI.hover) <= 6) for (const c of b.areaFrasco(u, UI.hover)) add(c.q, c.r, 'rgba(255,190,80,.40)', 'rgba(255,220,120,.95)');
-      else if (mg.alvo === 'ponto' && UI.hover) {
-        const ar = CC.AREAS[UI.magia];
-        if (ar) { const hexa = x => { const n = parseInt(x.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255].join(','); };
-          for (const c of b.mapa.cel.values()) { if (!b.linhaLivre(UI.hover, c)) continue; const dh = CC.hd(c, UI.hover); let i = ar.raios.findIndex(r => dh <= r); if (i < 0) continue; const j = ar.raios.indexOf(ar.raios[i]); const cor = hexa(ar.cores[j === i ? i : (j < 0 ? i : j)]); add(c.q, c.r, 'rgba(' + cor + ',.38)', 'rgba(' + cor + ',.95)'); } }
-        else { const raio = UI.raioMagia(); for (const c of b.mapa.cel.values()) if (CC.hd(c, UI.hover) <= raio && b.linhaLivre(UI.hover, c)) add(c.q, c.r, 'rgba(255,120,40,.35)', 'rgba(255,170,80,.8)'); }
-      }
-    }
-    return m;
-  }
-  // Área que o inimigo sob o ponteiro alcança em corpo a corpo, do lugar onde está (tamanho e altura contam).
-  function ameacaDe() {
-    const b = UI.b, h = UI.hover; if (!b || !h || UI.trava || UI.modo === 'magia') return null;
-    const x = b.quemOcupa(h.q, h.r); if (!x || x.pj || x.lado === 'a' || !b.ativo(x) || !b.visivelAoGrupo(x)) return null;
-    const alc = b.alcanceCorpo(x); if (!alc) return null;
-    const cs = b.cels(x), out = new Set();
-    for (const c of b.mapa.cel.values()) {
-      let d = 99; for (const y of cs) d = Math.min(d, CC.hd(c, y));
-      if (d >= 1 && d <= alc && b.alturaOk(alc, b.nivel(x), sobreRocha(c) ? 2 : 0)) out.add(K(c.q, c.r));
-    }
-    return out;
-  }
-  const RAIOS = { sono: 3, piso_escorregadio: 4, silencio: 4, escuridao: 4, sopro_putrido: 0, mao_ardente: 0, raio_fulminante: 0, barreira: 0, passo_nebuloso: 0, teleporte: 0 };
-  UI.raioMagia = () => CC.RAIO_AREA && CC.RAIO_AREA(UI.magia) ? CC.RAIO_AREA(UI.magia)(3) : RAIOS[UI.magia] !== undefined ? RAIOS[UI.magia] : 2;
-  UI.mostraAlvo = (u, x) => {
-    const b = UI.b; if (!b.ativo(x) && !(x.inconsciente && x.vivo)) return false; if (x.lado !== u.lado && !b.visivelAoGrupo(x)) return false;
-    const aqs = b.ataquesDe(u), atq = aqs[UI.atqIdx || 0]; if (!atq) return false;
-    return !b.podeAtacar(u, x, atq, { investida: UI.modo === 'invest' });
-  };
-
-
-  function desenhar() {
-    const b = UI.b; if (!b) { requestAnimationFrame(desenhar); return; }
-    cx.clearRect(0, 0, innerWidth, innerHeight);
-    const g = cx.createRadialGradient(innerWidth / 2, innerHeight / 2, 80, innerWidth / 2, innerHeight / 2, innerWidth * .7);
-    g.addColorStop(0, '#201a17'); g.addColorStop(1, '#080605'); cx.fillStyle = g; cx.fillRect(0, 0, innerWidth, innerHeight);
-    const R = realces();
-    const am = ameacaDe(); if (am) for (const k of am) { const v = R.get(k); R.set(k, v ? { f: v.f, s: 'rgba(255,70,50,1)' } : { f: 'rgba(220,40,30,.20)', s: 'rgba(255,90,70,.75)' }); }
-    const cels = [...b.mapa.cel.values()].sort((a, c) => a.r - c.r || a.q - c.q);
-    for (const c of cels) tile(c.q, c.r, c.t === 'pedra' ? 'chao' : c.t, R.get(K(c.q, c.r)));
-    for (const a of (b.armadilhas || [])) {   // só aparecem as armadilhas encontradas ou já acionadas
-      if (!a.achada) continue;
-      const morta = a.desarmada || a.disparada, k = UI.off.k;
-      for (const h of a.hexes) { const p = cel2px(h.q, h.r); p.y -= subida(h); hexPath(p, S * k * .82); cx.fillStyle = morta ? 'rgba(120,120,120,.16)' : 'rgba(255,60,30,.20)'; cx.fill(); cx.setLineDash([5 * k, 4 * k]); cx.strokeStyle = morta ? 'rgba(170,170,170,.7)' : '#ff6a3a'; cx.lineWidth = 2; cx.stroke(); cx.setLineDash([]); }
-      const h0 = a.hexes[Math.floor(a.hexes.length / 2)], p = cel2px(h0.q, h0.r); p.y -= subida(h0);
-      cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillStyle = morta ? '#bbb' : '#ffd23a'; cx.font = Math.round(16 * k) + 'px sans-serif'; cx.fillText(a.desarmada ? '✓' : '⚠', p.x, p.y - 7 * k);
-      cx.font = Math.round(10 * k) + 'px sans-serif'; cx.fillStyle = '#f4e4b6'; cx.fillText(CC.ARMADILHAS[a.tipo].nome, p.x, p.y + 8 * k);
-    }
-    for (const i of (b.chao || [])) { const p = cel2px(i.q, i.r); cx.font = Math.round(18 * UI.off.k) + 'px sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillStyle = '#f4e4b6'; cx.fillText('🗡', p.x + 10 * UI.off.k, p.y + 6 * UI.off.k); }
-    if (b.mapa.luz === 'escuro') for (const c of cels) if (!b.celVista(c)) { hexPath(cel2px(c.q, c.r), S * UI.off.k * 1.0); cx.fillStyle = 'rgba(3,3,14,.68)'; cx.fill(); }
-    // zonas mágicas
-    for (const c of cels) {
-      for (const [tipo, cor] of [['nevoa', 'rgba(210,215,225,.45)'], ['escuridao', 'rgba(10,0,25,.62)'], ['silencio', 'rgba(90,170,200,.20)'], ['campo', 'rgba(230,200,90,.20)'], ['teia', 'rgba(235,235,235,.28)'], ['piso', 'rgba(60,40,10,.30)']]) if (b.zonas && b.zonasEm(c, tipo).length) { hexPath(cel2px(c.q, c.r), S * UI.off.k * .92); cx.fillStyle = cor; cx.fill(); if (tipo === 'teia') { const p = cel2px(c.q, c.r), R = S * UI.off.k * .7; cx.strokeStyle = '#ffffff66'; cx.lineWidth = 1; cx.beginPath(); for (let a = 0; a < 3; a++) { const an = a * 1.047; cx.moveTo(p.x - Math.cos(an) * R, p.y - Math.sin(an) * R * .6); cx.lineTo(p.x + Math.cos(an) * R, p.y + Math.sin(an) * R * .6); } cx.stroke(); } }
-    }
-    // hover
-    if (UI.hover && b.mapa.cel.has(K(UI.hover.q, UI.hover.r)) && !UI.trava) { const h = cel2px(UI.hover.q, UI.hover.r); h.y -= subida(UI.hover); hexPath(h, S * UI.off.k * .96); cx.strokeStyle = '#ffffffaa'; cx.lineWidth = 1.5; cx.stroke(); }
-    // objetos ordenados por profundidade
-    const itens = [];
-    for (const c of cels) if (c.t === 'pedra') itens.push({ y: cel2px(c.q, c.r).y, f: () => { if (c.barreira) { cx.save(); cx.globalAlpha = .55; pedra(c.q, c.r); cx.restore(); } else pedra(c.q, c.r, R.get(K(c.q, c.r))); } });
-    for (const u of b.unidades) { const visivel = UI.vis[u.id] !== undefined ? UI.vis[u.id] : (b.naMesa(u) || u.pos && !u.vivo && UI.vis[u.id] !== 0); if (!u.pos && !UI.rx[u.id]) continue; if (!(UI.vis[u.id] === 1 || b.naMesa(u) || (!u.vivo && u.pos))) continue; if (u.lado !== 'a' && u.vivo && !b.visivelAoGrupo(u)) continue; itens.push({ y: pos2(u).y + (elevada(u) ? ALT_PEDRA * UI.off.k + .5 : 0), u, f: () => unidade(u) }); }
-    itens.sort((a, c) => a.y - c.y); itens.forEach(i => i.f());
-    if (UI.hover && sobreRocha(UI.hover) && !UI.trava) { const h = cel2px(UI.hover.q, UI.hover.r); h.y -= subida(UI.hover); hexPath(h, S * UI.off.k * .96); cx.strokeStyle = '#ffffffaa'; cx.lineWidth = 1.5; cx.stroke(); }
-    // números flutuantes
-    const now = performance.now();
-    UI.flut = UI.flut.filter(f => now - f.t < 1100);
-    for (const f of UI.flut) { const p = (now - f.t) / 1100; cx.globalAlpha = 1 - p * p; cx.font = 'bold ' + (f.crit ? 24 : 18) + 'px Georgia'; cx.textAlign = 'center'; cx.strokeStyle = '#000'; cx.lineWidth = 3; cx.strokeText(f.txt, f.x, f.y - p * 34); cx.fillStyle = f.cor; cx.fillText(f.txt, f.x, f.y - p * 34); cx.globalAlpha = 1; }
-    for (const p of UI.proj || []) { const t = Math.min(1, (now - p.t) / p.dur); if (t >= 1) continue; const x = p.x0 + (p.x1 - p.x0) * t, y = p.y0 + (p.y1 - p.y0) * t - Math.sin(t * Math.PI) * 24; cx.fillStyle = p.cor; cx.beginPath(); cx.arc(x, y, 5, 0, 6.3); cx.fill(); cx.globalAlpha = .4; cx.beginPath(); cx.arc(x, y, 10, 0, 6.3); cx.fill(); cx.globalAlpha = 1; }
-    desenharFx(now);
-    requestAnimationFrame(desenhar);
-  }
-
-  /* ---------- efeitos visuais (projétil, raio, explosão, aura, onda, coluna) ---------- */
-  function hexPx() { const a = cel2px(0, 0), b = cel2px(1, 0), c = cel2px(0, 1); return (Math.hypot(b.x - a.x, b.y - a.y) + Math.hypot(c.x - a.x, c.y - a.y)) / 2; }
-  function fxAdd(f) { UI.fxs = UI.fxs || []; f.t = performance.now(); UI.fxs.push(f); return f; }
-  function glow(x, y, r, cor, a) { const g = cx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, cor); g.addColorStop(1, 'rgba(0,0,0,0)'); cx.globalAlpha = a; cx.fillStyle = g; cx.beginPath(); cx.arc(x, y, r, 0, 6.3); cx.fill(); cx.globalAlpha = 1; }
-  function coracao(x, y, tam, cor, a) { cx.globalAlpha = a; cx.font = 'bold ' + tam + 'px sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillStyle = cor; cx.strokeStyle = '#000'; cx.lineWidth = 2; cx.strokeText('♥', x, y); cx.fillText('♥', x, y); cx.globalAlpha = 1; }
-  function desenharFx(now) {
-    UI.fxs = (UI.fxs || []).filter(f => now - f.t < f.dur);
-    const k = UI.off.k;
-    for (const f of UI.fxs) {
-      const p = (now - f.t) / f.dur, q = 1 - p;
-      cx.save();
-      if (f.k === 'burst') {
-        const R = (f.r || 34) * k;
-        glow(f.x, f.y, R * (.5 + p), f.cor, .75 * q);
-        cx.strokeStyle = f.cor; cx.lineWidth = 3 * k; cx.globalAlpha = q; cx.beginPath(); cx.arc(f.x, f.y, R * p * 1.1, 0, 6.3); cx.stroke();
-        for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283 + f.t % 7, d = R * (.3 + 1.1 * p); if (f.forma === 'coracao') coracao(f.x + Math.cos(a) * d, f.y + Math.sin(a) * d * .8, 13 * k, f.cor, q); else { cx.fillStyle = f.cor; cx.globalAlpha = q; cx.beginPath(); cx.arc(f.x + Math.cos(a) * d, f.y + Math.sin(a) * d * .8, 3 * k * q + 1, 0, 6.3); cx.fill(); } }
-      } else if (f.k === 'aura') {
-        glow(f.x, f.y - 10 * k, 34 * k, f.cor, .55 * Math.sin(p * Math.PI));
-        cx.strokeStyle = f.cor; cx.lineWidth = 2.5 * k; cx.globalAlpha = .9 * q; cx.beginPath(); cx.ellipse(f.x, f.y + 3 * k, (16 + 20 * p) * k, (7 + 8 * p) * k, 0, 0, 6.3); cx.stroke();
-        for (let i = 0; i < 7; i++) { const a = i * 0.9 + f.t % 5, x = f.x + Math.cos(a) * 17 * k, y = f.y + 2 * k - p * 52 * k - (i % 3) * 7 * k; cx.fillStyle = f.cor; cx.globalAlpha = Math.max(0, q * .95); cx.beginPath(); cx.arc(x, y, 2.6 * k, 0, 6.3); cx.fill(); }
-      } else if (f.k === 'onda') {
-        const R = f.raio * hexPx() * (f.choque ? 1.25 : 1.15), rr = R * (.25 + .75 * Math.min(1, p * 1.6));
-        cx.translate(f.x, f.y); cx.scale(1, .58);
-        if (f.faixas && f.faixas.length) {   // uma cor por nível de sucesso: do anel de fora para o de dentro
-          const ex = Math.min(1, p * 1.6), mx = f.faixas[f.faixas.length - 1].r;
-          for (let i = f.faixas.length - 1; i >= 0; i--) { const fa = f.faixas[i], r2 = fa.r / mx * rr, r1 = i ? f.faixas[i - 1].r / mx * rr : 0; cx.globalAlpha = .55 * q; cx.fillStyle = fa.cor; cx.beginPath(); cx.arc(0, 0, r2, 0, 6.3); if (r1 > 0) { cx.moveTo(r1, 0); cx.arc(0, 0, r1, 0, 6.3, true); } cx.fill('evenodd'); cx.strokeStyle = fa.cor; cx.lineWidth = 4 * k; cx.globalAlpha = q; cx.beginPath(); cx.arc(0, 0, r2, 0, 6.3); cx.stroke(); }
-          cx.setTransform(1, 0, 0, 1, 0, 0); cx.restore(); continue;
-        }
-        const g = cx.createRadialGradient(0, 0, 0, 0, 0, rr); g.addColorStop(0, f.cor); g.addColorStop(1, 'rgba(0,0,0,0)'); cx.globalAlpha = .6 * q; cx.fillStyle = g; cx.beginPath(); cx.arc(0, 0, rr, 0, 6.3); cx.fill();
-        cx.strokeStyle = f.cor; cx.lineWidth = 4 * k; cx.globalAlpha = q; cx.beginPath(); cx.arc(0, 0, rr, 0, 6.3); cx.stroke();
-        if (f.choque) { cx.beginPath(); cx.arc(0, 0, rr * .6, 0, 6.3); cx.stroke(); }
-        cx.setTransform(1, 0, 0, 1, 0, 0);
-        if (f.zzz) { cx.font = 'bold ' + 18 * k + 'px Georgia'; cx.fillStyle = '#dfe8ff'; cx.textAlign = 'center'; cx.globalAlpha = q; cx.fillText('z', f.x - 14 * k, f.y - p * 40 * k); cx.fillText('Z', f.x + 12 * k, f.y - 10 * k - p * 52 * k); }
-      } else if (f.k === 'coluna') {
-        const R = Math.max(.6, f.raio || 1) * hexPx(), h = 120 * k * Math.min(1, p * 3);
-        if (f.faixas) for (let i = f.faixas.length - 1; i >= 0; i--) { const fa = f.faixas[i], r2 = fa.r * hexPx() * 1.1; cx.save(); cx.translate(f.x, f.y); cx.scale(1, .58); const r1 = i ? f.faixas[i - 1].r * hexPx() * 1.1 : 0; cx.globalAlpha = .5 * q; cx.fillStyle = fa.cor; cx.beginPath(); cx.arc(0, 0, r2, 0, 6.3); if (r1 > 0) { cx.moveTo(r1, 0); cx.arc(0, 0, r1, 0, 6.3, true); } cx.fill('evenodd'); cx.beginPath(); cx.arc(0, 0, r2, 0, 6.3); cx.strokeStyle = fa.cor; cx.lineWidth = 4 * k; cx.globalAlpha = q; cx.stroke(); cx.restore(); }
-        glow(f.x, f.y, R, f.cor, .5 * q);
-        const g = cx.createLinearGradient(0, f.y - h, 0, f.y); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.6, f.cor); g.addColorStop(1, f.cor);
-        cx.globalAlpha = .75 * q; cx.fillStyle = g; cx.beginPath(); cx.moveTo(f.x - R * .35, f.y); cx.lineTo(f.x - R * .22, f.y - h); cx.lineTo(f.x + R * .22, f.y - h); cx.lineTo(f.x + R * .35, f.y); cx.closePath(); cx.fill();
-      } else if (f.k === 'raio') {
-        const n = 7; cx.strokeStyle = f.cor; cx.lineCap = 'round';
-        for (const [w, a] of [[6 * k, .35], [2.2 * k, 1]]) { cx.lineWidth = w; cx.globalAlpha = a * q; cx.beginPath(); cx.moveTo(f.x0, f.y0); for (let i = 1; i < n; i++) { const tt = i / n, jx = (Math.sin(f.t * .01 + i * 12.9) * 9) * k, jy = (Math.cos(f.t * .013 + i * 7.1) * 9) * k; cx.lineTo(f.x0 + (f.x1 - f.x0) * tt + jx, f.y0 + (f.y1 - f.y0) * tt + jy); } cx.lineTo(f.x1, f.y1); cx.stroke(); }
-      } else if (f.k === 'proj') {
-        const x = f.x0 + (f.x1 - f.x0) * p, y = f.y0 + (f.y1 - f.y0) * p - Math.sin(p * Math.PI) * 26 * k;
-        for (let i = 1; i <= 4; i++) { const pp = Math.max(0, p - i * .04), tx = f.x0 + (f.x1 - f.x0) * pp, ty = f.y0 + (f.y1 - f.y0) * pp - Math.sin(pp * Math.PI) * 26 * k; glow(tx, ty, 9 * k, f.cor, .5 - i * .1); }
-        if (f.forma === 'coracao') coracao(x, y, 20 * k, f.cor, 1); else { glow(x, y, 15 * k, f.cor, .9); cx.fillStyle = '#fff'; cx.globalAlpha = .9; cx.beginPath(); cx.arc(x, y, 3.5 * k, 0, 6.3); cx.fill(); }
-      }
-      cx.restore();
-    }
-  }
   // Efeito do motor sobre unidades ou pontos: converte o evento 'fx' em animação
   async function tocarFx(e, b) {
     const U = id => { const u = b.u(id); return u ? pos2(u) : null; };
@@ -544,45 +238,88 @@
   function botaoMagia(u, m) {
     const mg = CC.MAGIAS[m], mot = motivoMagia(u, m);
     const e = btn(nomeMagia(m), mot || (mg.ni ? 'efeito não implementado' : mg.livre ? 'usa a reação · ' + u.dados + 'd6' : u.dados + 'd6'), () => usarMagia(u, m), { on: UI.modo === 'magia' && UI.magia === m && !UI.perg, off: !!mot });
-    e.title = CC.textoMagia(m); return e;
+    e.dataset.dica = CC.textoMagia(m); return e;
   }
   function abrirGrimorio(u, lista) {
     escolher('Grimório de ' + u.nome + ' (' + u.dados + 'd6)', lista.map(m => { const mot = motivoMagia(u, m), mg = CC.MAGIAS[m]; return [mot ? '' : m, nomeMagia(m) + (mot ? ' (' + mot + ')' : mg.ni ? ' (efeito não implementado)' : ''), mg.desc]; }), m => { if (!m) { abrirGrimorio(u, lista); return; } usarMagia(u, m); });
   }
 
   /* ---------- painéis ---------- */
-  function addLog(txt, cls) { const el = $('diario'), d = document.createElement('div'); d.className = cls || ''; d.textContent = txt; el.appendChild(d); el.scrollTop = el.scrollHeight; }
+  function addLog(txt, cls) {
+    const el = $('diarioL'), d = document.createElement('div'); d.className = cls || ''; d.textContent = cls === 'rodada' ? txt.replace(/^—\s*|\s*—$/g, '') : txt; el.appendChild(d); el.scrollTop = el.scrollHeight;
+  }
+  $('diarioX').onclick = () => { const g = $('diario').classList.toggle('grande'); $('diarioX').textContent = g ? 'Recolher' : 'Ampliar'; $('diarioL').scrollTop = $('diarioL').scrollHeight; };
   function dica(t) { const e = $('dica'); if (!t) { e.style.opacity = 0; return; } e.textContent = t; e.style.opacity = 1; }
+  const retratoDe = u => '<div class="face" style="--c1:' + shade(corDe(u), 45) + ';--c2:' + shade(corDe(u), -60) + '">' + CC.svg(CC.iconeDe(u)) + '</div>';
+  // Ordem de ação: os heróis em cima, os inimigos à vista embaixo.
   function ordemPainel() {
     const b = UI.b, el = $('ordem'); el.innerHTML = '';
-    for (const u of b.unidades) {
-      if (!u.vivo || u.fugiu) continue;
-      const c = document.createElement('div'); c.className = 'chip ' + u.lado + (UI.sel === u.id ? ' sel' : '') + ((u.inconsciente || u.cond.petrificado) ? ' off' : '') + (u.pj && b.fase === 'a' && !u.acao && u.mov === 0 && !u.inconsciente ? ' feito' : '');
-      c.style.background = corDe(u); c.textContent = inicial(u);
+    const lista = b.unidades.filter(u => u.vivo && !u.fugiu && (u.lado === 'a' || b.visivelAoGrupo(u))).sort((a, c) => (a.lado === 'a' ? 0 : 1) - (c.lado === 'a' ? 0 : 1));
+    for (const u of lista) {
+      const c = document.createElement('div'), num = !u.pj && /(\d+)\s*$/.exec(u.nome);
+      c.className = 'retrato ' + u.lado + (UI.sel === u.id ? ' sel' : '') + ((u.inconsciente || u.cond.petrificado) ? ' off' : '') + (u.pj && b.fase === 'a' && !u.acao && u.mov === 0 && !u.inconsciente ? ' feito' : '');
       c.title = u.nome + ' — ' + u.pv + '/' + u.pvMax + ' PV';
-      const bar = document.createElement('small'); bar.innerHTML = '<i style="width:' + Math.round(100 * u.pv / u.pvMax) + '%"></i>'; c.appendChild(bar);
+      c.innerHTML = retratoDe(u) + (num ? '<em>' + num[1] + '</em>' : '') + '<small><i style="width:' + Math.round(100 * Math.max(0, u.pv) / u.pvMax) + '%"></i></small>';
       c.onclick = () => { if (u.pj && !UI.trava) selecionar(u.id); };
       el.appendChild(c);
     }
+    el.classList.toggle('duplo', lista.length > Math.floor((innerHeight - 190) / 60));
   }
   function fichaPainel() {
     const b = UI.b, u = UI.sel && b.u(UI.sel); const r = $('retrato'), dd = $('dados');
-    if (!u) { r.style.background = '#2a2018'; r.textContent = ''; dd.innerHTML = '<div class="cl">Selecione um herói.</div>'; return; }
-    r.style.background = 'radial-gradient(circle at 50% 35%,' + shade(corDe(u), 30) + ',' + shade(corDe(u), -40) + ')'; r.textContent = inicial(u);
+    if (!u) { r.className = ''; r.innerHTML = ''; dd.innerHTML = '<div class="cl">Selecione um herói.</div>'; return; }
+    r.className = u.lado; r.innerHTML = retratoDe(u);
     const aq = b.ataquesDe(u)[UI.atqIdx || 0] || b.ataquesDe(u)[0];
     const bonus = aq ? (aq.bonus >= 0 ? '+' : '') + aq.bonus : '—';
     const dn = aq ? aq.dano.n + 'd' + aq.dano.f + (((aq.dano.bonus || 0) + (aq.bonusDano || 0)) ? (((aq.dano.bonus || 0) + (aq.bonusDano || 0)) > 0 ? '+' : '') + ((aq.dano.bonus || 0) + (aq.bonusDano || 0)) : '') : '—';
-    dd.innerHTML = '<h2>' + u.nome + '</h2><div class="cl">' + (u.tipoTxt || '') + (u.pj ? ' · Nível ' + u.nivel : '') + (u.principal ? ' · protagonista' : '') + '</div>' +
-      '<div class="barra"><i style="width:' + Math.round(100 * u.pv / u.pvMax) + '%"></i><span>PV ' + u.pv + ' / ' + u.pvMax + '</span></div>' +
-      '<div class="linha"><span>CA</span><span>' + b.ca(u) + '</span></div><div class="linha"><span>Ataque</span><span>' + bonus + '</span></div><div class="linha"><span>Dano</span><span>' + dn + '</span></div>' +
-      '<div class="linha"><span>Mov</span><span>' + u.mov + ' / ' + b.deslHex(u) + ' hex</span></div>' + (u.pj && u.classe === 'halfling' && u.usosMax && u.usosMax.sorte ? '<div class="linha"><span>Sorte</span><span>' + u.usos.sorte + ' / ' + u.usosMax.sorte + '</span></div>' : '') + (u.pj && u.classe === 'anao' ? '<div class="linha"><span>Duro de Matar</span><span>' + (u.usos.duroDeMatar > 0 ? 'disponível' : 'já usado') + '</span></div>' : '') + (u.pj ? '<div class="linha"><span>Reação</span><span>' + (b.temReacao(u) ? 'disponível' : 'já usada') + '</span></div>' : '') + (u.dados ? '<div class="linha"><span>Dados de conj.</span><span>' + u.dados + 'd6</span></div>' : '');
+    const lin = (n, v) => '<div class="linha"><span>' + n + '</span><span>' + v + '</span></div>';
+    const barra = (cls, pct, txt) => '<div class="barra ' + cls + '"><i style="width:' + pct + '%"></i><span>' + txt + '</span></div>';
+    dd.innerHTML = '<div class="quem"><h2>' + u.nome + '</h2><div class="cl">' + (u.tipoTxt || '') + (u.pj ? ' · Nível ' + u.nivel : '') + '</div>' +
+      barra('pv', Math.round(100 * Math.max(0, u.pv) / u.pvMax), 'PV ' + u.pv + ' / ' + u.pvMax) +
+      (u.dados ? barra('mg', 100, 'Conjuração ' + u.dados + 'd6') : '') +
+      (u.pj ? '<div class="selos"><span class="' + (u.acao ? 'on' : '') + '">Ação</span><span class="' + (u.mov > 0 ? 'on' : '') + '">Movimento</span><span class="' + (b.temReacao(u) ? 'on' : '') + '">Reação</span></div>' : '') +
+      (u.pj && u.classe === 'halfling' && u.usosMax && u.usosMax.sorte ? '<div class="cl">Sorte ' + u.usos.sorte + ' / ' + u.usosMax.sorte + '</div>' : '') +
+      (u.pj && u.classe === 'anao' ? '<div class="cl">Duro de Matar: ' + (u.usos.duroDeMatar > 0 ? 'disponível' : 'já usado') + '</div>' : '') + '</div>' +
+      '<div class="nums">' + lin('CA', b.ca(u)) + lin('Ataque', bonus) + lin('Dano', dn) + lin('Mov', u.mov + ' / ' + b.deslHex(u)) + '</div>';
   }
-  function btn(txt, sub, fn, o) { const e = document.createElement('button'); e.className = 'btn' + (o && o.on ? ' on' : '') + (o && o.cls ? ' ' + o.cls : ''); e.innerHTML = txt + (sub ? '<small>' + sub + '</small>' : ''); e.disabled = !!(o && o.off) || UI.trava; e.onclick = fn; return e; }
+  /* Cada ação vira um botão com ícone. O detalhe (e o motivo de estar bloqueada) aparece ao passar o ponteiro. */
+  const ACOES = [   // [texto do botão, ícone, grupo: 1 atacar, 2 mover, 3 magias e itens, 4 táticas]
+    [/^Mover/, 'a_mover', 2], [/^Atacar/, 'a_atacar', 1], [/^Investida/, 'a_investida', 1], [/^Atq\. concentrado/, 'a_concentrado', 1], [/^Manobra/, 'a_manobra', 1], [/^Fugir/, 'a_fugir', 4], [/^Correr/, 'a_correr', 2], [/^Esconder/, 'a_esconder', 2], [/^(Subir|Descer)/, 'a_subir', 2],
+    [/^Livrar/, 'a_livrar', 4], [/^Soltar/, 'a_soltar', 4], [/^Apanhar/, 'a_apanhar', 4], [/^Recarregar/, 'a_recarregar', 1], [/^Escapar/, 'a_escapar', 4], [/^(Encarar|Desviar o olhar)/, 'a_olhar', 4], [/^Defesa/, 'a_defesa', 4], [/^Estancar/, 'a_estancar', 4], [/^Rolar ao chão/, 'a_fogo', 4],
+    [/^Grimório/, 'a_grimorio', 3], [/Poder (Divino|Arcano)|^Desistir do poder/, 'a_poder', 3], [/Fúria/, 'a_furia', 3], [/^Cura pelas/, 'a_cura', 3], [/^(Metamorfose|Forma normal)/, 'a_forma', 3], [/^(Beber|Dar poção)/, 'a_beber', 3], [/^Ler/, 'a_ler', 3], [/^Arremessar/, 'a_arremessar', 1], [/^Soprar/, 'a_sopro', 3],
+    [/^(Apagar luz|Acender)/, 'a_luz', 4], [/^Procurar/, 'a_procurar', 4], [/^Desarmar/, 'a_desarmar', 4], [/^Equipamento/, 'a_equip', 4], [/^Empunhar/, 'a_empunhar', 4], [/Dado de Osvald/, 'a_dado', 4], [/Estrela de Sigrun/, 'a_estrela', 4],
+    [/^Terminar vez/, 'a_fim', 9], [/^Encerrar rodada/, 'a_rodada', 9], [/^Role a iniciativa/, 'a_dado', 9], [/^Turno dos inimigos/, 'a_rodada', 9]
+  ];
+  function btn(txt, sub, fn, o) {
+    const e = document.createElement('button'), limpo = String(txt).replace(/<[^>]+>/g, ''), r = ACOES.find(a => a[0].test(limpo));
+    let icone = r ? r[1] : 'a_magia', rotulo = txt, selo = '';
+    const uso = /(\d+) uso\(s\)/.exec(sub || '') || /×(\d+)/.exec(sub || '');
+    if (uso) selo = uso[1];
+    const item = String(sub || '').split(' · ')[0].replace(/ ×\d+$/, '');
+    if (/^Atacar/.test(limpo) && item) rotulo = item;   // o botão de ataque leva o nome da arma
+    else if (/^(Beber|Ler|Dar poção)/.test(limpo) && item) rotulo = limpo.split(' ')[0] + ' ' + item.replace(/^(Poção|Pergaminho)( de|:)? /, '');
+    if (/^Atacar/.test(limpo) && /arco|besta|funda|azagaia|dardo/i.test(item)) icone = 'a_distancia';
+    if (rotulo === 'Equipamento') rotulo = 'Equipar';
+    else if (rotulo !== txt) rotulo = rotulo.charAt(0).toUpperCase() + rotulo.slice(1);
+    e.className = 'btn g' + (r ? r[2] : 3) + (o && o.on ? ' on' : '') + (o && o.cls ? ' ' + o.cls : '');
+    e.innerHTML = CC.svg(icone) + '<span class="rot">' + rotulo + '</span>' + (selo ? '<b class="selo">' + selo + '</b>' : '');
+    e.disabled = !!(o && o.off) || UI.trava; e.onclick = fn;
+    e.dataset.tit = txt; e.dataset.sub = sub || '';
+    return e;
+  }
+  // Legenda do botão sob o ponteiro (funciona também nos botões bloqueados)
+  addEventListener('mousemove', ev => {
+    const caixa = $('bdica'), alvo = telaAtual === 'batalha' && document.elementFromPoint(ev.clientX, ev.clientY), e = alvo && alvo.closest && alvo.closest('#acoes .btn');
+    if (!e) { caixa.style.display = 'none'; return; }
+    caixa.innerHTML = '<b>' + e.dataset.tit + '</b>' + (e.dataset.sub ? '<span class="' + (e.disabled ? 'nao' : '') + '">' + e.dataset.sub + '</span>' : '') + (e.dataset.dica ? '<p>' + e.dataset.dica + '</p>' : '');
+    caixa.style.display = 'block';
+    const q = e.getBoundingClientRect(); caixa.style.left = Math.max(8, Math.min(innerWidth - caixa.offsetWidth - 8, q.left + q.width / 2 - caixa.offsetWidth / 2)) + 'px'; caixa.style.top = (q.top - caixa.offsetHeight - 8) + 'px';
+  });
   function acoesPainel() {
     const b = UI.b, el = $('acoes'); el.innerHTML = '';
     const u = UI.sel && b.u(UI.sel);
-    if (!b.fase) { el.appendChild(btn('Role a iniciativa', '', () => { }, { off: 1 })); return; }
-    if (b.fase !== 'a') { el.appendChild(btn('Turno dos inimigos…', '', () => { }, { off: 1 })); return; }
+    if (!b.fase) { el.appendChild(btn('Role a iniciativa', '', () => { }, { off: 1, cls: 'aviso' })); return; }
+    if (b.fase !== 'a') { el.appendChild(btn('Turno dos inimigos…', '', () => { }, { off: 1, cls: 'aviso' })); return; }
     if (u && u.ajudante && !u.inconsciente && !u.cond.petrificado) {
       const tem = u.acao;
       el.appendChild(btn('Mover', u.mov + ' hex', () => { UI.modo = 'mover'; atualizar(); }, { on: UI.modo === 'mover', off: u.mov <= 0 }));
@@ -660,7 +397,7 @@
           const armar = () => { if (mg.alc === 0 || mg.imediato || mg.reacao === 'antes' && P.m === 'escudo_arcano') { executar(() => { if (!b.conjurar(u, P.m, u, perg, { palavra: UI.palavra })) dica('Não foi possível usar o item.'); }).then(() => proximoOuFim()); return; } UI.modo = 'magia'; UI.magia = P.m; UI.perg = perg; dica(mg.nome + ': escolha o alvo.'); atualizar(); };
           if (mg.opcoes) escolher(mg.nome + ': escolha', mg.opcoes, w => { UI.palavra = w; armar(); }); else armar();
         }, { on: UI.modo === 'magia' && UI.perg && UI.perg.poder === P.x.k && UI.magia === P.m, off: !tem || P.resta <= 0 || (mg.reacao === 'antes' && P.m === 'escudo_arcano') });
-        e.title = CC.textoMagia(P.m); el.appendChild(e);
+        e.dataset.dica = CC.textoMagia(P.m); el.appendChild(e);
       } else if (P.tipo === 'ativo') el.appendChild(btn(P.a.nome, P.bloqueio || P.x.nome + ' · ' + P.resta + ' uso(s)', () => executar(() => b.usarPoder(u, P.x.k, P.a.id)).then(() => proximoOuFim()), { off: !tem || P.resta <= 0 || !!P.bloqueio }));
       else el.appendChild(btn('Soprar fogo', P.resta + ' uso(s) · cone de 4,5 m', () => { UI.modo = 'halito'; dica('Clique na direção do sopro.'); atualizar(); }, { on: UI.modo === 'halito', off: !tem }));
     }
@@ -775,7 +512,7 @@
   }
   UI.fimBatalha = fimBatalha;   // gancho para testes
   function novaBatalha() {
-    $('fim').style.display = 'none'; $('diario').innerHTML = '';
+    $('fim').style.display = 'none'; $('diarioL').innerHTML = '';
     CC.ELENCO.forEach(e => { e.trabalhou = false; });   // novo combate: o Trabalho volta a ficar disponível
     UI.b = (UI.aventura || CC.AVENTURAS[0]).nova(); UI.b.escolheDardos = true; UI.b.escolheLinha = true; UI.b.escolheAlvos = true; UI.sel = null; UI.modo = 'mover'; UI.rx = {}; UI.vis = {}; UI.pvVis = {};
     UI.b.porAjudantes(); UI.b.eventos.length = 0; $('fimB').style.display = UI.aventura && UI.aventura.encontro ? 'none' : '';
@@ -993,8 +730,10 @@
     $('fim').style.display = 'none'; $('ini').style.display = 'none'; $('fichaG').style.display = 'none';
     if (t !== 'batalha') $(t).style.display = (t === 'mundo' || t === 'titulo' || t === 'selecao') ? 'flex' : 'block';
     $('camera').style.display = t === 'batalha' ? 'flex' : 'none';
+    document.body.classList.toggle('emcombate', t === 'batalha');
     $('btnFicha').style.display = (t === 'titulo' || t === 'selecao') ? 'none' : 'block';
     marcarNivel();
+    if (CC.ICO && t !== 'batalha' && t !== 'mundo' && t !== 'ferraria') CC.porCena($(t), t === 'selecao' ? 'templo' : t);
     if (UI.aoMostrar) UI.aoMostrar(t);
   }
 
@@ -1050,7 +789,7 @@
   let tvSel = null;
   const POS = [[35, 64], [44, 47], [55, 70], [66, 52], [77, 72], [87, 55], [50, 58]];
   const modTxt = v => { const m = CC.mod(v); return (m >= 0 ? '+' : '') + m; };
-  const retrato = (e, cls) => '<div class="retr" style="background:radial-gradient(circle at 50% 35%,' + shade(e.cor, 35) + ',' + shade(e.cor, -45) + ')">' + e.nome[0] + '</div>';
+  const retrato = (e, cls) => '<div class="retr" style="background:radial-gradient(circle at 50% 35%,' + shade(e.cor, 35) + ',' + shade(e.cor, -55) + ')">' + CC.svg('c_' + e.classe) + '</div>';
   const elenco = id => CC.ELENCO.find(x => x.id === id);
   function taverna() {
     const g = CC.grupoIds, el = elenco, cands = CC.ELENCO.filter(x => !x.principal && !x.morto);
@@ -1065,7 +804,7 @@
     $('tvSlots').querySelectorAll('.slot[data-id]').forEach(s => s.onclick = () => { tvSel = s.dataset.id; taverna(); });
     let cs = '';
     cands.forEach((e, i) => {
-      cs += '<div class="cand' + (tvSel === e.id ? ' sel' : '') + (g.includes(e.id) ? ' contratado' : '') + '" data-id="' + e.id + '" style="zoom:' + (cands.length > 12 ? .74 : 1) + ';left:' + (cands.length > 12 ? 26.5 + (i % 8) * 9.1 : 30 + (i % 6) * 12.5) + '%;top:' + (cands.length > 12 ? 40 + Math.floor(i / 8) * 22 + (i % 2) * 3 : 50 + Math.floor(i / 6) * 24 + (i % 2) * 5) + '%"><div class="fig" style="background:' + e.cor + '">' + e.nome[0] + '</div><div class="nome">' + e.nome + '<small>' + NOMES_CL[e.classe] + ' · Nív. ' + e.nivel + (e.recruta ? ' · novo' : '') + '</small></div></div>';
+      cs += '<div class="cand' + (tvSel === e.id ? ' sel' : '') + (g.includes(e.id) ? ' contratado' : '') + '" data-id="' + e.id + '" style="zoom:' + (cands.length > 12 ? .74 : 1) + ';left:' + (cands.length > 12 ? 26.5 + (i % 8) * 9.1 : 30 + (i % 6) * 12.5) + '%;top:' + (cands.length > 12 ? 40 + Math.floor(i / 8) * 22 + (i % 2) * 3 : 50 + Math.floor(i / 6) * 24 + (i % 2) * 5) + '%"><div class="fig" style="background:radial-gradient(circle at 50% 35%,' + shade(e.cor, 35) + ',' + shade(e.cor, -55) + ')">' + CC.svg('c_' + e.classe) + '</div><div class="nome">' + e.nome + '<small>' + NOMES_CL[e.classe] + ' · Nív. ' + e.nivel + (e.recruta ? ' · novo' : '') + '</small></div></div>';
     });
     $('tvCands').innerHTML = cs;
     $('tvCands').querySelectorAll('.cand').forEach(c => c.onclick = () => { tvSel = c.dataset.id; taverna(); });
@@ -1135,7 +874,7 @@
       return '<div class="pc morto"><h4>' + e.nome + '</h4><small>' + NOMES_CL[e.classe] + ' · Nível ' + e.nivel + '</small>' + (pode ? 'Morto há ' + (e.mortoDias || 0) + ' descanso(s) longo(s). Pode ser ressuscitado até o fim do 2º.' + '<button class="srv" data-t="ressurreicao" data-id="' + e.id + '">Pagar · 1000 mo</button><button class="srv" data-t="ressurreicao" data-div="1" data-id="' + e.id + '">Dividir pagamento</button>' : '<span class="tag">Morto definitivamente</span>') + '</div>';
     }).join('');
     $('tmL').innerHTML = h;
-    $('tmMochilas').innerHTML = pagam.map(e => '<div class="moc' + (e.id === tmQuem ? ' sel' : '') + '" data-id="' + e.id + '"><div class="mi">🎒</div><b>' + e.nome + '</b><small>' + NOMES_CL[e.classe] + '</small><div class="ou">' + (e.ouro || 0) + ' mo</div></div>').join('');
+    $('tmMochilas').innerHTML = pagam.map(e => '<div class="moc' + (e.id === tmQuem ? ' sel' : '') + '" data-id="' + e.id + '"><div class="mi">' + CC.svg('i_mochila') + '</div><b>' + e.nome + '</b><small>' + NOMES_CL[e.classe] + '</small><div class="ou">' + (e.ouro || 0) + ' mo</div></div>').join('');
     $('tmMochilas').querySelectorAll('.moc').forEach(m => m.onclick = () => { tmQuem = m.dataset.id; templo(); });
     $('tmL').querySelectorAll('.srv').forEach(b => b.onclick = () => { const r = CC.servicoTemplo(b.dataset.t, b.dataset.id, tmQuem, !!b.dataset.div); $('tmMsg').textContent = r.txt; templo(); });
   }
@@ -1174,7 +913,7 @@
     return '';
   }
   function selecao() {
-    $('clGrade').innerHTML = DOZE.map(([k, n, ok, d]) => '<div class="clc' + (ok ? '' : ' off') + (clSel === k ? ' sel' : '') + '" data-k="' + k + '"><div class="fg" style="background:' + (CORES_CL[k] || '#555') + '">' + n[0] + '</div><b>' + n + '</b><span>' + d + '</span></div>').join('');
+    $('clGrade').innerHTML = DOZE.map(([k, n, ok, d]) => '<div class="clc' + (ok ? '' : ' off') + (clSel === k ? ' sel' : '') + '" data-k="' + k + '"><div class="fg" style="background:' + (CORES_CL[k] || '#555') + '">' + CC.svg('c_' + k) + '</div><b>' + n + '</b><span>' + d + '</span></div>').join('');
     $('clGrade').querySelectorAll('.clc:not(.off)').forEach(c => c.onclick = () => { if (clSel !== c.dataset.k) { clSel = c.dataset.k; cr.per = []; cr.mag = []; } selecao(); });
     $('selNome').placeholder = clSel ? 'Nome (padrão: ' + nomePadrao() + ')' : 'Nome (opcional)';
     $('selSexo').querySelectorAll('button').forEach(b => { b.className = b.dataset.s === sxSel ? 'sx on' : 'sx'; b.onclick = () => { sxSel = b.dataset.s; selecao(); }; });
@@ -1218,6 +957,8 @@
     const idx = cr.vals.map((v, i) => i).sort((a, b) => cr.vals[b] - cr.vals[a]); cr.atr = {}; ordem.forEach((k, n) => { cr.atr[k] = idx[n]; }); cr.sel = null; selecao();
   };
   $('tiIni').onclick = () => { clSel = null; sxSel = 'M'; crNovo(); $('selOk').disabled = true; $('selNome').value = ''; selecao(); mostrar('selecao'); };
+  $('tiCred').onclick = () => { $('creditos').style.display = 'flex'; };
+  $('credX').onclick = () => { $('creditos').style.display = 'none'; };
   $('selOk').onclick = () => {
     if (crFalta()) return;
     const attrs = {}; ATRS.forEach(([k]) => { attrs[k] = cr.vals[cr.atr[k]]; });
@@ -1229,16 +970,16 @@
   /* ---------- cidade ---------- */
   const PREDIOS = [
     { id: 'taverna', nome: 'Taverna do Cervo Imperial', placa: 'Taverna Cervo Imperial', desc: 'Contrate aventureiros para o grupo.', x: 14, y: 32, w: 270, h: 190, cor: '#8a5a32', tela: abrirTaverna },
-    { id: 'emporio', nome: 'Poções da Enell', placa: 'Poções da Enell', desc: 'Poções, pergaminhos e substâncias de alquimista. O Gnomo fabrica poções pela metade do preço.', x: 37, y: 52, w: 230, h: 150, cor: '#4f4a72', tela: () => abrirLoja('emporio') },
+    { id: 'emporio', nome: 'Poções da Enell', placa: 'Poções da Enell', desc: 'Poções, pergaminhos e substâncias de alquimista. O Gnomo fabrica poções pela metade do preço.', x: 43, y: 50, w: 230, h: 150, cor: '#4f4a72', tela: () => abrirLoja('emporio') },
     { id: 'estalagem', nome: 'Estalagem do Cervo Imperial', placa: 'Estalagem Cervo Imperial', desc: 'Descanso longo: recupera PV (1 a 3 por nível, de 1 a 3 mo), magias e usos diários.', x: 70, y: 62, w: 230, h: 140, cor: '#6a4a32', tela: () => abrirEstalagem() },
-    { id: 'templo', nome: 'Templo da Cidade de Prata', placa: 'Cidade de Prata', desc: 'Cura doenças, quebra maldições e ressuscita os mortos recentes.', x: 14, y: 66, w: 220, h: 150, cor: '#6a6a7a', tela: () => abrirTemplo() },
-    { id: 'guilda', nome: 'Guilda de Mercenários', placa: 'Guilda de Mercenários', desc: 'Ajudantes à procura de trabalho: carregadores, guias e soldados. Cada um serve a um só personagem e não ocupa lugar no grupo.', x: 41, y: 76, w: 240, h: 120, cor: '#6e4444', tela: () => UI.abrirGuilda() },
+    { id: 'templo', nome: 'Templo da Cidade de Prata', placa: 'Cidade de Prata', desc: 'Cura doenças, quebra maldições e ressuscita os mortos recentes.', x: 25, y: 61, w: 220, h: 150, cor: '#6a6a7a', tela: () => abrirTemplo() },
+    { id: 'guilda', nome: 'Guilda de Mercenários', placa: 'Guilda de Mercenários', desc: 'Ajudantes à procura de trabalho: carregadores, guias e soldados. Cada um serve a um só personagem e não ocupa lugar no grupo.', x: 53, y: 76, w: 240, h: 120, cor: '#6e4444', tela: () => UI.abrirGuilda() },
     { id: 'mercado', nome: 'Mercado da Praça', placa: 'Mercado da Praça', desc: 'Objetos de uso comum e objetos especializados.', x: 38, y: 14, w: 250, h: 130, cor: '#4f6a4a', tela: () => abrirLoja('mercado') },
     { id: 'ferraria', nome: 'Ferraria de Joseph', placa: 'Ferraria de Joseph', desc: 'Compre e venda armas, armaduras e escudos.', x: 58, y: 34, w: 250, h: 180, cor: '#5d5a58', tela: () => abrirFerraria() }
   ];
   let predSel = null;
   function cidade() {
-    $('cidPred').innerHTML = PREDIOS.map(b => '<div class="pred' + (predSel === b.id ? ' sel' : '') + '" data-id="' + b.id + '" style="left:' + b.x + '%;top:' + b.y + '%;width:' + b.w + 'px"><div class="corpo" style="height:' + b.h + 'px;background:' + b.cor + '"><div class="teto"></div><div class="placa">' + (b.placa || b.nome)+ '</div><div class="porta"></div></div></div>').join('');
+    $('cidPred').innerHTML = PREDIOS.map(b => '<div class="pred' + (predSel === b.id ? ' sel' : '') + '" data-id="' + b.id + '" style="left:' + b.x + '%;top:' + b.y + '%;width:' + b.w + 'px">' + CC.predio(b.id, b.w, b.h, b.cor) + '<div class="placa">' + CC.svg('l_' + (b.id === 'emporio' ? 'pocoes' : b.id)) + '<span>' + (b.placa || b.nome) + '</span></div></div>').join('');
     $('cidPred').querySelectorAll('.pred').forEach(d => { d.onclick = () => { predSel = d.dataset.id; cidade(); }; d.ondblclick = () => PREDIOS.find(b => b.id === predSel).tela(); });
     const b = PREDIOS.find(x => x.id === predSel);
     $('cidN').textContent = b ? b.nome : 'Allfrendfell'; $('cidD').textContent = b ? b.desc : 'Escolha um local para visitar.'; $('cidEnt').disabled = !b;
@@ -1256,6 +997,14 @@
     emporio: { titulo: 'Poções da Enell', abas: [['P', 'Poções'], ['S', 'Pergaminhos'], ['Q', 'Alquimia'], ['I', 'Identificar'], ['V', 'Vender']], tipos: 'PSOM' },
     templo: { titulo: 'Loja do Templo da Cidade de Prata', abas: [['T', 'Objetos sagrados'], ['V', 'Vender']], tipos: 'O' }
   };
+  // ícone do item conforme o tipo e o nome
+  function iconeItem(id) {
+    const n = nomeItem(id).toLowerCase(), t = id[0];
+    if (t === 'P') return 'i_pocao'; if (t === 'S' || t === 'W') return 'i_pergaminho'; if (t === 'R') return 'i_armadura'; if (t === 'E') return 'i_escudo';
+    const r = [[/corda/, 'i_corda'], [/tocha|vela/, 'i_tocha'], [/lampi|lanterna/, 'i_lampiao'], [/barraca/, 'i_barraca'], [/saco de dormir/, 'i_saco'], [/odre|cantil/, 'i_odre'], [/p[eé] de cabra|arp|p[aá] |picareta|estaca/, 'i_ferramenta'], [/gazua|ladino|ladr[aã]o/, 'i_gazua'], [/corrente|algema/, 'i_corrente'], [/livro|grim|pergaminho/, 'i_livro'], [/machad/, 'i_machado'], [/arco/, 'i_arco'], [/besta/, 'i_besta'], [/funda/, 'i_funda'], [/adaga|faca|punhal/, 'i_adaga'], [/ma[cç]a|clava|mangual/, 'i_maca'], [/lan[cç]a|azagaia|tridente|alabarda|dardo/, 'i_lanca'], [/bord[aã]o|cajado/, 'i_bordao'], [/martelo/, 'i_martelo'], [/anel/, 'i_anel'], [/varinha|bast[aã]o/, 'i_varinha'], [/ra[cç][aã]o|ra[cç][oõ]es/, 'i_racao'], [/mochila|saco|bolsa/, 'i_mochila'], [/frasco|[oó]leo|[aá]gua|[aá]cido|ant[ií]doto/, 'i_frasco']];
+    const a = r.find(x => x[0].test(n)); if (a) return a[1];
+    return t === 'A' ? 'i_espada' : 'i_item';
+  }
   const RARIDADE = { comum: 'Comum', incomum: 'Incomum', raro: 'Raro', lendario: 'Lendário' };
   const kgTxt = k => String(Math.round(k * 100) / 100).replace('.', ',') + ' kg';
   const venda = id => Math.floor(CC.precoItem(id) / 2);
@@ -1315,7 +1064,7 @@
     fgSel = frQuem;
     const idx = itens.map((id, i) => ({ id, i }));
     const rotulo = id => frAba === 'I' ? CC.precoIdentificar(id) + ' mo' : id[0] === 'W' ? 'escrever 100 mo' : frAba === 'V' ? venda(id) + ' mo' : (fabrica(q, id) ? 'fabricar ' + custoFabricar(id) + ' mo' : CC.precoItem(id) + ' mo');
-    $('frLista').innerHTML = idx.length ? idx.map(({ id, i }) => '<div class="frI' + (frSel === id && (frAba !== 'V' || frSelI === i) ? ' sel' : '') + (CC.podeUsar(q.classe, id) ? ' nao' : '') + '" data-i="' + i + '"><span' + (CC.itemSemEfeito(id) ? ' style="color:#ff5a4a"' : '') + '>' + nomeItem(id) + (espDe(i) ? ' <small>(equipado)</small>' : '') + '</span><span>' + rotulo(id) + ' <small style="color:#a89468">· ' + kgTxt(CC.kgItem(id)) + '</small></span></div>').join('') + (itens.some(CC.itemSemEfeito) ? '<div style="font-size:12.5px;padding:6px;color:#ff8a7a">Em vermelho: itens que ainda não têm efeito no jogo.</div>' : '') : '<div class="frI">' + (frAba === 'I' ? 'Nenhum objeto por identificar na mochila de ' : 'Nada para vender na mochila de ') + q.nome + '.</div>';
+    $('frLista').innerHTML = idx.length ? idx.map(({ id, i }) => '<div class="frI' + (frSel === id && (frAba !== 'V' || frSelI === i) ? ' sel' : '') + (CC.podeUsar(q.classe, id) ? ' nao' : '') + '" data-i="' + i + '"><span' + (CC.itemSemEfeito(id) ? ' style="color:#ff5a4a"' : '') + '>' + CC.svg(iconeItem(id), 'it') + nomeItem(id) + (espDe(i) ? ' <small>(equipado)</small>' : '') + '</span><span>' + rotulo(id) + ' <small style="color:#a89468">· ' + kgTxt(CC.kgItem(id)) + '</small></span></div>').join('') + (itens.some(CC.itemSemEfeito) ? '<div style="font-size:12.5px;padding:6px;color:#ff8a7a">Em vermelho: itens que ainda não têm efeito no jogo.</div>' : '') : '<div class="frI">' + (frAba === 'I' ? 'Nenhum objeto por identificar na mochila de ' : 'Nada para vender na mochila de ') + q.nome + '.</div>';
     $('frLista').querySelectorAll('.frI[data-i]').forEach(d => d.onclick = () => { frSelI = +d.dataset.i; frSel = itens[frSelI]; frMsg = ''; ferraria(); });
     let pv = '<h3>Selecione um item</h3>', fab = false, bloqueio = '';
     if (frSel && frAba === 'I') {
@@ -1337,6 +1086,7 @@
         (err ? '<div class="av">' + q.nome + ': ' + err + '</div>' : '') + (bloqueio ? '<div class="av">' + bloqueio + '</div>' : '') +
         '<button class="bt verm" id="frAcao"' + (frAba !== 'V' && (q.ouro < custo || bloqueio) ? ' disabled' : '') + '>' + (frAba === 'V' ? 'Vender' : fab ? 'Fabricar' : esc ? 'Escrever' : 'Comprar') + '</button>';
     }
+    if (frSel) pv = '<div class="grande">' + CC.svg(iconeItem(frSel)) + '</div>' + pv;
     $('frPrev').innerHTML = pv + '<div class="av" style="color:#e8d4a0">' + frMsg + '</div>';
     $('frPrev').querySelectorAll('[data-m]').forEach(b => b.onclick = () => { frMat = b.dataset.m; frMsg = ''; ferraria(); });
     if ($('frAcao')) $('frAcao').onclick = () => {
@@ -1357,10 +1107,10 @@
       else { const ef = efId(), pr = CC.precoItem(ef); if (q.ouro < pr) return; q.ouro -= pr; q.inv.push(ef); frMsg = nomeItem(ef) + ' comprado por ' + pr + ' mo (vai para a mochila de ' + q.nome + ').'; }
       ferraria();
     };
-    $('frMochilas').innerHTML = g.map(id => { const e = elenco(id); return '<div class="moc' + (id === frQuem ? ' sel' : '') + '" data-id="' + id + '"><div class="mi">🎒</div><b>' + e.nome + '</b><small>' + NOMES_CL[e.classe] + '</small><div class="ou">' + e.ouro + ' mo</div><small>' + e.inv.length + ' item(ns)</small>' + pesoTxt(e) + '</div>'; }).join('');
+    $('frMochilas').innerHTML = g.map(id => { const e = elenco(id); return '<div class="moc' + (id === frQuem ? ' sel' : '') + '" data-id="' + id + '"><div class="mi">' + CC.svg('i_mochila') + '</div><b>' + e.nome + '</b><small>' + NOMES_CL[e.classe] + '</small><div class="ou">' + e.ouro + ' mo</div><small>' + e.inv.length + ' item(ns)</small>' + pesoTxt(e) + '</div>'; }).join('');
     $('frMochilas').querySelectorAll('.moc').forEach(m => m.onclick = () => { frQuem = m.dataset.id; frSel = null; frMsg = ''; ferraria(); });
   }
-  function abrirLoja(l) { loja = l; frAba = LOJAS[l].abas[0][0]; mostrar('ferraria'); frSel = null; frMsg = ''; ferraria(); }
+  function abrirLoja(l) { loja = l; frAba = LOJAS[l].abas[0][0]; mostrar('ferraria'); CC.porCena($('ferraria'), l); frSel = null; frMsg = ''; ferraria(); }
   function abrirFerraria() { abrirLoja('ferraria'); }
   $('frSair').onclick = () => { mostrar('cidade'); cidade(); };
 
