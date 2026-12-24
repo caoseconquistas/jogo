@@ -189,7 +189,7 @@
     const antes = alvo.pv;
     const r = danoB.call(this, alvo, n, tipo, fonte);
     if (h && alvo.vivo && !alvo.pj && antes > alvo.pv) {
-      if (h.tinta && !alvo.usosEsp.tinta && this.cels(alvo).some(c => this.tipoCel(c.q, c.r) === 'agua')) {
+      if (h.tinta && !alvo.usosEsp.tinta && this.cels(alvo).some(c => /^(agua|mar)$/.test(this.tipoCel(c.q, c.r)))) {
         alvo.usosEsp.tinta = 1; this.msg(alvo.nome + ' solta uma nuvem de tinta.', 'erro'); this.fx('onda', null, null, '#202030', { ponto: alvo.pos, raio: 2 });
         for (const x of this.inimigos(alvo)) if (this.ativo(x) && this.dist(alvo, x) <= 2) x.cond.ofuscado = { rodadas: 2 };
         alvo.cond.oculto = true; alvo.cond.emboscada = true;
@@ -464,10 +464,10 @@
     let perc = null;
     for (const u of this.unidades) {
       const h = u.hab; if (u.pj || !h || u.cond.oculto || !(h.invisivel || h.emboscador || h.furtiva || h.camuflagem)) continue;
-      if (h.invisivel) { u.cond.oculto = true; u.cond.emboscada = true; this.ev({ tipo: 'oculto', id: u.id, v: true }); this.msg('Há algo invisível por perto.', 'info'); continue; }
+      if (h.invisivel) { u.cond.oculto = true; u.cond.emboscada = true; this.ev({ tipo: 'oculto', id: u.id, v: true }); continue; }
       if (perc === null) perc = Math.max(0, ...herois.map(x => this.rolar3d6(false) + (CC.bonusPericia ? CC.bonusPericia(x, 'Percepção') : 0)));
       const t = this.rolar3d6(false) + (h.furtiva || 0) + (h.camuflagem ? 4 : 0);
-      if (t > perc) { u.cond.oculto = true; u.cond.emboscada = true; this.ev({ tipo: 'oculto', id: u.id, v: true }); this.msg('O grupo não percebe todos os inimigos (emboscada: ' + t + ' contra Percepção ' + perc + ').', 'erro'); }
+      if (t > perc) { u.cond.oculto = true; u.cond.emboscada = true; this.ev({ tipo: 'oculto', id: u.id, v: true }); }
     }
   };
   const revisarB = B.revisarOcultos;

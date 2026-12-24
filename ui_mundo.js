@@ -18,6 +18,7 @@
   #btnBest, #btnAcampar { position:absolute; right:14px; z-index:3; padding:10px 22px; font:700 17px Georgia,serif; color:#f2dfae; background:linear-gradient(#4a3010,#2a1a08); border:2px solid #c9a44c; border-radius:4px; cursor:pointer; }
   #btnBest { top:66px; } #btnAcampar { top:118px; }
   #mundoOnde { position:absolute; right:14px; bottom:18px; padding:8px 14px; background:#1c130dee; border:2px solid #8a6a2f; border-radius:4px; color:#e9d9b4; font-size:14px; max-width:340px; z-index:3; }
+  #mundo .pino.vila.outra text, #mundo.longe .pino.vila.outra text { display:block; text-anchor:start; transform:none; }
   #cidExtra { position:absolute; left:22px; top:16px; display:flex; gap:10px; z-index:3; } #cidExtra .bt { font-size:17px; padding:9px 18px; }
   .best-stats { display:grid; grid-template-columns:repeat(4,1fr); gap:6px 14px; font-size:15px; } .best-stats b { color:#e0b860; font-weight:normal; display:block; font-size:12px; }
   #tiCont { display:block; width:300px; margin:10px auto; font-size:28px; }`;
@@ -28,6 +29,7 @@
   const fechar = () => { mdl.style.display = 'none'; };
   const liga = (sel, fn) => cx.querySelectorAll(sel).forEach(b => b.onclick = () => fn(b));
   UI.fecharModal = fechar;
+  UI.modal = { abrir, fechar, liga, cx, aberto: () => mdl.style.display === 'flex', aviso: (t, x, f) => aviso(t, x, f) };
   // Aviso na tela a cada gravação: confirma o salvamento ou mostra por que ele falhou.
   const selo = document.createElement('div'); selo.id = 'seloSalvo'; document.body.appendChild(selo);
   selo.style.cssText = 'position:fixed;left:50%;top:104px;transform:translateX(-50%);z-index:200;display:none;padding:10px 22px;border:2px solid #c9a44c;border-radius:4px;background:#1c130df2;color:#f4e4b6;font:700 18px Georgia,serif;text-align:center;pointer-events:none;max-width:80vw';
@@ -53,21 +55,22 @@
 
   /* ---------- mapa: trilhas, lugar do grupo, viagem ---------- */
   UI.trilhas = function () {
-    const v = CC.VILA; let s = '';
+    let s = '';
     for (const [a, b] of CC.CAMINHOS) {
       const p = CC.ponto(a), q = CC.ponto(b), mx = (p.x + q.x) / 2 + (q.y - p.y) * .05, my = (p.y + q.y) / 2 - (q.x - p.x) * .05;
       s += '<path class="trilha" d="M' + p.x + ' ' + p.y + ' Q' + mx + ' ' + my + ' ' + q.x + ' ' + q.y + '" fill="none" stroke="#4d2c10" stroke-width="2.5" stroke-dasharray="2 7" stroke-linecap="round"/>';
     }
-    s += '<g class="pino vila" data-vila="1" transform="translate(' + v.x + ' ' + v.y + ')"><g class="esc"><rect x="-11" y="-9" width="22" height="18" fill="#5a4730" stroke="#f2dfae" stroke-width="2"/><path d="M-14 -9l14 -13 14 13z" fill="#7a1d12" stroke="#f2dfae" stroke-width="1.5"/><text x="19" y="6">' + v.nome + '</text></g></g>';
+    for (const v of Object.values(CC.CIDADES)) s += '<g class="pino vila' + (v.id === 'vila' ? '' : ' outra') + '" data-vila="' + v.id + '" transform="translate(' + v.x + ' ' + v.y + ')"><g class="esc"><rect x="-11" y="-9" width="22" height="18" fill="#5a4730" stroke="#f2dfae" stroke-width="2"/><path d="M-14 -9l14 -13 14 13z" fill="#7a1d12" stroke="#f2dfae" stroke-width="1.5"/><text x="19" y="6">' + v.nome + '</text></g></g>';
     const aqui = CC.ponto(CC.local);
     s += '<g transform="translate(' + aqui.x + ' ' + aqui.y + ')" style="pointer-events:none"><g class="esc"><circle cx="0" cy="-31" r="8" fill="#2b5fb3" stroke="#fff" stroke-width="2"/><path d="M-4 -24l4 8 4 -8z" fill="#2b5fb3"/></g></g>';
     return s;
   };
   function atualizarMapa() {
     UI.desenharPinos();
-    const vg = $('pinos').querySelector('[data-vila]'); if (vg) vg.onclick = () => irParaVila();
-    $('btnTav').textContent = CC.local === 'vila' ? 'Entrar na vila' : 'Voltar à vila';
-    $('btnAcampar').style.display = CC.local === 'vila' ? 'none' : 'block';
+    $('pinos').querySelectorAll('[data-vila]').forEach(g => { g.onclick = () => irPara(g.dataset.vila); });
+    const perto = maisPerto();
+    $('btnTav').textContent = CC.cidadeAtual() ? 'Entrar em ' + CC.cidadeAtual().nome : 'Ir a ' + CC.ponto(perto).nome;
+    $('btnAcampar').style.display = CC.cidadeAtual() ? 'none' : 'block';
     const aj = grupo().reduce((s, e) => s + (e.ajudantes || []).length, 0);
     $('mundoOnde').innerHTML = 'Dia ' + CC.dia + ' · o grupo está em <b>' + CC.ponto(CC.local).nome + '</b><br>Rações: ' + CC.racoesDoGrupo() + ' · aventureiros: ' + grupo().length + (aj ? ' · ajudantes: ' + aj : '');
   }
@@ -76,9 +79,7 @@
 
   function encontrar(enc, noite, depois) {
     aviso(noite ? 'Ataque ao acampamento' : 'Encontro na trilha', enc.n + ' × ' + enc.def.nome + (noite ? ' atacam durante a noite.' : ' cruzam o caminho do grupo.'), () => {
-      UI.ponto = null; UI.etapa = null; UI.aventura = { encontro: true, nova: () => CC.batalhaEncontro(enc, noite) };
-      UI.depoisDoEncontro = depois || null;
-      UI.mostrar('batalha'); UI.novaBatalha();
+      UI.lutar(() => CC.batalhaEncontro(enc, noite), CC.climaDoEncontro(enc.terreno), depois);
     });
   }
   // Abre a janela de viagem até o destino e chama `chegou` quando o grupo chega.
@@ -87,31 +88,50 @@
     const n = CC.diasAte(destino), g = grupo(), p = CC.ponto(destino), bt = CC.batedor(null, destino), dias = CC.diasDaViagem(destino);
     if (!n) return chegou();
     const imp = CC.impedeViajar(destino, 'racoes');
+    // o que estava escolhido no mapa volta a valer quando o grupo chega, mesmo depois de um combate no caminho
+    const escolhido = { ponto: UI.ponto, aventura: UI.aventura, etapa: UI.etapa };
+    const trecho = r => {
+      atualizarMapa();
+      const seguir = () => {
+        if (!r.chegou) return trecho(CC.seguirViagem());
+        CC.fimDaViagem(); Object.assign(UI, escolhido); atualizarMapa(); chegou();
+      };
+      aviso(r.chegou ? 'A caminho de ' + p.nome : 'A caminho de ' + p.nome + ' · dia ' + r.dia + ' de ' + r.dias, r.txt.replace(/(Dia \d+:)/g, '<br>$1'), () => {
+        if (r.encontro) encontrar(r.encontro, false, seguir);
+        else if (r.evento) UI.situacao({ evento: r.evento, terreno: r.terreno }, seguir);
+        else seguir();
+      });
+    };
     abrir('<h3>Viagem até ' + p.nome + '</h3><p style="font-size:15px">São ' + n + ' dia(s) de trilha. O grupo tem ' + CC.racoesDoGrupo() + ' ração(ões) para ' + g.length + ' aventureiro(s). Os ajudantes recebem o salário de cada dia.</p>' +
       '<div class="ln"><span><b>Levar rações</b><br><small>Gasta ' + (g.length * n) + ' ração(ões).' + (imp ? ' ' + imp : '') + '</small></span><button data-m="racoes"' + (imp ? ' disabled' : '') + '>Partir</button></div>' +
-      '<div class="ln"><span><b>Viver da terra</b><br><small>A cada dia, quem você escolher testa Sobrevivência contra CD 12. Passando, as rações são poupadas. Falhando, o grupo come das rações ou, sem elas, cada um perde 1d4 PV.</small><br><small>Quem faz os testes: </small><select id="vjQuem">' +
+      '<div class="ln"><span><b>Viver da terra</b><br><small>A cada dia, quem você escolher testa Sobrevivência; a CD depende do terreno. Passando, as rações são poupadas. Falhando, o grupo come das rações ou, sem elas, cada um perde 1d4 PV.</small><br><small>Quem faz os testes: </small><select id="vjQuem">' +
       g.map(x => { const bn = CC.batedor(x.id).bonus, obj = [...new Set(dias.flatMap(d => CC.itensDeViagem(x, d)))]; return '<option value="' + x.id + '"' + (x.id === bt.e.id ? ' selected' : '') + '>' + x.nome + ' (' + (bn >= 0 ? '+' : '') + bn + (obj.length ? '; +1 com ' + obj.join(' e ') : '') + ')</option>'; }).join('') + '</select></span><button data-m="terra">Partir</button></div>' +
       '<div class="rod"><button data-x>Ficar</button></div>');
     liga('[data-x]', fechar);
     liga('[data-m]', b => {
       const sel = cx.querySelector('#vjQuem'), r = CC.viajar(destino, b.dataset.m, sel ? sel.value : null); if (!r.ok) return aviso('Viagem', r.txt);
-      atualizarMapa();
-      aviso('A caminho de ' + p.nome, r.txt.replace(/(Dia \d+:)/g, '<br>$1'), () => { if (r.encontro) encontrar(r.encontro, false, destino === 'vila' ? 'vila' : null); else chegou(); });
+      fechar(); trecho(r);
     });
   }
-  const irParaVila = () => viagem('vila', () => { UI.mostrar('cidade'); UI.cidade(); });
-  $('btnTav').onclick = irParaVila;
+  const irPara = id => viagem(id, () => { UI.mostrar('cidade'); UI.cidade(); });
+  // o povoado em que o grupo está ou, fora deles, o de viagem mais curta
+  const maisPerto = () => CC.cidadeAtual() ? CC.local : Object.keys(CC.CIDADES).map(id => [id, CC.diasAte(id)]).filter(x => x[1] !== null).sort((a, b) => a[1] - b[1]).map(x => x[0])[0] || 'vila';
+  $('btnTav').onclick = () => irPara(maisPerto());
   const entrarBatalha = $('viajar').onclick;
   $('viajar').onclick = () => {
     const p = UI.ponto; if (!UI.aventura || !p) return;
-    viagem(p.id, () => { atualizarMapa(); entrarBatalha(); });
+    viagem(p.id, () => { atualizarMapa(); UI.antesDaBatalha(entrarBatalha); });
   };
   $('btnAcampar').onclick = () => {
     const imp = CC.impedeAcampar(), g = grupo();
-    abrir('<h3>Acampar nos ermos</h3><p style="font-size:15px">Um descanso longo pede um Kit de sobrevivência no grupo e uma ração para cada aventureiro. Os ajudantes não contam. Devolve 1 PV por nível, as magias bloqueadas e os usos diários. Há 1 chance em 6 de um ataque durante a noite.</p>' +
+    abrir('<h3>Acampar nos ermos</h3><p style="font-size:15px">Um descanso longo pede um Kit de sobrevivência no grupo e uma ração para cada aventureiro. Os ajudantes não contam. Devolve 1 PV por nível, as magias bloqueadas e os usos diários. Há 1 chance em 6 de um ataque ou de uma visita durante a noite.</p>' +
       (imp ? '<p style="color:#ff9a7a">' + imp + '</p>' : '') + '<div class="rod"><button data-ok' + (imp ? ' disabled' : '') + '>Descansar (' + g.length + ' rações)</button><button data-x>Voltar</button></div>');
     liga('[data-x]', fechar);
-    liga('[data-ok]', () => { const r = CC.acampar(); atualizarMapa(); if (r.interrompido) aviso('Descanso interrompido', r.txt, () => encontrar(r.encontro, true)); else aviso('Descanso longo', r.txt); });
+    const descansar = o => { const r = CC.acampar(o); atualizarMapa();
+      if (r.interrompido) aviso('Descanso interrompido', r.txt, () => encontrar(r.encontro, true));
+      else if (r.evento) UI.situacao({ evento: r.evento, terreno: r.terreno }, combate => combate ? aviso('Descanso interrompido', 'O combate não deixa o grupo descansar. As rações não são gastas.') : descansar({ semRolagem: true }));
+      else aviso('Descanso longo', r.txt); };
+    liga('[data-ok]', () => descansar());
   };
 
   const aoMostrarAnt = UI.aoMostrar;
@@ -119,8 +139,8 @@
     if (aoMostrarAnt) aoMostrarAnt(t);
     if (t === 'mundo') {
       atualizarMapa();
-      // depois de um encontro a caminho da vila, o grupo entra na vila
-      if (UI.depoisDoEncontro === 'vila') { UI.depoisDoEncontro = null; setTimeout(() => { UI.mostrar('cidade'); UI.cidade(); }, 0); }
+      // depois de um combate no caminho ou numa situação, o que estava em andamento continua
+      if (UI.pendente) { const f = UI.pendente; UI.pendente = null; setTimeout(f, 0); }
     }
   };
   // voltarMapa redesenha os pinos depois de montar a tela
@@ -151,6 +171,23 @@
   }
   UI.abrirGuilda = () => { ajMsg = ''; telaGuilda(); cx.scrollTop = 0; };
 
+  /* ---------- banco ---------- */
+  CC.ICO.l_banco = 'M48 224q0-128 112-128h192q112 0 112 128zM48 256h160v64h96v-64h160v176H48zM232 256h48v40h-48z';
+  let bcMsg = '';
+  function telaBanco() {
+    const g = grupo().filter(e => !e.morto), nome = CC.prediosDaqui().find(b => b.id === 'banco').nome;
+    const fora = e => Object.entries(e.banco || {}).filter(([c, v]) => v > 0 && c !== CC.local).map(([c, v]) => v + ' mo em ' + CC.CIDADES[c].nome).join(', ');
+    abrir('<h3>' + nome + '</h3><small>O depósito paga 1% de taxa, arredondado para cima. O saque é livre. O dinheiro só pode ser retirado no povoado onde foi depositado.</small>' +
+      g.map(e => '<div class="ln"><span><b>' + e.nome + '</b><br><small>Na bolsa: ' + (e.ouro || 0) + ' mo · Nesta conta: ' + CC.saldoBanco(e) + ' mo' + (fora(e) ? ' · Em outros povoados: ' + fora(e) : '') + '</small></span>' +
+        '<span style="white-space:nowrap"><input type="number" min="0" step="1" data-v="' + e.id + '" placeholder="tudo" style="width:80px"> <button data-dep="' + e.id + '"' + ((e.ouro || 0) < 2 ? ' disabled' : '') + '>Depositar</button> <button data-saq="' + e.id + '"' + (CC.saldoBanco(e) < 1 ? ' disabled' : '') + '>Sacar</button></span></div>').join('') +
+      '<small>Deixe o campo vazio para movimentar tudo.</small><div class="msg">' + bcMsg + '</div><div class="rod"><button data-x>Sair</button></div>');
+    const quanto = (id, tudo) => { const v = cx.querySelector('[data-v="' + id + '"]').value.trim(); return v === '' ? tudo : v; };
+    liga('[data-dep]', b => { const id = b.dataset.dep; bcMsg = CC.depositar(id, quanto(id, elen(id).ouro || 0)); telaBanco(); });
+    liga('[data-saq]', b => { const id = b.dataset.saq; bcMsg = CC.sacar(id, quanto(id, CC.saldoBanco(elen(id)))); telaBanco(); });
+    liga('[data-x]', fechar);
+  }
+  UI.abrirBanco = () => { bcMsg = ''; telaBanco(); cx.scrollTop = 0; };
+
   /* ---------- vila: magias fora do combate ---------- */
   let mgQuem = null, mgMsg = '';
   function telaMagias() {
@@ -160,7 +197,7 @@
     const e = elen(mgQuem);
     const alvoSel = m => {
       const t = CC.alvoDeCidade(m); if (!t) return '';
-      const op = t === 'membro' ? grupo().map(x => [x.id, x.nome]) : t === 'morto' ? CC.ELENCO.filter(x => x.morto && !x.perdido && (x.mortoDias || 0) <= 2).map(x => [x.id, x.nome]) : CC.periciasTodas().map(p => [p, p]);
+      const op = t === 'espirito' ? CC.espiritosDe(e.nivel).map(d => [d.id, d.nome + ' (DV ' + d.dv + ', exige ' + CC.sucessosDoEspirito(d) + ' suc.)']) : t === 'membro' ? grupo().map(x => [x.id, x.nome]) : t === 'morto' ? CC.ELENCO.filter(x => x.morto && !x.perdido && (x.mortoDias || 0) <= 2).map(x => [x.id, x.nome]) : CC.periciasTodas().map(p => [p, p]);
       const sel = k => '<select data-alvo="' + m + '">' + op.map((o, i) => '<option value="' + o[0] + '"' + (i === k ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select> ';
       return m === 'ler_as_estrelas' ? '<small>perícias (a 2ª e a 3ª só valem com 3 sucessos):</small><br>' + sel(0) + sel(1) + sel(2) : sel(-1);
     };

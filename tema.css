@@ -114,6 +114,8 @@ svg.ico { width:1em; height:1em; vertical-align:-.12em; flex:none; }
 #cidPred .pred .placa::before, #cidPred .pred .placa::after { content:''; position:absolute; top:-14px; width:2px; height:12px; background:#1a1008; } #cidPred .pred .placa::before { left:18px; } #cidPred .pred .placa::after { right:18px; }
 #cidPred .pred .placa svg.ico { width:24px; height:24px; margin:0; color:#ffdf8e; }
 #cidPred .pred.sel svg:not(.ico), #cidPred .pred:hover svg:not(.ico) { filter:drop-shadow(0 0 12px #ffd56b) brightness(1.1); }
+#cidPred { isolation:isolate; }   /* quem está mais abaixo na tela fica na frente */
+@media (max-width:1250px) { #cidInfo { width:250px; } #cidT { font-size:26px; } }
 #cidInfo { z-index:3; } #cidInfo h3 { font-weight:700; } #cidInfo p { font-size:16px; color:var(--tinta); }
 
 /* taverna */

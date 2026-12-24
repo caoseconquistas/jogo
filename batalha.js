@@ -62,7 +62,7 @@
     if (md) h.drenagem = { attr: { 'constituição': 'con', 'força': 'for', 'destreza': 'des', 'sabedoria': 'sab', 'inteligência': 'int', 'carisma': 'car' }[md[1]], nome: md[1], n: +md[2], res: { fortitude: 'fort', vontade: 'von', reflexos: 'ref' }[md[3].trim()], ataque: md[4] };
     return h;
   };
-  const NADA = ['crocodilo', 'sanguessuga_gigante', 'homem_lagarto', 'salamandra_gigante', 'serpente_marinha_gigante', 'tartaruga_gigante'];   // Natação na ficha: ignoram o terreno difícil da água
+  const NADA = ['crocodilo', 'sanguessuga_gigante', 'homem_lagarto', 'salamandra_gigante', 'serpente_marinha_gigante', 'tartaruga_gigante', 'sahuagin', 'merrow', 'tubarao', 'bruxa_do_mar', 'kelpie', 'scrag', 'merman', 'tritao', 'selkie', 'caranguejo_gigante', 'homem_caranguejo', 'polvo_gigante', 'lula_gigante', 'piranhas', 'hipocampo', 'naga_d_agua', 'nixie', 'baleia'];   // Natação na ficha: ignoram o terreno difícil da água
   CC.criarMonstro = function (def, id, pos) {
     const semDano = (def.ataques || []).find(a => /sem dano/i.test(a.dano || ''));
     const atq = (def.ataques || []).filter(a => a.bonus !== undefined && !/sem dano/i.test(a.dano || '')).map(a => ({
@@ -115,7 +115,7 @@
   B.molhar = function (u, pos) {
     if (!u || !u.vivo || u.fugiu || !pos) return;
     const chuva = !!this.chuva;
-    if (!chuva && (u.alto || (u.cond && u.cond.sobreAguas) || !this.cels(u, pos).some(c => this.tipoCel(c.q, c.r) === 'agua'))) return;
+    if (!chuva && (u.alto || (u.cond && u.cond.sobreAguas) || !this.cels(u, pos).some(c => /^(agua|mar)$/.test(this.tipoCel(c.q, c.r))))) return;
     const ardia = !!u.cond.emChamas; delete u.cond.emChamas;
     if (u.cond.encharcado) { if (ardia) this.msg(u.nome + ' apaga o fogo na água.', 'info'); return; }
     u.cond.encharcado = true;
@@ -326,7 +326,9 @@
     return vd === true || this.dist(obs, alvo) * 1.5 <= vd;
   };
   B.celVista = function (c) { return this.iluminada(c) || this.unidades.some(x => x.pj && this.naMesa(x) && x.visaoEscuro && this.distPonto(x, c) * 1.5 <= x.visaoEscuro); };
-  B.visivelAoGrupo = function (alvo) { return this.mapa.luz !== 'escuro' || this.unidades.some(x => x.pj && this.naMesa(x) && this.ve(x, alvo)); };
+  // Inimigo Oculto: o jogador não o vê, não o mira e não lê o nome dele no registro até ser descoberto.
+  B.escondido = u => !!(u && !u.pj && u.lado !== 'a' && u.vivo && !u.inconsciente && u.cond && u.cond.oculto);
+  B.visivelAoGrupo = function (alvo) { if (this.escondido(alvo)) return false; return this.mapa.luz !== 'escuro' || this.unidades.some(x => x.pj && this.naMesa(x) && this.ve(x, alvo)); };
   B.acenderLuz = function (u, chave, inicial) {
     const f = CC.FONTES_LUZ[chave]; if (!f || !u.pj || !u.elenco || u.forma) return false;
     if (!inicial && (!u.acao || u.luz)) return false;
@@ -377,7 +379,7 @@
         if (cur.trans && !livreP(np)) continue;
         if (medoDe && this.distPonto2(u, np, medoDe) < medoD0) continue;   // Assustado: não se aproxima voluntariamente da fonte do medo
         const novasK = new Set(this.cels(u, np).map(c => K(c.q, c.r)));
-        const dif = !u.alto && !(u.cond && u.cond.ignoraTerreno) && this.cels(u, cur.pos).some(c => !novasK.has(K(c.q, c.r)) && (this.tipoCel(c.q, c.r) === 'lama' || (this.tipoCel(c.q, c.r) === 'agua' && !(u.hab && u.hab.nada)))) && !(u.pj && u.classe === 'druida' && u.nivel >= 2);   // terreno difícil (o Druida do 2º nível em diante ignora: Passo Silvestre): sair dele custa o dobro (entrar custa o normal)
+        const dif = !u.alto && !(u.cond && u.cond.ignoraTerreno) && this.cels(u, cur.pos).some(c => !novasK.has(K(c.q, c.r)) && (this.tipoCel(c.q, c.r) === 'lama' || (/^(agua|mar)$/.test(this.tipoCel(c.q, c.r)) && !(u.hab && u.hab.nada)))) && !(u.pj && u.classe === 'druida' && u.nivel >= 2);   // terreno difícil (o Druida do 2º nível em diante ignora: Passo Silvestre): sair dele custa o dobro (entrar custa o normal)
         const custo = cur.custo + (muda ? 3 : 1) + (dif ? 1 : 0);   // subir ou descer: 3 hexágonos (1 na vertical e 2 na horizontal)
         if (custo > orc) continue;
         const k = K(np.q, np.r), ex = out.get(k);
@@ -611,7 +613,7 @@
     const opcoes = this.opcoesReacao(alvo, atacante, quando); if (!opcoes.length) return false;
     const i = yield { tipo: 'reacao', quando, alvo, atacante, atq, resultado, opcoes };
     const op = (i === null || i === undefined) ? null : opcoes[i]; if (!op) return false;
-    const ok = this.conjurar(alvo, op.magia, op.magia === 'escudo_arcano' ? alvo : atacante, op.perg, { reacao: true });
+    const ok = this.conjurar(alvo, op.magia, /(escudo_arcano|passo_nebuloso)/.test(op.magia) ? alvo : atacante, op.perg, { reacao: true });
     yield* this.escolhasG();
     return ok;
   };
@@ -945,7 +947,7 @@
     const al = this.alcance(u), res = [], voa = !!u.alto, ac = this.cels(alvo);
     if (!voa && !this.alturaOk(this.alcanceCorpo(u), this.nivel(u), this.nivel(alvo))) return [];
     const livre = (pos, s) => this.cels(u, pos).every(c => {
-      const t = this.tipoCel(c.q, c.r); if (!t || (!voa && (t === 'pedra' || t === 'lama' || t === 'agua'))) return false;
+      const t = this.tipoCel(c.q, c.r); if (!t || (!voa && (t === 'pedra' || t === 'lama' || t === 'agua' || t === 'mar'))) return false;
       const o = this.quemOcupa(c.q, c.r, u); return !o || (s > 0 && s < 4 && o.lado === u.lado);
     });
     for (const [k, no] of al) {

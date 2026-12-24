@@ -22,6 +22,7 @@
   ];
   const cache = {};
   function chaveDe(u) {
+    if (u.temporario) return u.ilusao ? 'c_' + u.imagem : chaveNome(u.nome, u.monstroId);
     if (u.ajudante) { const t = (u.ficha && u.ficha.tipo) || ''; return /servo/.test(t) ? 'm_esqueleto' : /animal/.test(t) ? 'm_cao' : 'c_ajudante'; }
     if (u.forma) return chaveNome(u.forma.nome);
     if (u.pj && ICO['c_' + u.classe]) return 'c_' + u.classe;

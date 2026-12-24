@@ -303,11 +303,12 @@
     return semProprias.filter(() => { const dono = g.slice().sort((a, b) => tem(b) - tem(a))[0]; if (!tem(dono)) return true; CC.darRacoes(dono, -1); return false; });
   }
   const ferir = (n, quem) => (quem || grupo()).map(e => { const u = CC.criarDoElenco(e.id, 0), g = Math.min(e.vidaExtra || 0, n); if (g) e.vidaExtra -= g; e.pvAtual = Math.max(1, u.pv - (n - g)); return e.nome; });
+  CC.comerRacoes = comer; CC.ferirGrupo = (n, quem) => ferir(n, quem);
   // O caminho mais curto, dia a dia: cada dia sabe em que trilha está e a quantos dias fica de Allfrendfell
   CC.diasDaViagem = function (destino) {
     const trechos = CC.rota(destino) || [];
     const todos = [], vila = id => id === 'vila' ? 0 : diasEntre('vila', id);
-    for (const t of trechos) for (let j = 1; j <= t.n; j++) todos.push({ montanha: [t.p, t.q].some(x => x === 'montanhas' || x === 'alto'), daVila: Math.min(vila(t.p) + j, vila(t.q) + t.n - j) });
+    for (const t of trechos) for (let j = 1; j <= t.n; j++) todos.push({ montanha: [t.p, t.q].some(x => /^(montanhas|alto|minas|agulhas|porta|forja)$/.test(x)), daVila: Math.min(vila(t.p) + j, vila(t.q) + t.n - j) });
     const n = CC.diasAte(destino);   // o Passo do Peregrino encurta a viagem
     return Array.from({ length: n }, (_, i) => todos[Math.floor(i * todos.length / n)]);
   };
@@ -407,7 +408,7 @@
   const secar = () => { for (const e of CC.ELENCO) e.encharcado = false; };
   CC.impedeAcampar = function () {
     const g = grupo();
-    if (CC.local === 'vila') return 'Na vila o descanso é na estalagem.';
+    if (CC.CIDADES && CC.CIDADES[CC.local]) return 'Num povoado o descanso é na estalagem.';
     if (!(CC.efeitosDia.lar > 0) && !g.some(e => CC.temObjeto(e, 'kit_sobrevivencia'))) return 'Falta um Kit de sobrevivência em alguma mochila do grupo.';
     if (CC.racoesDoGrupo() < g.length) return 'Faltam rações: são ' + g.length + ' e o grupo tem ' + CC.racoesDoGrupo() + '.';
     return '';

@@ -21,7 +21,7 @@
       const cabe = cs.every(x => this.tipoCel(x.q, x.r) && em(x).every(o => this.podeEntrar(u, o)));
       const nivel = porAltura && !toca ? this.nivelPos(u, p) : 0;
       if (k !== inicio && (!cabe || nivel === null || (this.evitaArmadilha && this.evitaArmadilha(u, p)))) continue;
-      const lento = !u.alto && !toca && !(u.cond && u.cond.ignoraTerreno) && cs.some(x => this.tipoCel(x.q, x.r) === 'lama' || (this.tipoCel(x.q, x.r) === 'agua' && !(u.hab && u.hab.nada)));
+      const lento = !u.alto && !toca && !(u.cond && u.cond.ignoraTerreno) && cs.some(x => this.tipoCel(x.q, x.r) === 'lama' || (/^(agua|mar)$/.test(this.tipoCel(x.q, x.r)) && !(u.hab && u.hab.nada)));
       const ocupado = k !== inicio && cs.some(x => em(x).some(o => o.lado === u.lado));
       const vaga = cs.every(x => this.podeTerminar(u, em(x))) && !(toca && cs.some(x => this.tipoCel(x.q, x.r) === 'pedra'));
       nos.set(k, { p, nivel: nivel || 0, lento, cs, ocupado, vaga });
@@ -138,7 +138,7 @@
       for (const [dq, dr] of DIRS) {
         const q = c.q + dq, r = c.r + dr, t = this.tipoCel(q, r), k = K(q, r);
         if (!t || t === 'pedra') continue;
-        const n = d0 + (t === 'lama' || t === 'agua' ? 2 : 1);
+        const n = d0 + (t === 'lama' || t === 'agua' || t === 'mar' ? 2 : 1);
         if (dist.has(k) && dist.get(k) <= n) continue;
         dist.set(k, n); (baldes[n] = baldes[n] || []).push({ q, r });
       }

@@ -139,6 +139,10 @@
   I('megingjord', 'lendario', 95, 97, 'Megingjord', 'maravilhoso', 46000, 1, 'A Força passa a ser 19, com modificador +5.', { parte: 'cinto', forca: 19 });
   I('brann_montaria', 'lendario', 98, 100, 'Montaria de Brann', 'maravilhoso', 50000, 8, '1 vez por dia, a estatueta vira um pégaso de bronze (60 PV, CA 17, +8, 2d8, voa). Luta ao lado do dono.', { at: [{ id: 'estatua', nome: 'Chamar o pégaso', n: 1, est: { nome: 'Pégaso de bronze', pv: 60, ca: 17, atq: 8, dano: '2d8 Contusão', desl: 15, voa: true, meioFisico: true } }] });
 
+  // Objetos sem uso previsto no jogo saem do catálogo (ver DIFERENCAS_JOGO_X_LIVROS.txt). O preço fica guardado para o reembolso.
+  CC.ENC_REMOVIDOS = {};
+  for (let i = L.length - 1; i >= 0; i--) if (['neria', 'ingvar', 'mirath', 'tolly'].includes(L[i].k)) { CC.ENC_REMOVIDOS[L[i].k] = L[i].preco; L.splice(i, 1); }
+
   /* ---------- registro no jogo ---------- */
   const ENC = CC.ENC = {};
   const TIPO_NOME = { pocao: 'Poção', arma: 'Arma', armadura: 'Armadura', escudo: 'Escudo', anel: 'Anel', cajado: 'Cajado', varinha: 'Varinha', maravilhoso: 'Item maravilhoso' };
@@ -646,6 +650,7 @@
     const l = L.filter(x => x.rar === rar);
     for (let i = 0; i < 200; i++) {
       const r = d(100), x = l.find(y => r >= y.de && r <= y.ate);
+      if (!x) continue;   // faixa de um objeto retirado: rola de novo
       if (x.tipo === 'pocao') return x;
       if (!CC.existentes[x.k]) { CC.existentes[x.k] = true; return x; }
     }

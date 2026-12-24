@@ -33,7 +33,7 @@
     b.armadilhas = b.armadilhas || [];
     const her = b.unidades.filter(u => u.pj), ini = b.unidades.filter(u => !u.pj);
     const usado = new Set(b.armadilhas.flatMap(a => a.hexes.map(c => K(c.q, c.r))));
-    const livre = c => { const x = b.mapa.cel.get(K(c.q, c.r)); return !!x && x.t !== 'pedra' && x.t !== 'agua' && !usado.has(K(c.q, c.r)) && !b.quemOcupa(c.q, c.r) && her.every(h => b.distPonto(h, c) >= 3); };
+    const livre = c => { const x = b.mapa.cel.get(K(c.q, c.r)); return !!x && x.t !== 'pedra' && x.t !== 'agua' && x.t !== 'mar' && !usado.has(K(c.q, c.r)) && !b.quemOcupa(c.q, c.r) && her.every(h => b.distPonto(h, c) >= 3); };
     const cels = [...b.mapa.cel.values()].filter(livre);
     const peso = c => { const h = Math.min(...her.map(x => b.distPonto(x, c))), i = Math.min(99, ...ini.map(x => b.distPonto(x, c))); return Math.abs(h - i) + Math.random() * 4; };
     // nenhuma armadilha pode fechar o único caminho entre os heróis e os inimigos

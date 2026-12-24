@@ -32,7 +32,7 @@
 
   // Efeito do motor sobre unidades ou pontos: converte o evento 'fx' em animação
   async function tocarFx(e, b) {
-    const U = id => { const u = b.u(id); return u ? pos2(u) : null; };
+    const U = id => { const u = b.u(id); return u && !b.escondido(u) ? pos2(u) : null; };
     const pt = e.ponto ? cel2px(e.ponto.q, e.ponto.r) : null;
     const de = e.de !== undefined && e.de !== null ? U(e.de) : null, para = e.para !== undefined && e.para !== null ? U(e.para) : null;
     const alvoPos = para || pt || de;
@@ -52,7 +52,7 @@
   };
   /* ---------- animações ---------- */
   const esp = ms => new Promise(r => setTimeout(r, ms));
-  function flut(u, txt, cor, crit) { const p = pos2(u); UI.flut.push({ x: p.x, y: p.y - 56 * UI.off.k, txt, cor, t: performance.now(), crit }); }
+  function flut(u, txt, cor, crit) { if (UI.b.escondido(u)) return; const p = pos2(u); UI.flut.push({ x: p.x, y: p.y - 56 * UI.off.k, txt, cor, t: performance.now(), crit }); }
   async function tween(u, de, para, ms) {
     const t0 = performance.now();
     return new Promise(res => { (function f() { const t = Math.min(1, (performance.now() - t0) / ms); UI.rx[u.id] = { x: de.x + (para.x - de.x) * t, y: de.y + (para.y - de.y) * t }; if (t < 1) requestAnimationFrame(f); else res(); })(); });
@@ -80,7 +80,8 @@
       }
       if (e.tipo === 'magia') {
         const a = b.u(e.de), pa = pos2(a); let pt;
-        if (typeof e.alvo === 'string') pt = pos2(b.u(e.alvo)); else pt = cel2px(e.alvo.q, e.alvo.r);
+        if (b.escondido(a)) continue;
+        if (typeof e.alvo === 'string') pt = b.escondido(b.u(e.alvo)) ? pa : pos2(b.u(e.alvo)); else pt = cel2px(e.alvo.q, e.alvo.r);
         const mg = CC.MAGIAS[e.magia], fm = FXM[e.magia] || {}, cor = fm.proj || fm.raio || fm.aura || (mg.tipo === 'divina' ? '#ffe9a0' : '#c59aff');
         const eu = typeof e.alvo === 'string' && e.alvo === e.de;
         fxAdd({ k: 'aura', dur: 650, x: pa.x, y: pa.y, cor });   // o conjurador brilha
@@ -245,7 +246,10 @@
   }
 
   /* ---------- painéis ---------- */
+  // O registro não cita inimigo Oculto: nem o movimento, nem o que o atinge.
+  const citaEscondido = txt => !!UI.b && UI.b.unidades.some(u => UI.b.escondido(u) && new RegExp(u.nome.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?!\\s*\\d)').test(txt));
   function addLog(txt, cls) {
+    if (citaEscondido(txt)) return;
     const el = $('diarioL'), d = document.createElement('div'); d.className = cls || ''; d.textContent = cls === 'rodada' ? txt.replace(/^—\s*|\s*—$/g, '') : txt; el.appendChild(d); el.scrollTop = el.scrollHeight;
   }
   $('diarioX').onclick = () => { const g = $('diario').classList.toggle('grande'); $('diarioX').textContent = g ? 'Recolher' : 'Ampliar'; $('diarioL').scrollTop = $('diarioL').scrollHeight; };
@@ -342,14 +346,14 @@
       { const pode = b.podeEsconder(u); el.appendChild(btn('Esconder-se', u.cond.oculto ? 'Oculto' : (pode ? 'Furtividade vs Percepção' : b.motivoNaoEsconder(u)), () => executar(() => b.esconder(u)).then(() => proximoOuFim()), { off: !pode })); }
       if (u.recarregando) el.appendChild(btn('Recarregar', 'a besta', () => executar(() => b.recarregar(u)).then(() => proximoOuFim()), { off: !tem }));
       if (u.cond.preso) el.appendChild(btn('Escapar', 'CD 12', () => executar(() => b.escapar(u)).then(() => proximoOuFim()), { off: !tem }));
-      if (b.unidades.some(x => x.lado !== u.lado && x.hab && x.hab.olhar && b.naMesa(x))) el.appendChild(btn(u.cond.desviaOlhar ? 'Encarar' : 'Desviar o olhar', u.cond.desviaOlhar ? 'volta a ver o inimigo' : 'imune ao olhar; ataca c/ desv.', () => executar(() => b.desviarOlhar(u, !u.cond.desviaOlhar)), { on: !!u.cond.desviaOlhar }));
+      if (b.unidades.some(x => x.lado !== u.lado && x.hab && x.hab.olhar && b.naMesa(x) && !b.escondido(x))) el.appendChild(btn(u.cond.desviaOlhar ? 'Encarar' : 'Desviar o olhar', u.cond.desviaOlhar ? 'volta a ver o inimigo' : 'imune ao olhar; ataca c/ desv.', () => executar(() => b.desviarOlhar(u, !u.cond.desviaOlhar)), { on: !!u.cond.desviaOlhar }));
       el.appendChild(btn('Defesa total', 'ataques c/ desvantagem', () => executar(() => b.defesaTotal(u)), { off: !tem }));
       el.appendChild(btn('Correr', b.motivoNaoCorrer(u) || 'troca a ação por +' + b.deslHex(u) + ' hex', () => executar(() => b.correr(u)).then(() => { UI.modo = 'mover'; atualizar(); }), { off: !!b.motivoNaoCorrer(u) }));
       if (u.hab && u.hab.voo && !(u.hab.sucubo && u.aparencia === 'humana')) el.appendChild(u.alto ? btn('Descer', 'pousa; gasta todo o movimento', () => executar(() => b.descer(u)), { off: u.mov <= 0 }) : btn('Subir', 'só voadores o atingem em corpo a corpo; gasta todo o movimento', () => executar(() => b.subir(u)), { off: u.mov <= 0 }));
       if (u.pj && !u.forma && b.unidades.some(x => x.vivo && x.lado === u.lado && x.cond.sangrando && (x === u || b.dist(u, x) <= 1))) el.appendChild(btn('Estancar', 'Medicina CD 12 · você ou adjacente', () => { UI.modo = 'magia'; UI.magia = 'estancar'; UI.perg = null; dica('Estancar o sangramento: uma ação, Medicina CD 12 (sem maleta, com Desvantagem).'); atualizar(); }, { on: UI.modo === 'magia' && UI.magia === 'estancar', off: !tem }));
       if (u.cond.emChamas) el.appendChild(btn('Rolar ao chão', 'apaga o fogo', () => executar(() => b.rolarAoChao(u)), { off: !tem }));
       if (CC.CLASSES[u.classe].conj) {
-        const lista = u.magias.filter(m => CC.MAGIAS[m] && !CC.MAGIAS[m].longa);
+        const lista = u.magias.filter(m => CC.MAGIAS[m] && !CC.MAGIAS[m].longa && !CC.SO_ANTES.includes(m));
         if (lista.length <= 4) for (const m of lista) el.appendChild(botaoMagia(u, m));
         else {
           el.appendChild(btn('Grimório', lista.length + ' magias · ' + u.dados + 'd6', () => abrirGrimorio(u, lista), {}));
@@ -532,7 +536,7 @@
     for (const e of b.eventos.splice(0)) if (e.tipo === 'log') addLog(e.txt, e.cls);
     await esp(1700);
     $('ini').style.display = 'none';
-    b.novaRodada(); for (const e of b.eventos.splice(0)) if (e.tipo === 'log') addLog(e.txt, e.cls);
+    b.novaRodada(); if (b.emboscadas) b.emboscadas(); for (const e of b.eventos.splice(0)) if (e.tipo === 'log') addLog(e.txt, e.cls);
     atualizar();
     if (b.fase === 'i') faseInimiga(); else { const s = b.u(UI.sel), p = (s && s.pj && b.ativo(s)) ? s : b.unidades.find(x => x.pj && b.ativo(x)); if (p) selecionar(p.id); }
   }
@@ -540,7 +544,7 @@
 
   /* ---------- entrada ---------- */
   function pos(e) { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
-  function unidadeEm(c) { return (UI.b.quemOcupa(c.q, c.r)) || UI.b.unidades.find(u => u.pos && !u.vivo && UI.b.cels(u).some(x => x.q === c.q && x.r === c.r)); }
+  function unidadeEm(c) { const o = UI.b.quemOcupa(c.q, c.r); return (o && !UI.b.escondido(o) ? o : null) || UI.b.unidades.find(u => u.pos && !u.vivo && UI.b.cels(u).some(x => x.q === c.q && x.r === c.r)); }
   cv.addEventListener('mousemove', e => {
     const p = pos(e), c = px2cel(p.x, p.y); UI.hover = c; UI.ponteiro = p;
     const t = $('tip'); let u = UI.b && UI.b.quemOcupa(c.q, c.r); if (u && !u.pj && u.lado !== 'a' && !UI.b.visivelAoGrupo(u)) u = null;
@@ -588,6 +592,7 @@
     if (c.protecao) add('', 'Proteção', '+2 de CA contra mortos-vivos e criaturas malignas' + (c.protecao.res ? ', +10 nas resistências contra eles' : '') + (c.protecao.imune ? ', imune a enfeitiçar e possessão por eles' : '') + '.');
     if (c.escudoArc) add('', 'Escudo Arcano', '+' + c.escudoArc.bonus + ' de CA' + (c.escudoArc.ate === 'vez' ? ' contra todos os ataques até o início da próxima vez dele.' : ' contra este ataque.'));
     if (c.sangrando) add('', 'Sangrando', 'perde ' + (+c.sangrando || 1) + ' PV no fim de cada vez dele. Estancar exige uma ação e Medicina CD 12; qualquer cura mágica encerra.');
+    if (c.fatigado) add('😓', 'Fatigado', 'valor de Fortitude 10 pontos menor e Desvantagem nos testes de perícia de Força e de Destreza. Passa ao fim da batalha.');
     if (c.encharcado) add('💧', 'Encharcado', 'vulnerável a dano Frio e Elétrico (o dobro); não pode ficar Em Chamas. Seca num descanso longo ou numa viagem.');
     if (c.emChamas) add('🔥', 'Em chamas', 'sofre 1d6 de fogo a cada rodada. Gasta a ação para rolar no chão e apagar o fogo (fica Caído).');
     if (c.semCura) add('', 'Sem cura', 'não recupera PV por ora.');
@@ -690,7 +695,7 @@
   $('fugS').onclick = () => { $('fug').style.display = 'none'; executar(() => UI.b.fugir()); };
   function abrirManobra(u) {
     const b = UI.b;
-    $('manL').innerHTML = MANOBRAS.map(m => { const pode = b.unidades.some(x => x.lado !== u.lado && b.naMesa(x) && !b.podeManobra(u, x, m[0])); return '<div class="f' + (pode ? '' : ' off') + '" data-t="' + m[0] + '"><span><b>' + m[1] + '</b><br><small>' + m[2] + '</small></span><span><small>' + (pode ? 'há alvo ao alcance' : 'sem alvo possível') + '</small></span></div>'; }).join('');
+    $('manL').innerHTML = MANOBRAS.map(m => { const pode = b.unidades.some(x => x.lado !== u.lado && b.naMesa(x) && !b.escondido(x) && !b.podeManobra(u, x, m[0])); return '<div class="f' + (pode ? '' : ' off') + '" data-t="' + m[0] + '"><span><b>' + m[1] + '</b><br><small>' + m[2] + '</small></span><span><small>' + (pode ? 'há alvo ao alcance' : 'sem alvo possível') + '</small></span></div>'; }).join('');
     $('manL').querySelectorAll('.f').forEach(f => f.onclick = () => { if (f.classList.contains('off')) return; $('man').style.display = 'none'; UI.modo = 'manobra'; UI.manTipo = f.dataset.t; dica('Escolha o inimigo adjacente marcado em laranja. Ataque contra ataque: se vencer, o efeito acontece; empate vale para o alvo.'); atualizar(); });
     $('man').style.display = 'flex';
   }
@@ -794,8 +799,10 @@
   const retrato = (e, cls) => '<div class="retr" style="background:radial-gradient(circle at 50% 35%,' + shade(e.cor, 35) + ',' + shade(e.cor, -55) + ')">' + CC.svg('c_' + e.classe) + '</div>';
   const elenco = id => CC.ELENCO.find(x => x.id === id);
   function taverna() {
-    const g = CC.grupoIds, el = elenco, cands = CC.ELENCO.filter(x => !x.principal && !x.morto);
-    if (!tvSel || !el(tvSel)) tvSel = (cands[0] || CC.ELENCO[0]).id;
+    if (CC.garantirRecrutas) CC.garantirRecrutas();
+    $('tvTit').querySelector('.faixa').textContent = predios().find(b => b.id === 'taverna').nome;
+    const g = CC.grupoIds, el = elenco, cands = CC.ELENCO.filter(x => !x.principal && !x.morto && (CC.naTaverna ? CC.naTaverna(x) : true));
+    if (!tvSel || !el(tvSel) || !(cands.some(x => x.id === tvSel) || g.includes(tvSel))) tvSel = (cands[0] || el(g[0]) || CC.ELENCO[0]).id;
     $('tvSub').textContent = 'Contrate aventureiros para o seu grupo (' + g.length + '/4)';
     let sl = '';
     for (let i = 0; i < 4; i++) {
@@ -836,12 +843,13 @@
     return '<div class="trab" data-id="' + e.id + '"><small>Trabalho (CD 10; falhando, metade do ganho)</small><div class="mo">' + ops.map(o => '<button data-p="' + o.per + '"' + (o.falta ? ' disabled title="Exige ' + o.falta + '"' : '') + '>' + o.per + ' · ' + o.ofi + ' · ' + o.mo + ' mo<br><small>' + o.tipo + (o.falta ? ' · exige ' + o.falta.toLowerCase() : '') + '</small></button>').join('') + '</div></div>';
   }
   function estalagem() {
+    $('esT').textContent = predios().find(b => b.id === 'estalagem').nome;
     const g = CC.grupoIds.map(elenco).filter(e => e && !e.morto);
     $('esL').innerHTML = g.map(e => {
       const p = CC.criarDoElenco(e.id, 0), pl = esPlano[e.id] === undefined ? Math.min(1, (e.ouro || 0) >= 1 ? 1 : 0) : esPlano[e.id], falta = p.pvMax - p.pv;
       const tags = (e.doente ? '<span class="tag">Doente: ' + e.doente.nome + '</span>' : '') + (e.licantropia ? '<span class="tag">Licantropia</span>' : '');
       return '<div class="pc"><h4>' + e.nome + '</h4><small>' + NOMES_CL[e.classe] + ' · Nível ' + e.nivel + ' · ' + (e.ouro || 0) + ' mo</small><div class="pvb"><i style="width:' + Math.round(100 * p.pv / p.pvMax) + '%"></i></div>PV ' + p.pv + '/' + p.pvMax + (p.vidaExtra ? ' · +' + p.vidaExtra + ' de Vida Extra' : '') + tags +
-        '<div class="mo" data-id="' + e.id + '">' + [0, 1, 2, 3].map(m => '<button data-m="' + m + '"' + (pl === m ? ' class="on"' : '') + ((e.ouro || 0) < m ? ' disabled' : '') + '>' + (m ? m + ' mo · +' + Math.min(falta, m * e.nivel) + ' PV' : 'Não descansa') + '</button>').join('') + (e.sexo === 'M' ? '<button data-m="merey"' + (pl === 'merey' ? ' class="on"' : '') + ((e.ouro || 0) < CC.PRECO_MEREY ? ' disabled' : '') + '>Visitar Casa de Merey · ' + CC.PRECO_MEREY + ' mo · todos os PV</button>' : '') + '</div>' + (CC.podeVisitar(e.id) ? '<button class="srv visitar" data-id="' + e.id + '">Visitar</button>' : '') + prece(e) + trabalhoHtml(e) + '</div>';
+        '<div class="mo" data-id="' + e.id + '">' + [0, 1, 2, 3].map(m => '<button data-m="' + m + '"' + (pl === m ? ' class="on"' : '') + ((e.ouro || 0) < m ? ' disabled' : '') + '>' + (m ? m + ' mo · +' + Math.min(falta, m * e.nivel) + ' PV' : 'Não descansa') + '</button>').join('') + (e.sexo === 'M' && CC.local === 'vila' ? '<button data-m="merey"' + (pl === 'merey' ? ' class="on"' : '') + ((e.ouro || 0) < CC.PRECO_MEREY ? ' disabled' : '') + '>Visitar Casa de Merey · ' + CC.PRECO_MEREY + ' mo · todos os PV</button>' : '') + '</div>' + (CC.podeVisitar(e.id) ? '<button class="srv visitar" data-id="' + e.id + '">Visitar</button>' : '') + prece(e) + trabalhoHtml(e) + '</div>';
     }).join('') || '<div class="pc">Nenhum aventureiro no grupo.</div>';
     $('esL').querySelectorAll('.visitar').forEach(b => b.onclick = () => { $('visitaT').textContent = CC.visitar(b.dataset.id); $('visita').style.display = 'flex'; });
     $('esL').querySelectorAll('.prece button').forEach(b => b.onclick = () => { const w = b.parentNode, r = CC.trocarMagia(b.dataset.id, w.querySelector('.pv').value, w.querySelector('.pn').value); $('esMsg').textContent = r.txt; estalagem(); });
@@ -977,16 +985,40 @@
     { id: 'templo', nome: 'Templo da Cidade de Prata', placa: 'Cidade de Prata', desc: 'Cura doenças, quebra maldições e ressuscita os mortos recentes.', x: 25, y: 61, w: 220, h: 150, cor: '#6a6a7a', tela: () => abrirTemplo() },
     { id: 'guilda', nome: 'Guilda de Mercenários', placa: 'Guilda de Mercenários', desc: 'Ajudantes à procura de trabalho: carregadores, guias e soldados. Cada um serve a um só personagem e não ocupa lugar no grupo.', x: 53, y: 76, w: 240, h: 120, cor: '#6e4444', tela: () => UI.abrirGuilda() },
     { id: 'mercado', nome: 'Mercado da Praça', placa: 'Mercado da Praça', desc: 'Objetos de uso comum e objetos especializados.', x: 38, y: 14, w: 250, h: 130, cor: '#4f6a4a', tela: () => abrirLoja('mercado') },
-    { id: 'ferraria', nome: 'Ferraria de Joseph', placa: 'Ferraria de Joseph', desc: 'Compre e venda armas, armaduras e escudos.', x: 58, y: 34, w: 250, h: 180, cor: '#5d5a58', tela: () => abrirFerraria() }
+    { id: 'ferraria', nome: 'Ferraria de Joseph', placa: 'Ferraria de Joseph', desc: 'Compre e venda armas, armaduras e escudos.', x: 58, y: 34, w: 250, h: 180, cor: '#5d5a58', tela: () => abrirFerraria() },
+    { id: 'banco', nome: 'Banco de Allfrendfell', placa: 'Banco', desc: 'Guarde o dinheiro de cada aventureiro. Taxa de 1% no depósito; o saque é livre. A conta só vale neste povoado.', x: 78, y: 27, w: 220, h: 150, cor: '#5c6258', tela: () => UI.abrirBanco() }
   ];
   let predSel = null;
-  function cidade() {
-    $('cidPred').innerHTML = PREDIOS.map(b => '<div class="pred' + (predSel === b.id ? ' sel' : '') + '" data-id="' + b.id + '" style="left:' + b.x + '%;top:' + b.y + '%;width:' + b.w + 'px">' + CC.predio(b.id, b.w, b.h, b.cor) + '<div class="placa">' + CC.svg('l_' + (b.id === 'emporio' ? 'pocoes' : b.id)) + '<span>' + (b.placa || b.nome) + '</span></div></div>').join('');
-    $('cidPred').querySelectorAll('.pred').forEach(d => { d.onclick = () => { predSel = d.dataset.id; cidade(); }; d.ondblclick = () => PREDIOS.find(b => b.id === predSel).tela(); });
-    const b = PREDIOS.find(x => x.id === predSel);
-    $('cidN').textContent = b ? b.nome : 'Allfrendfell'; $('cidD').textContent = b ? b.desc : 'Escolha um local para visitar.'; $('cidEnt').disabled = !b;
+  /* Cada povoado tem os seus estabelecimentos. Allfrendfell tem todos. */
+  const POVOADOS = {
+    oldtown: { taverna: ['Taverna do Poço', 'Poço'], estalagem: ['Estalagem da Praça', 'Praça'], mercado: ['Barracas dos Colonos', 'Barracas'], ferraria: ['Forja de Oldtown', 'Forja'], banco: ['Cofre de Oldtown', 'Cofre'] },
+    porto: { taverna: ['Taverna da Âncora', 'A Âncora'], estalagem: ['Pousada do Farol', 'O Farol'], mercado: ['Mercado do Cais', 'Cais'], ferraria: ['Ferreiro do Porto', 'Ferreiro'], templo: ['Capela dos Afogados', 'Capela'], banco: ['Banco de Porto Alvar', 'Banco'] },
+    colmeal: { taverna: ['Taverna da Colmeia', 'A Colmeia'], estalagem: ['Hospedaria do Pomar', 'O Pomar'], mercado: ['Venda da Aldeia', 'Venda'], banco: ['Cofre de Colmeal', 'Cofre'] }
+  };
+  const localCidade = () => CC.cidadeAtual ? (CC.cidadeAtual() || CC.VILA) : CC.VILA;
+  const porte = () => localCidade().porte || 'cidade';
+  function predios() {
+    const c = localCidade(), p = POVOADOS[c.id];
+    if (!p) return PREDIOS;
+    return PREDIOS.filter(b => p[b.id]).map(b => Object.assign({}, b, { nome: p[b.id][0], placa: p[b.id][1] }, b.id === 'mercado' ? { desc: porte() === 'aldeia' ? 'Provisões e coisas simples. Não há armas à venda.' : 'Objetos de uso comum.' } : {}));
   }
-  $('cidEnt').onclick = () => { const b = PREDIOS.find(x => x.id === predSel); if (b) b.tela(); };
+  CC.prediosDaqui = predios;
+  // Em telas menores os prédios encolhem juntos, sem mudar de lugar uns em relação aos outros.
+  function ajustarCidade() {
+    const s = Math.min(1, innerWidth / 1600, innerHeight / 880), el = $('cidPred').style;
+    el.position = 'absolute'; el.left = el.top = '0'; el.width = innerWidth / s + 'px'; el.height = innerHeight / s + 'px'; el.transformOrigin = '0 0'; el.transform = 'scale(' + s + ')';
+  }
+  addEventListener('resize', ajustarCidade);
+  function cidade() {
+    ajustarCidade();
+    const lista = predios(); if (!lista.some(b => b.id === predSel)) predSel = null;
+    $('cidT').textContent = localCidade().nome;
+    $('cidPred').innerHTML = lista.map(b => '<div class="pred' + (predSel === b.id ? ' sel' : '') + '" data-id="' + b.id + '" style="left:' + b.x + '%;top:' + b.y + '%;width:' + b.w + 'px;z-index:' + b.y + '">' + CC.predio(b.id, b.w, b.h, b.cor) + '<div class="placa">' + CC.svg('l_' + (b.id === 'emporio' ? 'pocoes' : b.id)) + '<span>' + (b.placa || b.nome) + '</span></div></div>').join('');
+    $('cidPred').querySelectorAll('.pred').forEach(d => { d.onclick = () => { predSel = d.dataset.id; cidade(); }; d.ondblclick = () => predios().find(b => b.id === predSel).tela(); });
+    const b = lista.find(x => x.id === predSel);
+    $('cidN').textContent = b ? b.nome : localCidade().nome; $('cidD').textContent = b ? b.desc : (localCidade().desc || 'Escolha um local para visitar.'); $('cidEnt').disabled = !b;
+  }
+  $('cidEnt').onclick = () => { const b = predios().find(x => x.id === predSel); if (b) b.tela(); };
   $('cidMapa').onclick = voltarMapa;
   $('btnTav').onclick = () => { mostrar('cidade'); cidade(); };
   $('tvSair').onclick = () => { mostrar('cidade'); cidade(); };
@@ -1017,7 +1049,7 @@
   const custoFabricar = id => Math.floor(CC.precoItem(id) / 2);
   function itensLoja(q, aba) {
     if (aba === 'P') return Object.keys(CC.POCOES).filter(k => { const r = CC.POCOES[k].rar; return r === 'comum' || (q.classe === 'gnomo' && r !== 'lendario'); }).map(k => 'P:' + k);
-    if (aba === 'S') { const l = (q.classe === 'mago' ? (CC.ELENCO.find(x => x.id === q.id).magias || []).map(m => 'W:' + m) : []); CC.ARC_PERG.forEach(m => [1, 2, 3].forEach(n => l.push('S:' + m + ':' + n))); return l; }
+    if (aba === 'S') { const l = (q.classe === 'mago' ? (CC.ELENCO.find(x => x.id === q.id).magias || []).filter(m => !CC.SO_ANTES.includes(m)).map(m => 'W:' + m) : []); CC.ARC_PERG.forEach(m => [1, 2, 3].forEach(n => l.push('S:' + m + ':' + n))); return l; }
     const daLoja = (cat, lj) => Object.keys(CC.OBJETOS).filter(k => CC.OBJETOS[k].cat === cat && CC.lojaDoObjeto(k) === lj).map(k => 'O:' + k);
     if (aba === 'C') return daLoja('comum', 'mercado');
     if (aba === 'X') return daLoja('espec', 'mercado').concat('E:espelho');
@@ -1025,6 +1057,7 @@
     if (aba === 'T') return daLoja('espec', 'templo');
     return CC.todosItens().filter(i => i[0] === aba);
   }
+  const aVenda = (q, aba) => itensLoja(q, aba).filter(id => !CC.vendeAqui || CC.vendeAqui(id));
   function detalhes(id) {
     const it = CC.itemInfo(id), d = it.d, l = [];
     if (it.tipo === 'arma') {
@@ -1050,8 +1083,12 @@
   function ferraria() {
     const g = CC.grupoIds; if (!frQuem || !g.includes(frQuem)) frQuem = g[0];
     const q = elenco(frQuem), L = LOJAS[loja];
-    $('frT').textContent = L.titulo;
-    $('frAbas').innerHTML = L.abas.map(([k, n]) => '<button data-k="' + k + '" class="' + (frAba === k ? 'on' : '') + '">' + n + '</button>').join('');
+    const pr0 = predios().find(b => b.id === loja);
+    $('frT').textContent = localCidade().id === 'vila' || !pr0 ? L.titulo : pr0.nome;
+    if (porte() !== 'cidade') frMat = '';
+    const abas = L.abas.concat(porte() === 'aldeia' && loja === 'mercado' ? [['R', 'Armaduras']] : []).filter(([k]) => 'VI'.includes(k) || aVenda(q, k).length);
+    if (!abas.some(([k]) => k === frAba)) frAba = abas[0][0];
+    $('frAbas').innerHTML = abas.map(([k, n]) => '<button data-k="' + k + '" class="' + (frAba === k ? 'on' : '') + '">' + n + '</button>').join('');
     $('frAbas').querySelectorAll('button').forEach(b => b.onclick = () => { frAba = b.dataset.k; frSel = null; frMat = ''; frMsg = ''; ferraria(); });
     const eqs = [];
     if (loja === 'ferraria') {
@@ -1060,7 +1097,7 @@
     }
     const doTipo = x => x === 'E:espelho' ? loja === 'mercado' : L.tipos.includes(x[0]) && (x[0] !== 'O' || CC.lojaDoObjeto(x.slice(2)) === loja) && !(loja === 'mercado' && x[0] === 'E');
     const inv = q.inv.filter(x => doTipo(x) && !CC.itemInfo(x).oculto);   // objeto não identificado não se vende
-    const itens = frAba === 'I' ? q.inv.filter(x => CC.itemInfo(x).oculto) : frAba === 'V' ? inv.concat(eqs.map(x => x[0])) : itensLoja(q, frAba);
+    const itens = frAba === 'I' ? q.inv.filter(x => CC.itemInfo(x).oculto) : frAba === 'V' ? inv.concat(eqs.map(x => x[0])) : aVenda(q, frAba);
     const espDe = i => (frAba === 'V' && i >= inv.length) ? eqs[i - inv.length][1] : null;
     if (frSel && !itens.includes(frSel)) frSel = null;
     fgSel = frQuem;
@@ -1081,7 +1118,7 @@
       else if (esc && !CC.temObjeto(q, 'papel_tinta')) bloqueio = 'Escrever exige Papel, pena e tinta na mochila (Mercado).';
       const custo = fab ? custoFabricar(ef) : pr;
       if (fab && frSel[0] === 'P' && q.nivel < CC.POCOES[frSel.slice(2)].nivel) bloqueio = 'Exige o nível ' + CC.POCOES[frSel.slice(2)].nivel + ' para fabricar.';
-      const mats = (frAba !== 'V' && frSel !== 'E:espelho' && 'ARE'.indexOf(frSel[0]) >= 0) ? '<div class="mats">' + CC.MATERIAIS.map(([sf, nm, m]) => '<button class="bt mini' + (frMat === sf ? ' on' : '') + '" data-m="' + sf + '">' + nm + ' <small>×' + m + ' · ' + CC.precoItem(frSel + sf) + ' mo</small></button>').join('') + '</div>' : '';
+      const mats = (porte() === 'cidade' && frAba !== 'V' && frSel !== 'E:espelho' && 'ARE'.indexOf(frSel[0]) >= 0) ? '<div class="mats">' + CC.MATERIAIS.map(([sf, nm, m]) => '<button class="bt mini' + (frMat === sf ? ' on' : '') + '" data-m="' + sf + '">' + nm + ' <small>×' + m + ' · ' + CC.precoItem(frSel + sf) + ' mo</small></button>').join('') + '</div>' : '';
       pv = '<h3>' + nomeItem(ef) + '</h3>' + mats + detalhes(ef).map(([a, b]) => '<div class="lin"><span>' + a + '</span><span style="text-align:right;max-width:65%">' + b + '</span></div>').join('') +
         (frAba === 'V' ? '<div class="lin"><span>Valor de venda (metade)</span><span>' + pr + ' mo</span></div>' : '') +
         (fab ? '<div class="lin"><span>Custo de fabricação (metade; perdido se falhar)</span><span>' + custo + ' mo</span></div>' : '') +
@@ -1211,8 +1248,8 @@
   $('btnFicha').onclick = () => { $('fichaG').style.display = 'flex'; fichaG(); };
   $('fgFechar').onclick = () => { $('fichaG').style.display = 'none'; if (telaAtual === 'taverna') taverna(); else if (telaAtual === 'ferraria') ferraria(); else if (telaAtual === 'estalagem') estalagem(); else if (telaAtual === 'templo') templo(); };
 
-  Object.assign(UI, { mostrar, cidade, voltarMapa, desenharPinos, listaAventuras, novaBatalha, escolher, nomesClasse: NOMES_CL, telaAtual: () => telaAtual,
-    continuar: () => { if (CC.carregar()) { tvSel = null; fgSel = (CC.ELENCO.find(e => e.principal) || CC.ELENCO[0]).id; mostrar(CC.local === 'vila' ? 'cidade' : 'mundo'); if (CC.local === 'vila') cidade(); else voltarMapa(); } } });
+  Object.assign(UI, { atualizarEstalagem: () => estalagem(), mostrar, cidade, voltarMapa, desenharPinos, listaAventuras, novaBatalha, escolher, nomesClasse: NOMES_CL, telaAtual: () => telaAtual,
+    continuar: () => { if (CC.carregar()) { tvSel = null; fgSel = (CC.ELENCO.find(e => e.principal) || CC.ELENCO[0]).id; mostrar(CC.cidadeAtual() ? 'cidade' : 'mundo'); if (CC.cidadeAtual()) cidade(); else voltarMapa(); } } });
   desenharPinos(); listaAventuras(); ajustar(); UI.b = null; requestAnimationFrame(desenhar);
   mostrar('titulo');
 })();

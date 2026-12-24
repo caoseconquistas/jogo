@@ -51,7 +51,7 @@
   }
   // No começo, a câmera se aproxima dos combatentes, sem perder nenhum deles de vista.
   function enquadrar(areaW, areaH) {
-    const ps = UI.b.unidades.filter(u => u.pos && u.vivo && !u.fugiu).map(u => raw(u.pos.q, u.pos.r)); if (!ps.length) return;
+    const ps = UI.b.unidades.filter(u => u.pos && u.vivo && !u.fugiu && !UI.b.escondido(u)).map(u => raw(u.pos.q, u.pos.r)); if (!ps.length) return;
     const x0 = Math.min(...ps.map(p => p.x)) - S * 3.5, x1 = Math.max(...ps.map(p => p.x)) + S * 3.5, y0 = Math.min(...ps.map(p => p.y)) - S * 3, y1 = Math.max(...ps.map(p => p.y)) + S * 2;
     const k = Math.max(UI.fit.k, Math.min(1.55 * Math.min(1, areaH / 560), areaW / (x1 - x0), areaH / (y1 - y0)));
     UI.off = { k, x: 120 + areaW / 2 - (x0 + x1) / 2 * k, y: 30 + areaH / 2 - (y0 + y1) / 2 * k };
@@ -102,7 +102,14 @@
     campo:   { fundo: ['#1d2416', '#0a0c07'], chao: ['#5f6b3c', '#566236', '#66703f', '#535e35'], lado: '#3a2a1c', rocha: ['#8a8378', '#56514a'], junta: '#3b4324', enfeite: 'mato' },
     floresta: { fundo: ['#15220f', '#050904'], chao: ['#4d5a2e', '#465228', '#545f31', '#414c25'], lado: '#2f2115', rocha: ['#76806a', '#45503a'], junta: '#2a3319', enfeite: 'arvore' },
     montanha: { fundo: ['#262d38', '#0b0d12'], chao: ['#6f6a66', '#67635f', '#76716c', '#605c59'], lado: '#2d2a2a', rocha: ['#9a9a9e', '#575860'], junta: '#34302e', enfeite: 'pico' },
-    pantano: { fundo: ['#17231f', '#070c0a'], chao: ['#56573f', '#4e503a', '#5a5a41', '#494c37'], lado: '#2a261b', rocha: ['#6f7362', '#43463a'], junta: '#2b2e1f', enfeite: 'junco' }
+    pantano: { fundo: ['#17231f', '#070c0a'], chao: ['#56573f', '#4e503a', '#5a5a41', '#494c37'], lado: '#2a261b', rocha: ['#6f7362', '#43463a'], junta: '#2b2e1f', enfeite: 'junco' },
+    praia:   { fundo: ['#123240', '#050d12'], chao: ['#b59d6e', '#ab9364', '#bda675', '#a58d60'], lado: '#4a3a24', rocha: ['#8f8a80', '#55524c'], junta: '#8a744a', enfeite: 'entulho' },
+    deserto: { fundo: ['#3a2a14', '#120c05'], chao: ['#c9ae76', '#c0a46c', '#d1b77f', '#b99d66'], lado: '#5a4526', rocha: ['#b09468', '#6e5838'], junta: '#9a7f4e', enfeite: 'entulho' },
+    estepe:  { fundo: ['#2a2712', '#0d0c05'], chao: ['#8a8248', '#817a43', '#938a4e', '#79723f'], lado: '#43321d', rocha: ['#918776', '#5a5246'], junta: '#5f5830', enfeite: 'mato' },
+    cemiterio: { fundo: ['#181c20', '#060708'], chao: ['#4f5248', '#484b42', '#55584d', '#43463e'], lado: '#24211c', rocha: ['#85878a', '#4b4d52'], junta: '#2a2c26', enfeite: 'estalagmite' },
+    vulcao:  { fundo: ['#3a140c', '#0e0504'], chao: ['#3d3533', '#362f2e', '#453c39', '#312b2a'], lado: '#1c1412', rocha: ['#5c4c48', '#2f2422'], junta: '#a8481c', enfeite: 'pico' },
+    neve:    { fundo: ['#2b3646', '#0c1018'], chao: ['#cfd6de', '#c5cdd7', '#d8dee5', '#bcc5d0'], lado: '#56616f', rocha: ['#aab3bf', '#6b7482'], junta: '#9aa6b4', enfeite: 'pico' },
+    mar:     { fundo: ['#0f2b3a', '#040b10'], chao: ['#8a6236', '#815a31', '#93693b', '#79542d'], lado: '#3a2714', rocha: ['#a27c4c', '#5e4527'], junta: '#3b2813', enfeite: 'entulho' }
   };
   const semente = (a, b, c) => { let h = (a * 374761393 + b * 668265263 + (c || 0) * 1442695041) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
   const gerador = s => () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -112,11 +119,13 @@
     if (cena && cena.mapa === b.mapa && cena.n === b.mapa.cel.size) return cena;
     const cels = [...b.mapa.cel.values()], n = cels.length, molhado = cels.filter(c => c.t === 'agua' || c.t === 'lama').length / n;
     const nome = ((UI.aventura && UI.aventura.nome) || '') + ' ' + (b.nome || '');
-    const bioma = b.mapa.tema === 'floresta' || b.mapa.tema === 'montanha' ? b.mapa.tema : b.mapa.luz === 'escuro' ? 'caverna' : molhado > .12 ? 'pantano' : /estrada|trilha|mata|floresta|lobo|encontro|acampamento|bandido/i.test(nome) ? 'campo' : 'ruina';
+    const bioma = BIOMAS[b.mapa.bioma] ? b.mapa.bioma : b.mapa.tema === 'floresta' || b.mapa.tema === 'montanha' ? b.mapa.tema : b.mapa.luz === 'escuro' ? 'caverna' : molhado > .12 ? 'pantano' : /estrada|trilha|mata|floresta|lobo|encontro|acampamento|bandido/i.test(nome) ? 'campo' : 'ruina';
     const enfeites = [], tochas = [], fora = new Map();
     for (const c of cels) for (const [dq, dr] of DIRS) { const q = c.q + dq, r = c.r + dr; if (!b.mapa.cel.has(K(q, r))) fora.set(K(q, r), { q, r }); }
     for (const h of fora.values()) {
       const x = semente(h.q, h.r, 7);
+      if (bioma === 'mar') continue;   // água aberta em volta
+      if (/^(praia|deserto|estepe|cemiterio|vulcao|neve)$/.test(bioma)) { if (x > .72) enfeites.push({ q: h.q, r: h.r, s: Math.floor(x * 1e6) }); continue; }   // ao ar livre, sem tochas
       if (b.mapa.tema === 'floresta') { if (x > .3) enfeites.push({ q: h.q, r: h.r, s: Math.floor(x * 1e6) }); }   // mata fechada em volta, sem tochas
       else if (x < .09 && !tochas.some(t => CC.hd(t, h) < 5)) tochas.push(h);
       else if (x > .66) enfeites.push({ q: h.q, r: h.r, s: Math.floor(x * 1e6) });
@@ -137,14 +146,20 @@
       if (my <= o.y) continue;
       caminho([p1, p2, { x: p2.x, y: p2.y + PROF }, { x: p1.x, y: p1.y + PROF }]); g.fillStyle = shade(P.lado, mx < o.x - 1 ? 18 : mx > o.x + 1 ? -12 : 4); g.fill(); g.strokeStyle = '#0009'; g.lineWidth = 2; g.stroke();
     }
-    const base = t === 'lama' ? ['#5a4930', '#52422b', '#5f4d33', '#4d3f2a'][v % 4] : t === 'agua' ? ['#1f4a57', '#1c4451', '#22505e', '#1b404c'][v % 4] : P.chao[v % 4];
+    const base = t === 'lama' ? ['#5a4930', '#52422b', '#5f4d33', '#4d3f2a'][v % 4] : t === 'agua' ? ['#1f4a57', '#1c4451', '#22505e', '#1b404c'][v % 4] : t === 'mar' ? ['#12384c', '#0f3244', '#153d52', '#0e2e40'][v % 4] : P.chao[v % 4];
     caminho(topo); g.fillStyle = base; g.fill();
     g.save(); caminho(topo); g.clip();
     const ponto = () => ({ x: o.x + (rnd() - .5) * SP * 2.4, y: o.y + (rnd() - .5) * SP * 1.3 });
-    if (t !== 'agua') for (let i = 0; i < 420; i++) { const p = ponto(), c = rnd(); g.fillStyle = c < .5 ? 'rgba(0,0,0,' + (.05 + rnd() * .16) + ')' : 'rgba(255,240,215,' + (.03 + rnd() * .09) + ')'; g.fillRect(p.x, p.y, 1.5 + rnd() * 3.5, 1.5 + rnd() * 2); }
+    if (t !== 'agua' && t !== 'mar') for (let i = 0; i < 420; i++) { const p = ponto(), c = rnd(); g.fillStyle = c < .5 ? 'rgba(0,0,0,' + (.05 + rnd() * .16) + ')' : 'rgba(255,240,215,' + (.03 + rnd() * .09) + ')'; g.fillRect(p.x, p.y, 1.5 + rnd() * 3.5, 1.5 + rnd() * 2); }
     for (let i = 0; i < 5; i++) { const p = ponto(), R = 18 + rnd() * 40, gr = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, R), claro = rnd() < .45; gr.addColorStop(0, claro ? 'rgba(255,235,200,.10)' : 'rgba(0,0,0,.16)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(p.x - R, p.y - R, R * 2, R * 2); }
     if (t === 'chao' && (bioma === 'campo' || bioma === 'floresta')) {
       for (let i = 0; i < 26; i++) { const p = ponto(); g.strokeStyle = rnd() < .5 ? '#8b9a55' : '#3f4a27'; g.lineWidth = 2; for (let j = -1; j <= 1; j++) { g.beginPath(); g.moveTo(p.x + j * 3, p.y); g.lineTo(p.x + j * 7, p.y - 6 - rnd() * 7); g.stroke(); } }
+    } else if (t === 'chao' && bioma === 'mar') {   // tábuas do convés
+      g.strokeStyle = P.junta; g.lineWidth = 3;
+      for (let y = o.y - SP; y < o.y + SP; y += 19) { g.beginPath(); g.moveTo(o.x - SP * 1.3, y); g.lineTo(o.x + SP * 1.3, y); g.stroke(); const x = o.x + (rnd() - .5) * SP * 1.6; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 19); g.stroke(); }
+    } else if (t === 'chao' && /^(praia|deserto|neve)$/.test(bioma)) {   // ondulações de areia ou neve
+      g.strokeStyle = 'rgba(255,255,255,.16)'; g.lineWidth = 2;
+      for (let i = 0; i < 6; i++) { const p = ponto(), L = 14 + rnd() * 26; g.beginPath(); g.moveTo(p.x - L, p.y); g.quadraticCurveTo(p.x, p.y - 8, p.x + L, p.y); g.stroke(); }
     } else if (t === 'chao') {   // lajes: juntas e rachaduras
       const fenda = (larg_, passos, forte) => { let p = ponto(), a = rnd() * 6.3; g.beginPath(); g.moveTo(p.x, p.y); for (let i = 0; i < passos; i++) { a += (rnd() - .5) * 1.3; p = { x: p.x + Math.cos(a) * 17, y: p.y + Math.sin(a) * 10 }; g.lineTo(p.x, p.y); } g.strokeStyle = forte; g.lineWidth = larg_; g.stroke(); };
       if (v % 2) { const a = topo[v % 6], c = topo[(v + 3) % 6]; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(o.x + (rnd() - .5) * 20, o.y + (rnd() - .5) * 12); g.lineTo(c.x, c.y); g.strokeStyle = P.junta; g.lineWidth = 3; g.stroke(); }
@@ -175,7 +190,7 @@
   function tile(q, r, t, realce) {
     const c = cel2px(q, r), k = UI.off.k, f = S * k / SP, v = Math.floor(semente(q, r, 3) * 8), sp = ladrilho(cena.bioma, t, v);
     cx.drawImage(sp.el, c.x - sp.ox * f, c.y - sp.oy * f, sp.el.width * f, sp.el.height * f);
-    if (t === 'agua') { const tm = performance.now() / 900 + semente(q, r, 9) * 6.3, R = S * k; cx.strokeStyle = 'rgba(190,235,245,' + (.10 + .12 * (1 + Math.sin(tm)) / 2) + ')'; cx.lineWidth = 1.2; cx.beginPath(); cx.ellipse(c.x + Math.sin(tm * .7) * R * .15, c.y, R * (.18 + .12 * (tm % 6.3) / 6.3), R * .07, 0, 0, 6.3); cx.stroke(); }
+    if (t === 'agua' || t === 'mar') { const tm = performance.now() / 900 + semente(q, r, 9) * 6.3, R = S * k; cx.strokeStyle = 'rgba(190,235,245,' + (.10 + .12 * (1 + Math.sin(tm)) / 2) + ')'; cx.lineWidth = 1.2; cx.beginPath(); cx.ellipse(c.x + Math.sin(tm * .7) * R * .15, c.y, R * (.18 + .12 * (tm % 6.3) / 6.3), R * .07, 0, 0, 6.3); cx.stroke(); }
     if (realce) marca(c, S * k, realce, k);
   }
   function pedra(q, r, realce) {

@@ -17,9 +17,9 @@
   const SPEC = {
     andar_nas_paredes: [0, A], apagar: [6, I, { ni: 1 }], atravessar_rochas: [0, A], aumentar_reduzir: [1, A, { toque: 1, opcoes: [['aumentar', 'Aumentar'], ['reduzir', 'Reduzir']] }],
     barreira: [10, P], campo_antimagia: [0, A], carne_em_pedra: [10, I], confundir: [10, I], consertar: [1, A], contramagia: [20, I, { reacao: 'magia' }], corda_animada: [10, I],
-    destrancar: [1, P, { ni: 1 }], detectar_pensamentos: [6, I, { ni: 1 }], disfarce_ilusorio: [1, A, { ni: 1 }], enfeiticar: [6, I], escuridao: [10, P], fascinar: [10, I], grilhoes_etereos: [10, I],
-    ilusao_menor: [10, P, { ni: 1 }], imobilizar: [10, I], levitar: [1, A, { toque: 1, qualquer: 1 }], linguas: [0, A, { ni: 1 }], luz: [1, A], mao_ardente: [6, P], mao_invisivel: [10, I], marionete: [10, I], nevoa: [10, P],
-    nome_verdadeiro: [10, I], ouvido_distante: [20, P, { ni: 1 }], palavra_dolorosa: [10, I], passo_nebuloso: [10, P, { reacao: 'antes', livre: 1 }], passo_rapido: [1, A], pavor: [10, I], pele_de_pedra: [1, A], piso_escorregadio: [10, P],
+    destrancar: [1, P], detectar_pensamentos: [6, I, { ni: 1 }], disfarce_ilusorio: [1, A, { ni: 1 }], enfeiticar: [6, I], escuridao: [10, P], fascinar: [10, I], grilhoes_etereos: [10, I],
+    ilusao_menor: [10, P, { opcoes: [['guerreiro', 'Guerreiro'], ['mago', 'Mago'], ['clerigo', 'Clérigo'], ['ladrao', 'Ladrão']] }], imobilizar: [10, I], levitar: [1, A, { toque: 1, qualquer: 1 }], linguas: [0, A, { ni: 1 }], luz: [1, A], mao_ardente: [6, P], mao_invisivel: [10, I], marionete: [10, I], nevoa: [10, P],
+    nome_verdadeiro: [10, I], ouvido_distante: [20, P], palavra_dolorosa: [10, I], passo_nebuloso: [10, P, { reacao: 'antes', livre: 1 }], passo_rapido: [1, A], pavor: [10, I], pele_de_pedra: [1, A], piso_escorregadio: [10, P],
     polimorfia: [10, I], queda_suave: [10, A, { reacao: 'queda' }], raio_fulminante: [20, P], refletir: [20, I, { reacao: 'magia' }], resguardo_contra_energia: [1, A, { opcoes: [['Fogo', 'Fogo'], ['Frio', 'Frio'], ['Elétrico', 'Elétrico'], ['Ácido', 'Ácido']] }],
     respirar_na_agua: [6, A], sentir_vida: [0, A], silencio: [10, P], sopro_putrido: [4, P], sugestao: [6, I], sussurro: [20, A, { ni: 1 }], teia: [10, P], teleporte: [30, P], toque_vampirico: [1, I], trancar: [1, P, { ni: 1 }],
     ver_o_oculto: [0, A], vestes_de_chamas: [0, A], visao_no_escuro: [1, A],
@@ -38,6 +38,10 @@
   };
   CC.DADOS_MAGIA = {};
   CC.NAO_IMPL = ' (efeito não implementado)';
+  // Magias retiradas do jogo por decisão de projeto (ver DIFERENCAS_JOGO_X_LIVROS.txt).
+  CC.MAGIAS_REMOVIDAS = ['roubar_o_sopro', 'linguas', 'apagar', 'falar_com_as_bestas', 'purificar', 'falar_com_os_mortos', 'memoria_do_objeto', 'amarrar_o_nome', 'exorcismo', 'espelho_d_agua', 'lancar_os_ossos', 'consagrar_o_espaco', 'mascara_mortuaria', 'trancar', 'escrita_oculta', 'sussurro', 'praga_do_corpo', 'maldicao_do_azar', 'olho_do_perseguidor', 'marca_do_traidor', 'pacto'];
+  root.DADOS_MAGIAS = root.DADOS_MAGIAS.filter(x => !CC.MAGIAS_REMOVIDAS.includes(x.id));
+  CC.MAGIAS_REMOVIDAS.forEach(id => { delete CC.MAGIAS[id]; });
   for (const x of root.DADOS_MAGIAS) {
     CC.DADOS_MAGIA[x.id] = x;
     const longa = !/^(Ação|Reação)$/.test(x.tempo), ja = CC.MAGIAS[x.id];
@@ -572,7 +576,7 @@
   }
 
   // magia que ainda não muda nada no jogo (a tela de escolha a escreve em vermelho)
-  CC.magiaSemEfeito = id => { const m = CC.MAGIAS[id]; return !!m && (!!m.ni || (m.longa && !CC.temEfeitoCidade(id)) || id === 'respirar_na_agua'); };
+  CC.magiaSemEfeito = id => { const m = CC.MAGIAS[id]; return !!m && (!!m.ni || (m.longa && !CC.temEfeitoCidade(id))); };
   const bonusPer = CC.bonusPericia;
   CC.bonusPericia = function (u, per, tags) { return bonusPer(u, per, tags) - (u.cond && u.cond.pelePedra && !u.cond.pelePedra.semPen && (per === 'Furtividade' || per === 'Acrobacia') ? 2 : 0); };
 
@@ -733,7 +737,7 @@
       else if (id === 'invisibilidade') { if (!u.cond.invisivel && !u.cond.oculto) ops.push({ id, alvo: u, peso: 2 }); }
       else if (id === 'espelho_falso') { if (!u.cond.espelho) ops.push({ id, alvo: u, peso: 4 }); }
       else if (id === 'santuario') { if (u.pv < u.pvMax / 2 && !u.cond.santuario) ops.push({ id, alvo: u, peso: 4 }); }
-      else if (id === 'protecao' || id === 'quebrar_a_maldicao' || id === 'luz' || id === 'respirar_na_agua') continue;
+      else if (id === 'protecao' || id === 'quebrar_a_maldicao' || id === 'luz' || id === 'respirar_na_agua' || id === 'ilusao_menor') continue;
       else if (AREA_IA[id] !== undefined) {
         if ((id === 'nevoa' || id === 'escuridao' || id === 'silencio') && (this.zonas || []).some(z => z.dono === u.id || z.tipo === id)) continue;
         let best = null;
@@ -857,10 +861,10 @@
     if (total <= 0) return;
     const k = Math.ceil(total / 7); for (let i = 0; i < k; i++) e.inv.push('O:racoes'); e.cargas.racoes = total - (k - 1) * 7;
   };
-  CC.magiasDeCidade = id => { const e = elen(id); return e && !e.morto ? (e.magias || []).filter(m => CC.MAGIAS[m] && (CC.MAGIAS[m].longa || CC.MAGIAS_FORA.includes(m))) : []; };
+  CC.magiasDeCidade = id => { const e = elen(id); return e && !e.morto ? (e.magias || []).filter(m => CC.MAGIAS[m] && (CC.MAGIAS[m].longa || CC.MAGIAS_FORA.includes(m)) && !['olho_enviado', 'chamar_os_animais', 'banir'].includes(m)) : []; };
   CC.custoConjurarCidade = (id, m) => { const e = elen(id), mg = CC.MAGIAS[m]; if (!mg.longa || !mg.ing) return 0; const mo = /(\d+) mo/.exec(mg.ing); return (CC.temObjeto(e, 'ingredientes') ? 0 : CC.OBJETOS.ingredientes.preco) + (mo ? +mo[1] : 0); };
   // O que a magia pede como alvo: 'membro' (alguém do grupo), 'morto', 'pericia' ou null
-  const ALVO_CIDADE = { quebrar_a_febre: 'membro', quebrar_a_maldicao: 'membro', restauracao: 'membro', imposicao_maos: 'membro', voto_de_ferro: null, ressurreicao: 'morto', ler_as_estrelas: 'pericia' };
+  const ALVO_CIDADE = { invocar_o_espirito: 'espirito', quebrar_a_febre: 'membro', quebrar_a_maldicao: 'membro', restauracao: 'membro', imposicao_maos: 'membro', voto_de_ferro: null, ressurreicao: 'morto', ler_as_estrelas: 'pericia' };
   CC.alvoDeCidade = m => ALVO_CIDADE[m] || null;
   CC.periciasTodas = () => [...new Set(CC.TRABALHOS.reduce((a, t) => a.concat(t.per.map(p => p[0])), []).concat(['Furtividade', 'Percepção', 'Sobrevivência']))];
   // Motivo que impede a conjuração, ou ''
@@ -899,6 +903,7 @@
   };
   const falta = e => { const u = CC.criarDoElenco(e.id, 0); return u.pvMax - u.pv; };
   const curarFora = (e, n) => { const u = CC.criarDoElenco(e.id, 0), g = Math.min(n, u.pvMax - u.pv); e.pvAtual = u.pv + g; return e.nome + ' recupera ' + g + ' PV.'; };
+  CC.EF_CIDADE = EF_CIDADE;
   CC.temEfeitoCidade = m => !!EF_CIDADE[m];
   CC.efeitoCidade = (m, e, a, s) => EF_CIDADE[m](e, a, s);
   // Conjura. alvo: id de personagem ou nome de perícia, conforme CC.alvoDeCidade. Retorna {ok, txt}.
@@ -913,7 +918,7 @@
     let t = e.nome + ' conjura ' + mg.nome + ' (' + dados + 'd6: ' + c.rolls.join(', ') + ' → ' + s + ' sucesso' + (s === 1 ? '' : 's') + (custo ? '; ' + custo + ' mo em ingredientes' : '') + '). ';
     if (s < Math.max(1, mg.min || 1)) { e.bloqueadas = (e.bloqueadas || []).concat([m]); return { ok: true, falhou: true, txt: t + 'A magia falha e fica bloqueada até o descanso longo.' }; }
     const f = EF_CIDADE[m];
-    return { ok: true, txt: t + (f ? f(e, tipo === 'membro' || tipo === 'morto' ? elen(alvo) : null, s, alvo) : 'Efeito não implementado no jogo.') };
+    return { ok: true, s, txt: t + (f ? f(e, tipo === 'membro' || tipo === 'morto' ? elen(alvo) : null, s, alvo) : 'Efeito não implementado no jogo.') };
   };
   // Um dia passa (descanso longo): os efeitos com prazo em dias se desgastam.
   CC.passarDia = function () {

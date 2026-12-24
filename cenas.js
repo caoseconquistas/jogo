@@ -97,7 +97,7 @@
   // prédio da cidade: paredes, telhado, janelas acesas e porta; a placa com ícone vai por cima, no HTML
   CC.predio = function (id, w, h, cor) {
     const T = 70, H = h + T;
-    const ESTILO = { templo: 'torre', ferraria: 'pedra', mercado: 'toldo', guilda: 'pedra' }[id] || 'enxaimel';
+    const ESTILO = { templo: 'torre', ferraria: 'pedra', mercado: 'toldo', guilda: 'pedra', banco: 'pedra' }[id] || 'enxaimel';
     semente = 31 + id.length * 577 + w;
     let s = '';
     const corpo = rect(8, T, w - 16, h, cor, ' stroke="#1b0f07" stroke-width="4"');
@@ -106,15 +106,16 @@
     s += corpo + rect(8, T, w - 16, h, '#000', ' opacity=".12"') + rect(8, T, (w - 16) * .55, h, '#fff', ' opacity=".05"');
     if (ESTILO === 'pedra' || ESTILO === 'torre') for (let y = T + 10; y < H - 14; y += 18) for (let x = 14; x < w - 40; x += 34) { if (az() < .35) s += rect(x + az() * 8, y, 28, 13, az() < .5 ? '#000' : '#fff', ' opacity=".1" rx="3"'); }
     else { [12, w / 2 - 4, w - 20].forEach(x => { s += rect(x, T, 8, h, '#2d190b'); }); s += rect(8, T + h * .44, w - 16, 8, '#2d190b') + path('M16 ' + (T + h * .44) + 'L' + (w / 2 - 6) + ' ' + (T + 4) + 'M' + (w - 16) + ' ' + (T + h * .44) + 'L' + (w / 2 + 6) + ' ' + (T + 4), 'none', ' stroke="#2d190b" stroke-width="6"'); }
-    const telha = { taverna: '#8a3a22', estalagem: '#6a4a2a', emporio: '#4a5a8a', templo: '#3a4a72', ferraria: '#4a4440', mercado: '#7a5a22', guilda: '#6a2a26' }[id] || '#7b3a20';
+    const telha = { taverna: '#8a3a22', estalagem: '#6a4a2a', emporio: '#4a5a8a', templo: '#3a4a72', ferraria: '#4a4440', mercado: '#7a5a22', guilda: '#6a2a26', banco: '#34483c' }[id] || '#7b3a20';
     s += path('M-6 ' + (T + 6) + 'L22 ' + (T - 44) + 'H' + (w - 22) + 'L' + (w + 6) + ' ' + (T + 6) + 'z', telha, ' stroke="#1b0f07" stroke-width="4"');
     for (let j = 1; j < 4; j++) s += path('M' + (22 - 7 * j) + ' ' + (T - 44 + j * 12.5) + 'H' + (w - 22 + 7 * j), 'none', ' stroke="#000" stroke-width="2" opacity=".35"');
     if (ESTILO === 'toldo') { const q = (w - 16) / 9; for (let i = 0; i < 9; i++) s += path('M' + (8 + i * q) + ' ' + (T + h * .42) + 'h' + q + 'v22q' + -q / 2 + ' 14 ' + -q + ' 0z', i % 2 ? '#e8dcc0' : '#a83a28', ' stroke="#1b0f07" stroke-width="1.5"'); }
     const jan = (x, y) => rect(x - 3, y - 3, 34, 40, '#2d190b', ' rx="3"') + rect(x, y, 28, 34, '#ffcf6a') + path('M' + (x + 14) + ' ' + y + 'v34M' + x + ' ' + (y + 17) + 'h28', 'none', ' stroke="#2d190b" stroke-width="3"');
     if (h > 100) s += jan(30, H - 74) + jan(w - 58, H - 74);
-    const pw = id === 'guilda' || id === 'ferraria' ? 56 : 40, ph = Math.min(66, h * .46);
+    const pw = id === 'guilda' || id === 'ferraria' || id === 'banco' ? 56 : 40, ph = Math.min(66, h * .46);
     s += path('M' + (w / 2 - pw / 2) + ' ' + H + 'v' + (-ph + pw / 2) + 'a' + pw / 2 + ' ' + pw / 2 + ' 0 0 1 ' + pw + ' 0V' + H + 'z', id === 'ferraria' ? '#1a0c06' : '#3a2210', ' stroke="#120a04" stroke-width="4"');
-    if (id === 'ferraria') s += circ(w / 2, H - 14, 17, '#f08a20', ' opacity=".8"'); else s += circ(w / 2 + pw / 4, H - ph / 2.4, 3, '#d9b15a');
+    if (id === 'banco') { for (let x = -18; x <= 18; x += 9) s += path('M' + (w / 2 + x) + ' ' + (H - ph + 14) + 'V' + H, 'none', ' stroke="#8a8478" stroke-width="3"'); s += circ(w / 2, H - ph * .45, 9, '#d9b15a', ' stroke="#120a04" stroke-width="2"'); }
+    else if (id === 'ferraria') s += circ(w / 2, H - 14, 17, '#f08a20', ' opacity=".8"'); else s += circ(w / 2 + pw / 4, H - ph / 2.4, 3, '#d9b15a');
     s += rect(-2, H - 4, w + 4, 10, '#4a3c2c', ' rx="3"');
     return '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + (H + 8) + '" viewBox="0 -2 ' + w + ' ' + (H + 8) + '" style="overflow:visible">' + s + '</svg>';
   };

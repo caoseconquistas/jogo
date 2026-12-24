@@ -16,6 +16,7 @@
   PAPEIS.push(Object.assign(PAPEL('sacerdote_negro', 'Sacerdote negro', 15, 18, 50, 70, 550, { nome: 'Maça', n: 1, bonus: 7, alc_m: 1.5, dano: '1d6+2 Contusão' }),
     { habilidades: 'Conjura Magia Divina (4 magias/4 dados de conjuração); Aura de medo.', posses: 'Maça, meia-armadura e símbolo profano.', magias: ['infligir_ferimentos', 'bencao_braco', 'bencao_fortaleza', 'oracao_cura'] }));
   const mon = id => PAPEIS.find(m => m.id === id) || root.DADOS_MONSTROS.find(m => m.id === id);
+  CC.mon = mon;
 
   /* Elenco da Taverna (provisório: atributos fixos para teste; a primeira entrada é o personagem principal). */
   CC.ELENCO = [
@@ -214,16 +215,18 @@
     at[prin] = r[im]; ATR.filter(k => k !== prin).forEach((k, i) => { at[k] = resto[i]; });
     return at;
   };
-  CC.gerarRecrutas = function (qtd) {
-    const manter = CC.ELENCO.filter(e => !e.recruta || CC.grupoIds.includes(e.id) || e.morto);   // os que ninguém contratou vão embora
+  CC.gerarRecrutas = function (qtd, cidade) {
+    cidade = cidade || 'vila';
+    const manter = CC.ELENCO.filter(e => !e.recruta || CC.grupoIds.includes(e.id) || e.morto || (e.cidade || 'vila') !== cidade);   // os que ninguém contratou vão embora
     CC.ELENCO.length = 0; manter.forEach(e => CC.ELENCO.push(e));
     const usados = new Set(CC.ELENCO.map(e => e.nome));
     for (let i = 0; i < (qtd || 4); i++) {
-      const classe = pick(Object.keys(CC.CLASSES)), nivel = CC.d(4);
+      const classe = cidade === 'colmeal' && i < (qtd || 4) && Math.random() < .8 ? 'halfling' : pick(Object.keys(CC.CLASSES)), nivel = CC.d(4);
       const sexo = Math.random() < .5 ? 'M' : 'F', NOMES_S = sexo === 'M' ? NOMES_M : NOMES_F;
       const livres = NOMES_S.filter(n => !usados.has(n)); const nome = pick(livres.length ? livres : NOMES_S); usados.add(nome);
       const id = 'r' + (++contR) + '_' + Math.floor(Math.random() * 1e6);
       const e = CC.criarRecruta({ id, nome, sexo, classe, nivel });   // construção e avanço de nível automáticos (progressao.js)
+      if (cidade !== 'vila') e.cidade = cidade;
       CC.ELENCO.push(e);
     }
   };

@@ -4,7 +4,7 @@
   const UI = window.UI, $ = id => document.getElementById(id);
   const KM = 4;                         // km por unidade da carta
   const MIN = 36, CARTA = { w: 900, h: 680 };
-  const CIDADES = [['Ordel', 309, 315], ['Darsen', 229, 208], ['Malver', 191, 420], ['Sardevan', 193, 486], ['Kheldur', 675, 266], ['Castelmare', 651, 639], ['Velkovar', 651, 559], ['Oldtown', 659, 364, 1]];
+  const CIDADES = [['Ordel', 309, 315], ['Darsen', 229, 208], ['Malver', 191, 420], ['Sardevan', 193, 486], ['Kheldur', 675, 266], ['Castelmare', 651, 639], ['Velkovar', 651, 559]];
   const mundo = $('mundo'), svg = mundo.querySelector('svg');
   const vista = { x: 600, y: 342, w: 80 };
 
@@ -62,7 +62,7 @@
     const el = $('mapaEscala'); el.style.width = (km / KM / k) + 'px';
     el.firstChild.textContent = km + ' km' + (km >= 30 && km <= 300 ? ' · ' + (km / 30).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' dia(s) a pé' : '');
   }
-  estilo.textContent += ' #mundo.longe .pino text { display:none; } #mundo.longe .pino.vila text { display:block; text-anchor:end; transform:translateX(-36px); } #mundo.longe .pino:not(.vila) .esc > circle { r:3px; stroke-width:1px; } #mundo.longe .pino.vila rect, #mundo.longe .pino.vila path { transform:scale(.6); }';
+  estilo.textContent += ' #mundo.longe .pino text { display:none; } #mundo.longe .pino.vila text { display:block; text-anchor:end; transform:translateX(-36px); } #mundo.longe .pino:not(.vila) .esc > circle { r:5.5px; stroke-width:1.5px; } #mundo.longe .pino.vila rect, #mundo.longe .pino.vila path { transform:scale(.6); }';
 
   // aproxima mantendo parado o ponto da tela (px, py)
   function zoom(f, px, py) {
