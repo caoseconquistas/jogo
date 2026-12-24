@@ -189,7 +189,7 @@
   B.alcanceCorpo = function (u) { return Math.max(0, ...this.ataquesDe(u).filter(a => a.modo === 'corpo').map(a => a.alcHex)); };
   B.ameaca = function (x, u) { return this.dist(x, u) <= 1 && this.alturaOk(Math.max(1, this.alcanceCorpo(x)), this.nivel(x), this.nivel(u)); };   // inimigo colado que de fato alcança u
   B.sobeSemTeste = u => !!((u.hab && u.hab.escala) || (u.cond && u.cond.escalando));
-  B.bonusSubir = function (u) { return u.pj && !u.ajudante && !u.forma ? CC.bonusPericia(u, 'Atletismo') : 0; };
+  B.bonusSubir = function (u) { return u.pj && !u.ajudante && !u.forma ? CC.bonusPericia(u, 'Atletismo') + (CC.temObjeto(u.elenco, 'kit_escalada') ? 1 : 0) : 0; };
   B.chanceSubir = function (u) { const m = this.bonusSubir(u); let n = 0; for (let a = 1; a <= 6; a++) for (let b = 1; b <= 6; b++) for (let c = 1; c <= 6; c++) if (a + b + c + m >= CD_SUBIR) n++; return n / 216; };
   // Queda de quem foi empurrado ou puxado para fora de uma plataforma: 1d6 por 3 m e Caído.
   // Amortecer queda (Acrobacia, só treinado) é testado sozinho; Queda Suave é uma reação, perguntada no momento em que a queda começa.
@@ -272,6 +272,47 @@
     const e = u.elenco; if (!e || !e.inv) return [];
     return Object.keys(CC.FONTES_LUZ).filter(k => CC.temObjeto(e, k) && (!CC.FONTES_LUZ[k].exige || CC.temObjeto(e, CC.FONTES_LUZ[k].exige)));
   };
+  B.temFogo = function () { return this.unidades.some(x => x.pj && CC.temObjeto(x.elenco, 'kit_sobrevivencia')); };
+  // Espelho empunhado: luta-se pelo reflexo, a salvo do Olhar petrificante e do Olhar mortal. O escudo encantado Espelho de Aço fica voltado para o inimigo e não serve para isso.
+  B.temEspelho = u => !!(u.equip && u.equip.esc === 'espelho');
+  /* Veneno de víbora: uma ação para untar a arma de uma das mãos; o efeito sai no próximo acerto com ela. */
+  B.armasParaVeneno = function (u) {
+    if (!u.pj || !u.acao || u.forma || u.lamina || !CC.temObjeto(u.elenco, 'veneno')) return [];
+    return [u.equip.arma, u.equip.arma2].filter((k, i, l) => k && k !== 'desarmado' && CC.ARMAS[k] && l.indexOf(k) === i);
+  };
+  B.aplicarVeneno = function (u, arma) {
+    if (!this.armasParaVeneno(u).includes(arma)) return false;
+    u.acao = false; CC.gastarCarga(u.elenco, 'veneno'); u.lamina = arma;
+    const n = CC.cargaRestante(u.elenco, 'veneno');
+    this.msg(u.nome + ' passa Veneno de víbora em ' + CC.ARMAS[arma].nome + '. Restam ' + n + ' uso(s).', 'info'); this.ev({ tipo: 'estado', id: u.id }); return true;
+  };
+  B.venenoNoAcerto = function (u, alvo, atq) {
+    if (!u.lamina || atq.arma !== CC.ARMAS[u.lamina]) return;
+    delete u.lamina;
+    if (!alvo.vivo) return;
+    if (this.imune(alvo, 'Veneno') || (alvo.imu && alvo.imu.cond.has('envenenado'))) { this.msg('  ' + alvo.nome + ' é imune ao veneno.', 'info'); return; }
+    const t = this.salvar(alvo, 'fort', 0);
+    if (t.ok) { this.msg('  ' + alvo.nome + ' resiste ao veneno. [Fort ' + t.r + ' ≤ ' + t.v + ']', 'info'); return; }
+    const n = CC.rolarTxt(2, 6); alvo.cond.envenenado = true;
+    this.msg('  ' + alvo.nome + ' fica Envenenado e sofre ' + n + ' de veneno. [Fort ' + t.r + ' > ' + t.v + ']', 'acerto'); this.dano(alvo, n, 'Veneno', u);
+  };
+  /* Ervas soporíferas: uma ação sobre um inimigo adjacente que esteja Agarrado ou Preso. */
+  B.alvosDasErvas = function (u) {
+    if (!u.pj || !u.acao || u.forma || !CC.temObjeto(u.elenco, 'ervas_sopor')) return [];
+    return this.unidades.filter(x => x.lado !== u.lado && this.ativo(x) && (x.cond.agarrado || x.cond.preso) && this.dist(u, x) <= 1 && this.nivel(x) === this.nivel(u));
+  };
+  B.aplicarErvas = function (u, alvo) {
+    if (!this.alvosDasErvas(u).includes(alvo)) return false;
+    u.acao = false; u.elenco.inv.splice(u.elenco.inv.indexOf('O:ervas_sopor'), 1);
+    this.msg(u.nome + ' aplica as Ervas soporíferas em ' + alvo.nome + '.', 'info');
+    if (this.imune(alvo, 'Veneno') || (alvo.imu && alvo.imu.cond.has('dormindo'))) this.msg('  ' + alvo.nome + ' não é afetado.', 'info');
+    else {
+      const t = this.salvar(alvo, 'fort', 0);
+      if (t.ok) this.msg('  ' + alvo.nome + ' resiste. [Fort ' + t.r + ' ≤ ' + t.v + ']', 'info');
+      else { alvo.inconsciente = true; this.msg('  ' + alvo.nome + ' cai Inconsciente. [Fort ' + t.r + ' > ' + t.v + ']', 'acerto'); }
+    }
+    this.ev({ tipo: 'estado', id: alvo.id }); this.ev({ tipo: 'estado', id: u.id }); this.checarFim(); return true;
+  };
   B.luzes = function () { return this.unidades.filter(x => x.luz && this.naMesa(x)); };
   B.iluminadaPor = function (s, pos) { return this.distPonto(s, pos) <= s.luz.raio; };
   B.iluminada = function (pos) { return this.mapa.luz !== 'escuro' || this.luzes().some(s => this.iluminadaPor(s, pos)); };
@@ -290,7 +331,7 @@
     const f = CC.FONTES_LUZ[chave]; if (!f || !u.pj || !u.elenco || u.forma) return false;
     if (!inicial && (!u.acao || u.luz)) return false;
     if (this.fontesDe(u).indexOf(chave) < 0) return false;
-    if (!inicial && !CC.temObjeto(u.elenco, 'pederneira')) { this.msg(u.nome + ' não tem pederneira e isqueiro para acender ' + f.nome.toLowerCase() + '.', 'info'); return false; }
+    if (!inicial && !this.temFogo()) { this.msg('O grupo não tem um Kit de sobrevivência para acender ' + f.nome.toLowerCase() + '.', 'info'); return false; }
     if (!inicial) u.acao = false;
     u.luz = { chave, raio: f.raio };
     this.msg(u.nome + (inicial ? ' leva ' : ' acende ') + (chave === 'tochas' ? 'uma tocha' : chave === 'velas' ? 'uma vela' : 'o lampião') + (inicial ? ' acesa' : ' (usar um objeto: gasta a ação)') + '. Ilumina ' + (f.raio * 1.5) + ' m.', 'info');
@@ -298,7 +339,7 @@
   };
   B.apagarLuz = function (u) {
     if (!u.luz) return false; const f = CC.FONTES_LUZ[u.luz.chave]; u.luz = null;
-    this.msg(u.nome + ' apaga a luz (sem gastar ação). Só volta a acender com uma ação e a pederneira.', 'info'); this.ev({ tipo: 'estado', id: u.id }); return true;
+    this.msg(u.nome + ' apaga a luz (sem gastar ação). Só volta a acender com uma ação e o Kit de sobrevivência do grupo.', 'info'); this.ev({ tipo: 'estado', id: u.id }); return true;
   };
   B.luzInicial = function () {   // no escuro, quem tem luz começa com ela acesa (o grupo entra no local já iluminado)
     if (this.mapa.luz !== 'escuro') return;
@@ -526,6 +567,7 @@
     if (!u.pj && alvo.pj && !o.semReacao && this.guardaG) dano = yield* this.guardaG(u, alvo, atq, dano);
     if (!u.pj && alvo.pj && !o.semReacao && this.reacaoItemG) dano = yield* this.reacaoItemG(u, alvo, atq, dano);
     const reduziu = this.dano(alvo, dano, dn.tipo, u);
+    if (u.pj) this.venenoNoAcerto(u, alvo, atq);
     if (this.aposAcerto) this.aposAcerto(u, alvo, atq);
     if (u.pj && u.classe === 'paladino' && atq.modo === 'corpo' && u.usos.golpeDivino > 0 && alvo.vivo && /Maligno/.test(alvo.tipoTxt || '')) {
       u.usos.golpeDivino--; const gx = CC.rolarTxt(u.nivel >= 9 ? 4 : u.nivel >= 5 ? 3 : 2, 8);
@@ -1029,6 +1071,7 @@
       if (x.lado === u.lado || !this.naMesa(x) || x.cond.petrificado) continue;
       if (this.dist(u, x) > 6 || !this.veAlvo(u, x)) continue;
       if (x.cond.desviaOlhar) { this.msg('  ' + x.nome + ' desvia o olhar de ' + u.nome + '.', 'info'); continue; }
+      if (this.temEspelho(x)) { this.msg('  ' + x.nome + ' acompanha ' + u.nome + ' pelo reflexo no espelho e não sofre o olhar.', 'info'); continue; }
       this.fx('raio', u, x, '#c8d8b0');
       const t = this.salvar(x, 'fort', 0);
       if (t.ok) { this.msg(x.nome + ' resiste ao olhar de ' + u.nome + '. [Fort ' + t.r + ' ≤ ' + t.v + ']', 'info'); continue; }

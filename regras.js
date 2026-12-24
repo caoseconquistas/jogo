@@ -71,7 +71,8 @@
     nenhum: { nome: 'Sem escudo', ca: 0, preco: 0 },
     broquel: { nome: 'Broquel', ca: 1, preco: 5 },
     guerra: { nome: 'Escudo de guerra', ca: 2, preco: 15 },
-    paves: { nome: 'Pavês', ca: 2, preco: 25 }
+    paves: { nome: 'Pavês', ca: 2, preco: 25 },
+    espelho: { nome: 'Espelho', ca: 0, preco: 8, kg: 0.2, desc: 'Empunhado numa das mãos, deixa você lutar olhando o reflexo, sem precisar desviar o olhar. Protege do Olhar petrificante e do Olhar mortal. Não soma CA. Qualquer classe o usa.' }
   };
 
   /* ---------- classes ---------- */
@@ -369,6 +370,7 @@
     if (it.tipo === 'pergaminho') return CC.lePergaminho(classe, 99) ? null : 'Só o Mago e o Meio-Elfo leem pergaminhos.';
     if (it.tipo === 'arma') return cl.armas(it.d) ? null : 'A classe ' + cl.nome + ' não sabe usar esta arma.';
     if (it.tipo === 'armadura') return cl.arm.includes(it.d.base || it.k) ? null : 'A classe ' + cl.nome + ' não usa esta armadura.';
+    if (it.k === 'espelho') return null;   // qualquer classe empunha o espelho
     return cl.esc.includes(it.d.base || it.k) ? null : 'A classe ' + cl.nome + ' não usa escudo' + (cl.esc.length > 1 ? ' deste tipo.' : '.');
   };
   // Equipa um item do inventário de e (entrada do elenco). lado: 'D' ou 'E' para armas de uma mão. Retorna mensagem de erro ou null.
@@ -417,31 +419,16 @@
   /* Objetos de uso comum e objetos especializados (Livro do Jogador, Equipamento). kg e mo da tabela do livro. */
   const O = (nome, kg, preco, cat, nota) => ({ nome, kg, preco, cat, desc: nota });
   CC.OBJETOS = {
-    corda: O('Corda de cânhamo (15 m)', 2.5, 1, 'comum', 'Sustenta duas pessoas.'),
-    arpeu: O('Arpéu', 2, 2, 'comum', 'Prendê-lo à distância exige Atletismo CD 12.'),
-    escada_corda: O('Escada de corda (5 m)', 4, 5, 'comum', 'Sobe-se sem teste, mas devagar.'),
+    kit_escalada: O('Kit de escalada', 8, 10, 'comum', 'Você soma +1 em Atletismo para subir em rochas no combate e +1 em Sobrevivência nas viagens por trilhas de montanha.'),
+    kit_sobrevivencia: O('Kit de sobrevivência', 20, 20, 'comum', 'O grupo precisa de um para fazer o descanso longo nos ermos e para acender luz no combate. Basta que um aventureiro o carregue.'),
     tochas: O('Tochas (cinco)', 1, 1, 'comum', 'Cada uma queima 1 hora e ilumina 9 m.'),
     lampiao: O('Lampião de furta-fogo', 1, 8, 'comum', 'Queima 6 horas por frasco de óleo e ilumina 9 m. Pode ser fechado.'),
     oleo: O('Frasco de óleo', .5, 1, 'comum', 'Alimenta o lampião. Arremessado e aceso, causa 1d6 de dano de Fogo e deixa o alvo Em Chamas.'),
-    pederneira: O('Pederneira e isqueiro', .2, 1, 'comum', 'Acender fogo leva 1 minuto.'),
     velas: O('Velas de sebo (dez)', .5, 1, 'comum', 'Cada uma queima 1 hora e ilumina 3 m.'),
-    saco_dormir: O('Saco de dormir', 3, 2, 'comum', 'Sem ele, o descanso ao relento exige um teste de resistência de Fortitude.'),
-    barraca: O('Barraca de lona', 8, 10, 'comum', 'Abriga duas pessoas e dispensa o teste de resistência de Fortitude.'),
-    mochila: O('Mochila', 1, 3, 'comum', 'Carrega o que o personagem leva.'),
-    odre: O('Odre', .5, 1, 'comum', 'Água para um dia.'),
     racoes: O('Rações de viagem (uma semana)', 3, 5, 'comum', 'Alimentam uma pessoa por sete dias.'),
     pe_cabra: O('Pé de cabra', 3, 2, 'comum', '+2 em Atletismo para forçar portas e tampas.'),
-    marreta_estacas: O('Marreta e estacas de ferro', 5, 2, 'comum', 'Fixam uma corda em rocha ou emperram uma porta.'),
-    espelho: O('Espelho de aço', .2, 8, 'comum', 'Permite olhar uma esquina sem expor o rosto.'),
-    algemas: O('Algemas', 2, 4, 'comum', 'Prendem quem está Preso, Agarrado ou Inconsciente.'),
-    corrente: O('Corrente de ferro (3 m)', 5, 5, 'comum', 'Amarra o que a corda não seguraria.'),
-    apito: O('Apito', .1, 1, 'comum', 'O som alcança 300 m ao ar livre.'),
-    giz: O('Giz (dez bastões)', .1, 1, 'comum', 'Marca caminho em pedra e madeira.'),
-    papel_tinta: O('Papel, pena e tinta', .5, 8, 'comum', 'Para escrever, quando se sabe.'),
-    traje_viajante: O('Traje de viajante', 2, 2, 'comum', 'A roupa comum de quem vive na estrada.'),
-    traje_corte: O('Traje de corte', 3, 40, 'comum', 'Sem ele, os testes de Persuasão em salões nobres sofrem Desvantagem.'),
+    papel_tinta: O('Papel, pena e tinta', .5, 8, 'comum', 'Necessários para escrever pergaminhos. Cada conjunto permite 10 tentativas.'),
     manto_la: O('Manto pesado de lã', 2, 5, 'comum', '+10 na Fortitude contra frio.'),
-    aljava: O('Aljava (20 flechas ou virotes)', .5, 1, 'comum', 'Munição para arcos e bestas. A funda usa pedras comuns, sem valor.'),
     gazuas: O('Gazuas', .3, 20, 'espec', 'Necessárias para Abrir fechadura (Ladinagem).'),
     maleta: O('Maleta de medicamentos', 2, 25, 'espec', 'Necessária para Medicina. Dá para dez usos.'),
     ferramentas: O('Ferramentas de ofício', 5, 15, 'espec', 'Necessárias para os usos só treinado de Manufatura.'),
@@ -449,22 +436,21 @@
     instrumento: O('Instrumento musical', 1.5, 20, 'espec', 'Necessário para tocar e para o Trabalho com música.'),
     livros: O('Coleção de livros', 8, 60, 'espec', '+2 em Erudição sobre o assunto dos livros, escolhido pelo dono.'),
     astrolabio: O('Astrolábio', 1, 80, 'espec', 'Necessário para orientar-se em alto-mar e ler os céus.'),
-    mapa: O('Mapa de uma região', .2, 20, 'espec', '+2 em Sobrevivência para orientar-se na região.'),
-    balanca: O('Balança de mercador', 1, 10, 'espec', 'Necessária para Avaliar metais e pedras.'),
+    mapa: O('Mapa de Allfrendfell', .2, 20, 'espec', 'Quem o carrega soma +1 em Sobrevivência nas viagens até dois dias de Allfrendfell.'),
     simbolo: O('Símbolo sagrado', .5, 10, 'espec', 'Um Clérigo precisa empunhá-lo para conjurar.'),
     ingredientes: O('Ingredientes comuns', 1, 5, 'espec', 'Velas, incenso, sal e ervas para uma magia de ingredientes. As magias que pedem mais listam o que precisam no capítulo Magia.'),
     agua_benta: O('Água benta', .5, 25, 'espec', 'Arremessada, causa 2d4 de dano Radiante em mortos-vivos e criaturas malignas.'),
     fogo_grego: O('Fogo grego', .5, 40, 'espec', 'Arremessado, causa 2d6 de dano de Fogo e deixa o alvo Em Chamas.'),
     jarro: O('Jarro de barro (5 L)', 6, 1, 'espec', 'Cheio de água e arremessado, deixa o alvo Encharcado. O jarro se quebra e a água se perde.'),
-    veneno: O('Veneno de víbora', .2, 30, 'espec', 'Aplicado numa lâmina, atinge o próximo acerto. Quem falha no teste de resistência de Fortitude fica Envenenado por 1 hora e sofre 2d6 de dano de Veneno.'),
-    ervas_sopor: O('Ervas soporíferas', .2, 20, 'espec', 'Ingeridas sem saber, deixam a vítima Inconsciente por 1 hora se ela falhar no teste de resistência de Fortitude.')
+    veneno: O('Veneno de víbora', .2, 30, 'espec', 'Você gasta uma ação para aplicar numa arma empunhada. No próximo acerto, o alvo que falhar em Fortitude fica Envenenado e sofre 2d6 de dano de Veneno. Dá para três usos.'),
+    ervas_sopor: O('Ervas soporíferas', .2, 20, 'espec', 'Você gasta uma ação para aplicar num inimigo adjacente que esteja Agarrado ou Preso. Se ele falhar em Fortitude, fica Inconsciente até o fim do combate.')
   };
   // Onde cada objeto se vende: o Mercado vende o resto; água benta e símbolo sagrado são do Templo; fogo grego, veneno e ervas, do Empório do Alquimista.
   CC.LOJA_DO_OBJETO = { agua_benta: 'templo', simbolo: 'templo', fogo_grego: 'emporio', veneno: 'emporio', ervas_sopor: 'emporio' };
   CC.lojaDoObjeto = k => CC.LOJA_DO_OBJETO[k] || 'mercado';
   // Objetos de vários usos: cada unidade comprada rende N usos (tabela do livro); o item some no último.
   // tochas: cinco tochas de 1 hora; velas: dez; maleta e disfarces: dez usos; oleo: um frasco alimenta o lampião por 6 horas.
-  CC.CARGAS = { tochas: 5, velas: 10, maleta: 10, disfarces: 10, oleo: 6 };
+  CC.CARGAS = { papel_tinta: 10, veneno: 3, tochas: 5, velas: 10, maleta: 10, disfarces: 10, oleo: 6 };
   CC.cargaRestante = function (e, k) { const n = (e.inv || []).filter(i => i === 'O:' + k).length; if (!n) return 0; const c = e.cargas && e.cargas[k] !== undefined ? e.cargas[k] : CC.CARGAS[k]; return c + (n - 1) * CC.CARGAS[k]; };
   CC.gastarCarga = function (e, k) {
     const id = 'O:' + k, i = e.inv.indexOf(id); if (i < 0 || !CC.CARGAS[k]) return false;
@@ -472,7 +458,7 @@
     e.cargas[k]--; if (e.cargas[k] <= 0) { e.inv.splice(i, 1); delete e.cargas[k]; }
     return true;
   };
-  CC.USO_OBJETO = { tochas: 'luz em batalhas no escuro', lampiao: 'luz em batalhas no escuro (exige óleo)', velas: 'luz curta em batalhas no escuro', pederneira: 'acende a luz em combate', oleo: 'combustível do lampião',
+  CC.USO_OBJETO = { tochas: 'luz em batalhas no escuro', lampiao: 'luz em batalhas no escuro (exige óleo)', velas: 'luz curta em batalhas no escuro', kit_sobrevivencia: 'descanso longo nos ermos e acender luz em combate', kit_escalada: '+1 para subir em rochas e em Sobrevivência nas montanhas', papel_tinta: 'escrever pergaminhos', mapa: '+1 em Sobrevivência perto de Allfrendfell', veneno: 'envenenar uma arma', ervas_sopor: 'derrubar um inimigo Agarrado ou Preso', oleo: 'combustível do lampião',
     maleta: 'Estancar sem Desvantagem; Trabalho de Medicina', ferramentas: 'Trabalho de Manufatura', instrumento: 'Trabalho de Atuação', livros: '+2 no Trabalho de Erudição', simbolo: 'o Clérigo precisa dele para conjurar',
     agua_benta: 'arremessar em combate', fogo_grego: 'arremessar em combate', jarro: 'arremessar em combate' };
   CC.temObjeto = (e, k) => !!(e && e.inv && e.inv.indexOf('O:' + k) >= 0);
@@ -523,7 +509,7 @@
     const l = [];
     for (const k in CC.ARMAS) if (k !== 'desarmado' && CC.ARMAS[k].preco > 0 && k.indexOf('~') < 0) l.push('A:' + k);
     for (const k in CC.ARMADURAS) if (k !== 'nenhuma' && k.indexOf('~') < 0) l.push('R:' + k);
-    for (const k in CC.ESCUDOS) if (k !== 'nenhum' && k.indexOf('~') < 0) l.push('E:' + k);
+    for (const k in CC.ESCUDOS) if (k !== 'nenhum' && k !== 'espelho' && k.indexOf('~') < 0) l.push('E:' + k);
     return l;
   };
 })(typeof window !== 'undefined' ? window : globalThis);

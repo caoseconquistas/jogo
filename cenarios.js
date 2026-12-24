@@ -570,6 +570,30 @@
       grupo: ['wyvern', 'kobold', 'kobold', 'kobold', 'kobold'], lugares: [[13, 6], [10, 2], [10, 9], [11, 3], [11, 8]],
       msg: 'No pico, entre ossos e escudos amassados, a wyvern se ergue. Quatro kobolds que a servem correm para defendê-la.' }
   ];
+  /* ---------- Reabrindo o caminho alto: cinco batalhas para o nível 5 ou 6, a última com o Dragão Vermelho Jovem ---------- */
+  const ALTO = [
+    { nome: 'A estrada velha', w: 17, h: 11,
+      pedra: [[4, 1], [5, 1], [4, 9], [5, 9], [7, 2], [7, 8], [9, 4], [9, 6], [11, 0], [11, 10], [15, 2], [15, 8]], lama: [[6, 5], [8, 5], [10, 5]], agua: [],
+      grupo: ['hobgoblin', 'hobgoblin', 'hobgoblin', 'hobgoblin', 'worg', 'worg'],
+      lugares: [[12, 3], [12, 7], [13, 4], [13, 6], [10, 2], [10, 8]],
+      msg: 'Além do ninho, o calçamento da estrada antiga reaparece. Uma patrulha de hobgoblins o vigia, com dois worgs à frente.' },
+    { nome: 'As estátuas do viaduto', w: 17, h: 11,
+      pedra: [[4, 2], [4, 8], [6, 0], [6, 10], [8, 2], [8, 8], [10, 2], [10, 8], [12, 2], [12, 8]], lama: [], agua: [[7, 0], [7, 1], [9, 0], [9, 1], [7, 9], [7, 10], [9, 9], [9, 10]],
+      grupo: ['gargula', 'gargula', 'gargula'], lugares: [[10, 4], [11, 7], [13, 5]],
+      msg: 'Um viaduto cruza o desfiladeiro, ladeado por estátuas. Três delas abrem as asas: são gárgulas.' },
+    { nome: 'Os paredões dos espinhos', w: 17, h: 12,
+      pedra: [[5, 1], [5, 2], [5, 9], [5, 10], [8, 0], [8, 4], [8, 7], [8, 11], [11, 1], [11, 10], [14, 5], [14, 6]], lama: [[10, 5], [10, 6]], agua: [],
+      grupo: ['manticora', 'manticora'], lugares: [[12, 3], [12, 8]],
+      msg: 'Ossos e arreios cobrem a estrada entre dois paredões. Um casal de mantícoras arma as caudas e dispara espinhos.' },
+    { nome: 'A torre do caminho alto', w: 17, h: 11, tesouro: 'B',
+      pedra: [[5, 2], [5, 8], [7, 4], [7, 6], [10, 0], [10, 1], [10, 9], [10, 10], [14, 2], [14, 3], [14, 7], [14, 8]], lama: [], agua: [],
+      grupo: ['gigante_da_colina', 'hobgoblin', 'hobgoblin'], lugares: [[12, 5], [11, 3], [11, 7]],
+      msg: 'Uma torre de guarda em ruínas fecha a passagem. Um gigante da colina cobra pedágio ali, servido por dois hobgoblins, e arranca pedras da muralha para arremessar.' },
+    { nome: 'O covil do dragão', w: 18, h: 13,
+      pedra: [[5, 2], [5, 3], [5, 9], [5, 10], [8, 1], [8, 11], [9, 6], [10, 0], [10, 12], [16, 2], [16, 10], [6, 6]], lama: [], agua: [],
+      grupo: ['dragao_vermelho_jovem'], lugares: [[13, 6]],
+      msg: 'No alto do passo, a rocha está negra e vitrificada. Sobre um monte de moedas e cargas de caravanas, um dragão vermelho jovem ergue a cabeça. A estrada para o leste passa por ele.' }
+  ];
   function montar(N, semente, tema, etapa) {
     const tipos = {};
     const pc = (c, r) => ({ q: c - Math.floor(r / 2), r });
@@ -605,6 +629,11 @@
     }
     return b;
   };
+  CC.batalhaAlto = function (etapa) {
+    const b = montar(ALTO[etapa], 700, 'montanha', etapa);
+    if (etapa === 4) b.unidades.forEach(u => { if (!u.pj && u.moral !== null && u.moral !== undefined) u.moral += 10; });   // no covil, com o líder
+    return b;
+  };
   CC.batalhaMontanhas = function (etapa) {
     const b = montar(MONTANHAS[etapa], 600, 'montanha', etapa);
     if (etapa === 4) b.unidades.forEach(u => { if (!u.pj && u.moral !== null && u.moral !== undefined) u.moral += 10; });   // no covil, com a líder
@@ -627,6 +656,15 @@
         { id: 'fl3', nome: 'Batalha 3: O riacho', resumo: 'Três harpias e um tigre.', nova: () => CC.batalhaFloresta(2) },
         { id: 'fl4', nome: 'Batalha 4: As tocas', tesouro: 'A', resumo: 'Dois ursos-coruja. Há tesouro na toca.', nova: () => CC.batalhaFloresta(3) },
         { id: 'fl5', nome: 'Batalha 5: O bosque da dríade', resumo: 'Uma dríade e três centauros cobram os animais mortos.', nova: () => CC.batalhaFloresta(4) }
+      ] },
+    { id: 'alto', nome: 'Reabrindo o caminho alto', x: 618.6, y: 353.2, nivel: '5 ou 6', tesouro: 'C',
+      resumo: 'A velha estrada de Allfrendfell para Oldtown segue pelas montanhas, tomada por criaturas malignas. Limpe o trecho seguinte.',
+      batalhas: [
+        { id: 'al1', nome: 'Batalha 1: A estrada velha', resumo: 'Quatro hobgoblins e dois worgs.', nova: () => CC.batalhaAlto(0) },
+        { id: 'al2', nome: 'Batalha 2: As estátuas do viaduto', resumo: 'Três gárgulas.', nova: () => CC.batalhaAlto(1) },
+        { id: 'al3', nome: 'Batalha 3: Os paredões dos espinhos', resumo: 'Duas mantícoras, que voam e disparam espinhos.', nova: () => CC.batalhaAlto(2) },
+        { id: 'al4', nome: 'Batalha 4: A torre do caminho alto', tesouro: 'B', resumo: 'Um gigante da colina e dois hobgoblins. Há tesouro na torre.', nova: () => CC.batalhaAlto(3) },
+        { id: 'al5', nome: 'Batalha 5: O covil do dragão', resumo: 'Um dragão vermelho jovem, com Sopro de fogo e Aura de medo.', nova: () => CC.batalhaAlto(4) }
       ] },
     { id: 'montanhas', nome: 'Montanhas Sanguinárias', x: 611.3, y: 351.3, nivel: '4 ou 5', tesouro: 'B',
       resumo: 'Kobolds descem das minas, e coisas piores os seguem. Suba a serra, da mina ao ninho no pico.',

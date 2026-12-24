@@ -238,7 +238,7 @@
   // Coordenadas na Carta Regional (1 unidade = 4 km). Cada dia de trilha vale 30 km a pé.
   CC.VILA = { id: 'vila', nome: 'Allfrendfell', x: 606, y: 346, dias: 0 };
   // Trilhas do mapa, com os dias de viagem. Os caminhos não se cruzam. Bandidos na estrada fica no meio do caminho entre a vila e os goblinoides.
-  CC.CAMINHOS = [['vila', 'bandidos', 1], ['bandidos', 'goblinoides', 1], ['vila', 'terror', 2], ['vila', 'pantano', 3], ['bandidos', 'terror', 2], ['bandidos', 'pantano', 2], ['terror', 'goblinoides', 3], ['goblinoides', 'pantano', 2], ['terror', 'floresta', 1], ['vila', 'montanhas', 1], ['floresta', 'montanhas', 1]];
+  CC.CAMINHOS = [['vila', 'bandidos', 1], ['bandidos', 'goblinoides', 1], ['vila', 'terror', 2], ['vila', 'pantano', 3], ['bandidos', 'terror', 2], ['bandidos', 'pantano', 2], ['terror', 'goblinoides', 3], ['goblinoides', 'pantano', 2], ['terror', 'floresta', 1], ['vila', 'montanhas', 1], ['floresta', 'montanhas', 1], ['montanhas', 'alto', 1]];
   CC.ponto = id => id === 'vila' ? CC.VILA : CC.PONTOS.find(p => p.id === id);
   // Dias pelo caminho mais curto sobre as trilhas.
   function diasEntre(a, b) {
@@ -250,9 +250,47 @@
     }
     return dist[b] || 0;
   }
+  /* Por um lugar com aventura só se passa depois de concluí-la uma vez. Até lá, o grupo chega e volta por onde veio. */
+  const vizinhos = x => CC.CAMINHOS.map(([p, q, n]) => p === x ? { p, q, n } : q === x ? { p: q, q: p, n } : null).filter(Boolean);
+  CC.concluida = id => id === 'vila' || !!CC.concluidas[id];
+  function saidas(x) {
+    const v = vizinhos(x);
+    if (x !== CC.local || CC.concluida(x)) return v;
+    const volta = v.filter(t => t.q === CC.veioDe);
+    return volta.length ? volta : v.filter(t => CC.concluida(t.q));   // jogo salvo antigo, sem registro da chegada
+  }
+  // Os trechos do caminho mais curto permitido até o destino, ou null se não há caminho.
+  CC.rota = function (destino) {
+    const dist = { [CC.local]: 0 }, ate = { [CC.local]: [] }, abertos = new Set([CC.local]);
+    while (abertos.size) {
+      let x = null; for (const k of abertos) if (x === null || dist[k] < dist[x]) x = k;
+      abertos.delete(x);
+      if (x === destino) return ate[x];
+      if (x !== CC.local && !CC.concluida(x)) continue;   // chega-se até ali, mas não se passa
+      for (const t of saidas(x)) if (dist[t.q] === undefined || dist[x] + t.n < dist[t.q]) { dist[t.q] = dist[x] + t.n; ate[t.q] = ate[x].concat(t); abertos.add(t.q); }
+    }
+    return null;
+  };
+  // Por que não se vai até o destino: '' quando há caminho.
+  CC.bloqueioDeViagem = function (destino) {
+    if (destino === CC.local || CC.rota(destino)) return '';
+    if (!CC.concluida(CC.local)) {
+      const volta = saidas(CC.local).map(t => CC.ponto(t.q).nome).join(' ou ');
+      return 'A aventura de ' + CC.ponto(CC.local).nome + ' ainda não foi concluída: daqui só se volta por onde o grupo veio (' + volta + ').';
+    }
+    // o primeiro lugar por concluir no caminho mais curto
+    let x = CC.local;
+    while (x !== destino) {
+      const t = vizinhos(x).find(t => t.n + diasEntre(t.q, destino) === diasEntre(x, destino)); if (!t) break;
+      x = t.q; if (x !== destino && !CC.concluida(x)) return 'O caminho passa por ' + CC.ponto(x).nome + '. Conclua essa aventura uma vez para seguir adiante.';
+    }
+    return 'Não há caminho aberto até lá.';
+  };
+  // Dias de viagem pelo caminho permitido; null quando não há caminho.
   CC.diasAte = function (destino) {
     if (destino === CC.local) return 0;
-    let n = diasEntre(CC.local, destino);
+    const rota = CC.rota(destino); if (!rota) return null;
+    let n = rota.reduce((s, t) => s + t.n, 0);
     if (CC.efeitosDia.peregrino > 0) n = Math.ceil(n / (CC.efeitosDia.peregrinoFator || 2));
     return n;
   };
@@ -265,9 +303,33 @@
     return semProprias.filter(() => { const dono = g.slice().sort((a, b) => tem(b) - tem(a))[0]; if (!tem(dono)) return true; CC.darRacoes(dono, -1); return false; });
   }
   const ferir = (n, quem) => (quem || grupo()).map(e => { const u = CC.criarDoElenco(e.id, 0), g = Math.min(e.vidaExtra || 0, n); if (g) e.vidaExtra -= g; e.pvAtual = Math.max(1, u.pv - (n - g)); return e.nome; });
-  // Quem guia: o maior bônus de Sobrevivência do grupo
-  CC.batedor = function (quem) { let best = null; for (const e of grupo().filter(x => !quem || x.id === quem || !grupo().some(y => y.id === quem))) { const u = CC.criarDoElenco(e.id, 0), b = CC.bonusPericia(u, 'Sobrevivência'); if (!best || b > best.bonus) best = { e, bonus: b }; } return best; };
+  // O caminho mais curto, dia a dia: cada dia sabe em que trilha está e a quantos dias fica de Allfrendfell
+  CC.diasDaViagem = function (destino) {
+    const trechos = CC.rota(destino) || [];
+    const todos = [], vila = id => id === 'vila' ? 0 : diasEntre('vila', id);
+    for (const t of trechos) for (let j = 1; j <= t.n; j++) todos.push({ montanha: [t.p, t.q].some(x => x === 'montanhas' || x === 'alto'), daVila: Math.min(vila(t.p) + j, vila(t.q) + t.n - j) });
+    const n = CC.diasAte(destino);   // o Passo do Peregrino encurta a viagem
+    return Array.from({ length: n }, (_, i) => todos[Math.floor(i * todos.length / n)]);
+  };
+  // Bônus dos objetos de quem faz o teste num dia de viagem
+  CC.itensDeViagem = function (e, dia) {
+    const l = [];
+    if (dia && dia.montanha && CC.temObjeto(e, 'kit_escalada')) l.push('Kit de escalada');
+    if (dia && dia.daVila <= 2 && CC.temObjeto(e, 'mapa')) l.push('Mapa de Allfrendfell');
+    return l;
+  };
+  // Quem guia: o maior bônus de Sobrevivência do grupo, contando os objetos úteis no caminho
+  CC.batedor = function (quem, destino) {
+    const dias = destino ? CC.diasDaViagem(destino) : [];
+    let best = null;
+    for (const e of grupo().filter(x => !quem || x.id === quem || !grupo().some(y => y.id === quem))) {
+      const u = CC.criarDoElenco(e.id, 0), b = CC.bonusPericia(u, 'Sobrevivência'), nota = b + dias.reduce((s, d) => s + CC.itensDeViagem(e, d).length, 0) / (dias.length || 1);
+      if (!best || nota > best.nota) best = { e, bonus: b, nota };
+    }
+    return best;
+  };
   CC.impedeViajar = function (destino, modo) {
+    const bloqueio = CC.bloqueioDeViagem(destino); if (bloqueio) return bloqueio;
     const n = CC.diasAte(destino);
     if (modo === 'racoes' && CC.racoesDoGrupo() < grupo().length * n) return 'Faltam rações: a viagem pede ' + (grupo().length * n) + ' e o grupo tem ' + CC.racoesDoGrupo() + '.';
     return '';
@@ -317,10 +379,11 @@
   // Viaja. modo: 'racoes' ou 'terra'. Retorna {ok, txt, encontro}
   CC.viajar = function (destino, modo, quem) {
     const imp = CC.impedeViajar(destino, modo); if (imp) return { ok: false, txt: imp };
-    const n = CC.diasAte(destino), rel = []; let encontro = null;
+    const n = CC.diasAte(destino), rel = [], dias = CC.diasDaViagem(destino); let encontro = null;
     for (let i = 1; i <= n; i++) {
       if (modo === 'terra') {
-        const bt = CC.batedor(quem), r = d3(), tot = r + bt.bonus;
+        const bt = CC.batedor(quem, destino), itens = CC.itensDeViagem(bt.e, dias[i - 1]), r = d3(), tot = r + bt.bonus + itens.length;
+        if (itens.length) rel.push('Dia ' + i + ': ' + bt.e.nome + ' soma +' + itens.length + ' (' + itens.join(' e ') + ').');
         if (tot >= 12) rel.push('Dia ' + i + ': ' + bt.e.nome + ' acha comida e água (Sobrevivência ' + tot + ' contra CD 12).');
         else {
           const sem = comer(), dia = 'Dia ' + i + ': nada se acha (' + tot + ' contra CD 12)';
@@ -333,6 +396,8 @@
       if (!encontro && !(CC.efeitosDia.semRastro > 0) && d(6) === 1 && !(CC.efeitosDia.oculto > 0 && d(6) <= 3)) encontro = CC.sortearEncontro();
       CC.passarDia();
     }
+    const rota = CC.rota(destino);
+    if (rota && rota.length) CC.veioDe = rota[rota.length - 1].p;
     CC.local = destino;
     secar();   // na viagem há fogo e abrigo para secar
     return { ok: true, txt: rel.join(' '), encontro, dias: n };
@@ -343,7 +408,7 @@
   CC.impedeAcampar = function () {
     const g = grupo();
     if (CC.local === 'vila') return 'Na vila o descanso é na estalagem.';
-    if (!(CC.efeitosDia.lar > 0)) { const sacos = g.reduce((s, e) => s + e.inv.filter(i => i === 'O:saco_dormir').length, 0); if (sacos < g.length) return 'Faltam sacos de dormir: são ' + g.length + ' aventureiro(s) e as mochilas somam ' + sacos + '.'; }
+    if (!(CC.efeitosDia.lar > 0) && !g.some(e => CC.temObjeto(e, 'kit_sobrevivencia'))) return 'Falta um Kit de sobrevivência em alguma mochila do grupo.';
     if (CC.racoesDoGrupo() < g.length) return 'Faltam rações: são ' + g.length + ' e o grupo tem ' + CC.racoesDoGrupo() + '.';
     return '';
   };
@@ -379,7 +444,7 @@
     if (!CC.ELENCO.some(e => e.principal)) return false;
     const pv = {}; for (const k in CC.PV_FIXO) pv[k] = CC.PV_FIXO[k];
     CC.erroSalvar = '';
-    try { const txt = JSON.stringify({ v: 1, elenco: CC.ELENCO, grupo: CC.grupoIds, pv, progresso: CC.progresso, recrutas: CC.recrutasLiberados, local: CC.local, dia: CC.dia, efeitos: CC.efeitosDia, candidatos: CC.candidatos, extra: CC.estadoExtra ? CC.estadoExtra() : {} }); root.localStorage.setItem(CHAVE, txt); if (root.localStorage.getItem(CHAVE) !== txt) throw new Error('o navegador não guardou os dados'); return true; } catch (e) { CC.erroSalvar = String((e && e.message) || e); return false; }
+    try { const txt = JSON.stringify({ v: 1, elenco: CC.ELENCO, grupo: CC.grupoIds, pv, progresso: CC.progresso, concluidas: CC.concluidas, veioDe: CC.veioDe, recrutas: CC.recrutasLiberados, local: CC.local, dia: CC.dia, efeitos: CC.efeitosDia, candidatos: CC.candidatos, extra: CC.estadoExtra ? CC.estadoExtra() : {} }); root.localStorage.setItem(CHAVE, txt); if (root.localStorage.getItem(CHAVE) !== txt) throw new Error('o navegador não guardou os dados'); return true; } catch (e) { CC.erroSalvar = String((e && e.message) || e); return false; }
   };
   CC.apagarSalvo = function () { try { root.localStorage.removeItem(CHAVE); } catch (e) { } };
   CC.lerSalvo = function () { try { const s = JSON.parse(root.localStorage.getItem(CHAVE)); return s && s.v === 1 && s.elenco && s.elenco.length ? s : null; } catch (e) { return null; } };
@@ -404,17 +469,30 @@
       e.sexo = atual.sexo; e.nome = atual.nome;
     }
   }
+  /* Objetos que saíram do mercado: o jogo salvo devolve o preço em moedas. O espelho passa a ser empunhável. */
+  const FORA_DO_MERCADO = { corda: 1, arpeu: 2, escada_corda: 5, pederneira: 1, saco_dormir: 2, barraca: 10, mochila: 3, odre: 1, marreta_estacas: 2, algemas: 4, corrente: 5, apito: 1, giz: 1, traje_viajante: 2, traje_corte: 40, aljava: 1, balanca: 10 };
+  function converterItens() {
+    for (const e of CC.ELENCO) e.inv = (e.inv || []).filter(id => {
+      const k = id.slice(0, 2) === 'O:' && id.slice(2);
+      if (!k || !Object.prototype.hasOwnProperty.call(FORA_DO_MERCADO, k)) return true;
+      e.ouro = (e.ouro || 0) + FORA_DO_MERCADO[k]; return false;
+    }).map(id => id === 'O:espelho' ? 'E:espelho' : id);
+  }
   CC.carregar = function () {
     const s = CC.lerSalvo(); if (!s) return false;
     CC.ELENCO.length = 0; s.elenco.forEach(e => CC.ELENCO.push(e));
     for (const k in CC.PV_FIXO) delete CC.PV_FIXO[k]; Object.assign(CC.PV_FIXO, s.pv);
-    CC.grupoIds = s.grupo; CC.progresso = s.progresso || {}; CC.recrutasLiberados = s.recrutas; CC.local = s.local && CC.ponto(s.local) ? s.local : 'vila'; CC.dia = s.dia || 1; CC.candidatos = s.candidatos || null;
+    CC.grupoIds = s.grupo; CC.progresso = s.progresso || {}; CC.veioDe = s.veioDe || null;
+    // jogo salvo antigo: o progresso volta a 0 quando a aventura termina, e só então
+    CC.concluidas = s.concluidas || Object.fromEntries(Object.keys(CC.progresso).filter(k => CC.progresso[k] === 0).map(k => [k, true]));
+    CC.recrutasLiberados = s.recrutas; CC.local = s.local && CC.ponto(s.local) ? s.local : 'vila'; CC.dia = s.dia || 1; CC.candidatos = s.candidatos || null;
     for (const k in CC.efeitosDia) delete CC.efeitosDia[k]; Object.assign(CC.efeitosDia, s.efeitos || {});
     atualizarAtributos();
     corrigirIniciais();
+    converterItens();
     if (CC.restaurarExtra) CC.restaurarExtra(s.extra || {});
     return true;
   };
   const novoJogo = CC.novoJogoCriado;
-  CC.novoJogoCriado = function (c) { if (CC.restaurarExtra) CC.restaurarExtra({}); CC.local = 'vila'; CC.dia = 1; CC.candidatos = null; for (const k in CC.efeitosDia) delete CC.efeitosDia[k]; const e = novoJogo(c); CC.darRacoes(e, 7); return e; };
+  CC.novoJogoCriado = function (c) { if (CC.restaurarExtra) CC.restaurarExtra({}); CC.local = 'vila'; CC.veioDe = null; CC.dia = 1; CC.candidatos = null; for (const k in CC.efeitosDia) delete CC.efeitosDia[k]; const e = novoJogo(c); CC.darRacoes(e, 7); return e; };
 })(typeof window !== 'undefined' ? window : globalThis);

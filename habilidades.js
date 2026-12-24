@@ -557,7 +557,8 @@
       if (x.cond.desviaOlhar || x.cond.cego || (x.imu && x.imu.cond.has('cego'))) continue;
       this.fx('raio', u, x, '#d8b0d8');
       if (h.olharParalisante && !x.cond.paralisado) { const t = this.salvar(x, 'von'); if (!t.ok) this.paralisar(x, d(4)); else this.msg(x.nome + ' resiste ao olhar de ' + u.nome + '.', 'info'); }
-      if (h.olharMortal && !x.cond.atordoado) { const t = this.salvar(x, 'fort'); if (!t.ok) { this.msg(x.nome + ' falha diante do Olhar mortal de ' + u.nome + '.', 'morte'); this.atordoar(x, d(4)); const n = Math.floor(x.pv / 2); if (n) this.dano(x, n, '', u); } else this.msg(x.nome + ' resiste ao olhar de ' + u.nome + '.', 'info'); }
+      if (h.olharMortal && this.temEspelho(x)) this.msg('  ' + x.nome + ' acompanha ' + u.nome + ' pelo reflexo no espelho e não sofre o Olhar mortal.', 'info');
+      else if (h.olharMortal && !x.cond.atordoado) { const t = this.salvar(x, 'fort'); if (!t.ok) { this.msg(x.nome + ' falha diante do Olhar mortal de ' + u.nome + '.', 'morte'); this.atordoar(x, d(4)); const n = Math.floor(x.pv / 2); if (n) this.dano(x, n, '', u); } else this.msg(x.nome + ' resiste ao olhar de ' + u.nome + '.', 'info'); }
       if (h.olharBeleza && !x.cond.cego) { const t = this.salvar(x, 'fort'); if (!t.ok) { x.cond.cego = { rodadas: 0 }; this.msg(x.nome + ' fica Cego diante da beleza de ' + u.nome + '.', 'erro'); this.ev({ tipo: 'estado', id: x.id }); } }
     }
   };

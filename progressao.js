@@ -124,7 +124,7 @@
     CC.ELENCO.length = 0;
     CC.elencoNivel1().forEach(e => CC.ELENCO.push(e));
     for (const k in CC.PV_FIXO) delete CC.PV_FIXO[k];
-    CC.progresso = {}; CC.recrutasLiberados = false;
+    CC.progresso = {}; CC.concluidas = {}; CC.recrutasLiberados = false;
     const id = 'pj_' + Math.floor(Math.random() * 1e6);
     const e = CC.novaEntrada({ id, nome: c.nome, sexo: c.sexo, classe: c.classe, attrs: c.attrs, per: c.per, magias: c.magias, principal: true, ouro: CC.rolarOuroInicial() });
     CC.PV_FIXO[id] = CC.rolarPVNivel(c.classe, c.attrs.con);
@@ -221,6 +221,7 @@
 
   /* ---------- aventuras: pontos do mapa ---------- */
   CC.progresso = {};
+  CC.concluidas = {};   // aventuras já terminadas ao menos uma vez: só por elas o grupo pode passar
   CC.batalhaLiberada = (ponto, i) => !!ponto.livre || i === (CC.progresso[ponto.id] || 0);
   CC.batalhaVencida = (ponto, i) => !ponto.livre && i < (CC.progresso[ponto.id] || 0);
   // Registra a vitória na batalha i. Se foi a última, a aventura termina: retorna {concluida:true, tesouro} e o progresso volta ao início.
@@ -228,7 +229,7 @@
     if (ponto.livre) return { concluida: false };
     if (i !== (CC.progresso[ponto.id] || 0)) return { concluida: false };
     CC.progresso[ponto.id] = i + 1;
-    if (CC.progresso[ponto.id] >= ponto.batalhas.length) { CC.progresso[ponto.id] = 0; CC.recrutasLiberados = true; return { concluida: true }; }
+    if (CC.progresso[ponto.id] >= ponto.batalhas.length) { CC.progresso[ponto.id] = 0; CC.concluidas[ponto.id] = true; CC.recrutasLiberados = true; return { concluida: true }; }
     return { concluida: false };
   };
 })(typeof window !== 'undefined' ? window : globalThis);

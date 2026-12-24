@@ -66,8 +66,7 @@
   };
 
   /* ---------- itens que ainda não mudam nada no jogo (as lojas escrevem o nome em vermelho) ---------- */
-  CC.OBJETOS_SEM_EFEITO = ['corda', 'arpeu', 'escada_corda', 'barraca', 'mochila', 'odre', 'pe_cabra', 'marreta_estacas', 'espelho', 'algemas', 'corrente', 'apito', 'giz', 'papel_tinta',
-    'traje_viajante', 'traje_corte', 'manto_la', 'aljava', 'gazuas', 'disfarces', 'astrolabio', 'mapa', 'balanca', 'veneno', 'ervas_sopor'];
+  CC.OBJETOS_SEM_EFEITO = ['pe_cabra', 'manto_la', 'gazuas', 'disfarces', 'astrolabio'];
   CC.itemSemEfeito = function (id) {
     const t = id[0], k = id.slice(2), m = CC.encDe && CC.encDe(id);
     if (m) return CC.identificado(m.k) && !!m.ni;

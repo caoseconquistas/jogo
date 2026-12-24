@@ -892,7 +892,7 @@
     ocultar_dos_olhos: () => { CC.efeitosDia.oculto = 30; return 'O grupo fica oculto de rastreadores por um mês: os encontros na estrada ficam mais raros.'; },
     circulo_de_sal: () => { CC.efeitosDia.circulo = 1; return 'O sal está pronto para a linha: o próximo acampamento não é atacado.'; },
     sino_de_vigilia: () => { CC.efeitosDia.sino = 1; return 'O sino vigia o próximo acampamento: o grupo não é surpreendido.'; },
-    lar_provisorio: () => { CC.efeitosDia.lar = 1; return 'O próximo descanso nos ermos dispensa o saco de dormir.'; },
+    lar_provisorio: () => { CC.efeitosDia.lar = 1; return 'O próximo descanso nos ermos dispensa o Kit de sobrevivência.'; },
     afastar_a_praga: (e, a, s) => { if (s < 3) return 'O recinto fica interdito à doença por sete dias.'; const d2 = grupo().filter(x => x.doente); d2.forEach(x => { x.doente = null; }); return d2.length ? 'Ao descansarem no recinto, deixam de estar Doentes: ' + d2.map(x => x.nome).join(', ') + '.' : 'O recinto fica interdito à doença por sete dias.'; },
     imposicao_maos: (e, a, s) => { const n = rol(por(s, 1, 2, 3), 6) + por(s, 2, 4, 6); return curarFora(a, n); },
     oracao_cura: (e, a, s) => grupo().slice().sort((x, y) => falta(y) - falta(x)).slice(0, por(s, 2, 4, 6)).map(x => curarFora(x, rol(1, por(s, 4, 6, 8)))).join(' ')

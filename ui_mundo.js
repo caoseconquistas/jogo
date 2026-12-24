@@ -83,13 +83,14 @@
   }
   // Abre a janela de viagem até o destino e chama `chegou` quando o grupo chega.
   function viagem(destino, chegou) {
-    const n = CC.diasAte(destino), g = grupo(), p = CC.ponto(destino), bt = CC.batedor();
+    const bloqueio = CC.bloqueioDeViagem(destino); if (bloqueio) return aviso('Caminho fechado', bloqueio);
+    const n = CC.diasAte(destino), g = grupo(), p = CC.ponto(destino), bt = CC.batedor(null, destino), dias = CC.diasDaViagem(destino);
     if (!n) return chegou();
     const imp = CC.impedeViajar(destino, 'racoes');
     abrir('<h3>Viagem até ' + p.nome + '</h3><p style="font-size:15px">São ' + n + ' dia(s) de trilha. O grupo tem ' + CC.racoesDoGrupo() + ' ração(ões) para ' + g.length + ' aventureiro(s). Os ajudantes recebem o salário de cada dia.</p>' +
       '<div class="ln"><span><b>Levar rações</b><br><small>Gasta ' + (g.length * n) + ' ração(ões).' + (imp ? ' ' + imp : '') + '</small></span><button data-m="racoes"' + (imp ? ' disabled' : '') + '>Partir</button></div>' +
       '<div class="ln"><span><b>Viver da terra</b><br><small>A cada dia, quem você escolher testa Sobrevivência contra CD 12. Passando, as rações são poupadas. Falhando, o grupo come das rações ou, sem elas, cada um perde 1d4 PV.</small><br><small>Quem faz os testes: </small><select id="vjQuem">' +
-      g.map(x => { const bn = CC.batedor(x.id).bonus; return '<option value="' + x.id + '"' + (x.id === bt.e.id ? ' selected' : '') + '>' + x.nome + ' (' + (bn >= 0 ? '+' : '') + bn + ')</option>'; }).join('') + '</select></span><button data-m="terra">Partir</button></div>' +
+      g.map(x => { const bn = CC.batedor(x.id).bonus, obj = [...new Set(dias.flatMap(d => CC.itensDeViagem(x, d)))]; return '<option value="' + x.id + '"' + (x.id === bt.e.id ? ' selected' : '') + '>' + x.nome + ' (' + (bn >= 0 ? '+' : '') + bn + (obj.length ? '; +1 com ' + obj.join(' e ') : '') + ')</option>'; }).join('') + '</select></span><button data-m="terra">Partir</button></div>' +
       '<div class="rod"><button data-x>Ficar</button></div>');
     liga('[data-x]', fechar);
     liga('[data-m]', b => {
@@ -107,7 +108,7 @@
   };
   $('btnAcampar').onclick = () => {
     const imp = CC.impedeAcampar(), g = grupo();
-    abrir('<h3>Acampar nos ermos</h3><p style="font-size:15px">Um descanso longo pede saco de dormir e uma ração para cada aventureiro. Os ajudantes não contam. Devolve 1 PV por nível, as magias bloqueadas e os usos diários. Há 1 chance em 6 de um ataque durante a noite.</p>' +
+    abrir('<h3>Acampar nos ermos</h3><p style="font-size:15px">Um descanso longo pede um Kit de sobrevivência no grupo e uma ração para cada aventureiro. Os ajudantes não contam. Devolve 1 PV por nível, as magias bloqueadas e os usos diários. Há 1 chance em 6 de um ataque durante a noite.</p>' +
       (imp ? '<p style="color:#ff9a7a">' + imp + '</p>' : '') + '<div class="rod"><button data-ok' + (imp ? ' disabled' : '') + '>Descansar (' + g.length + ' rações)</button><button data-x>Voltar</button></div>');
     liga('[data-x]', fechar);
     liga('[data-ok]', () => { const r = CC.acampar(); atualizarMapa(); if (r.interrompido) aviso('Descanso interrompido', r.txt, () => encontrar(r.encontro, true)); else aviso('Descanso longo', r.txt); });

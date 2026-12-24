@@ -373,8 +373,10 @@
       if (u.pj && u.elenco) for (const k of Object.keys(CC.FRASCOS)) { const n = u.elenco.inv.filter(i => i === 'O:' + k).length; if (n) el.appendChild(btn('Arremessar ' + (k === 'jarro' ? 'jarro de água' : CC.OBJETOS[k].nome.toLowerCase()), (n > 1 ? '×' + n + ' · ' : '') + 'até 9 m · atinge 3 hexágonos · Reflexos anula', () => { UI.modo = 'magia'; UI.magia = 'arremessar'; UI.frasco = 'O:' + k; UI.perg = null; dica(CC.OBJETOS[k].desc + ' Escolha o hexágono; aliados na área também são atingidos.'); atualizar(); }, { on: UI.modo === 'magia' && UI.magia === 'arremessar' && UI.frasco === 'O:' + k, off: !tem })); }
       if (u.pj && b.mapa.luz === 'escuro' && (u.luz || b.fontesDe(u).length)) {
         if (u.luz) el.appendChild(btn('Apagar luz', CC.FONTES_LUZ[u.luz.chave].nome + ' acesa · sem gastar ação', () => executar(() => b.apagarLuz(u)), {}));
-        else for (const k of b.fontesDe(u)) el.appendChild(btn('Acender ' + CC.FONTES_LUZ[k].nome.toLowerCase(), 'ilumina ' + (CC.FONTES_LUZ[k].raio * 1.5) + ' m · usa a ação · exige pederneira', () => executar(() => b.acenderLuz(u, k)).then(() => proximoOuFim()), { off: !tem || !CC.temObjeto(u.elenco, 'pederneira') }));
+        else for (const k of b.fontesDe(u)) el.appendChild(btn('Acender ' + CC.FONTES_LUZ[k].nome.toLowerCase(), 'ilumina ' + (CC.FONTES_LUZ[k].raio * 1.5) + ' m · usa a ação · exige um Kit de sobrevivência no grupo', () => executar(() => b.acenderLuz(u, k)).then(() => proximoOuFim()), { off: !tem || !b.temFogo() }));
       }
+      for (const k of b.armasParaVeneno(u)) el.appendChild(btn('Envenenar arma', CC.ARMAS[k].nome + ' · ' + CC.cargaRestante(u.elenco, 'veneno') + ' uso(s)', () => executar(() => b.aplicarVeneno(u, k)).then(() => proximoOuFim()), {}));
+      for (const x of b.alvosDasErvas(u)) el.appendChild(btn('Ervas soporíferas', x.nome, () => executar(() => b.aplicarErvas(u, x)).then(() => proximoOuFim()), {}));
       poderesPainel(b, u, el);
       if (b.armadilhas) {
         el.appendChild(btn('Procurar armadilhas', 'Investigação · área de 6 m', () => executar(() => b.procurarArmadilhas(u)).then(() => proximoOuFim()), { off: !u.acao }));
@@ -709,7 +711,7 @@
     const itens = e.inv.map((id, i) => ({ id, i, it: CC.itemInfo(id) })).filter(x => x.it.tipo === 'arma' || x.it.tipo === 'escudo');
     h += itens.length ? itens.map(x => {
       const er = CC.podeUsar(u.classe, x.id), off = (!u.acao || er || u.guardado) ? ' disabled title="' + (er || (u.guardado ? 'Empunhe de novo antes' : 'Sem ação')) + '"' : '', d = x.it.d;
-      const info = x.it.oculto ? '' : x.it.tipo === 'arma' ? d.dano + (d.mao === 2 ? ' · 2 mãos' : '') : '+' + d.ca + ' CA';
+      const info = x.it.oculto ? '' : x.it.tipo === 'arma' ? d.dano + (d.mao === 2 ? ' · 2 mãos' : '') : x.it.k === 'espelho' ? 'barra olhares' : '+' + d.ca + ' CA';
       const bts = x.it.tipo === 'arma' && d.mao === 1 ? '<button class="bt mini" data-e="' + x.id + '" data-l="D"' + off + '>Mão D</button><button class="bt mini" data-e="' + x.id + '" data-l="E"' + off + '>Mão E</button>' : '<button class="bt mini" data-e="' + x.id + '"' + off + '>Empunhar</button>';
       return '<div class="f"><span>' + d.nome + ' <small>' + info + (er ? ' · classe não usa' : '') + '</small></span><span>' + bts + '</span></div>';
     }).join('') : '<div style="color:#7a6a52;padding:6px">Nenhuma arma ou escudo na mochila.</div>';
@@ -746,13 +748,13 @@
   }
   function listaAventuras() {
     $('avens').innerHTML = ''; $('listaT').textContent = pontoSel ? pontoSel.nome : 'Aventuras Disponíveis';
-    $('listaSub').textContent = pontoSel ? (pontoSel.nivel ? 'Para o nível ' + pontoSel.nivel + '. ' : '') + (CC.diasAte(pontoSel.id) ? 'A ' + CC.diasAte(pontoSel.id) + ' dia(s) de trilha daqui. ' : '') + pontoSel.resumo : 'Selecione um ponto no mapa.';
+    $('listaSub').textContent = pontoSel ? (pontoSel.nivel ? 'Para o nível ' + pontoSel.nivel + '. ' : '') + (CC.bloqueioDeViagem(pontoSel.id) ? CC.bloqueioDeViagem(pontoSel.id) + ' ' : CC.diasAte(pontoSel.id) ? 'A ' + CC.diasAte(pontoSel.id) + ' dia(s) de trilha daqui. ' : '') + pontoSel.resumo : 'Selecione um ponto no mapa.';
     if (!pontoSel) return;
     pontoSel.batalhas.forEach((a, i) => {
       const lib = CC.batalhaLiberada(pontoSel, i), venc = CC.batalhaVencida(pontoSel, i);
       const d = document.createElement('div'); d.className = 'aven' + (UI.aventura === a ? ' sel' : '') + (lib ? '' : ' trav');
       d.innerHTML = '<b>' + a.nome + (venc ? ' ✔' : lib ? '' : ' 🔒') + '</b><span>' + a.resumo + (venc ? ' (vencida)' : lib ? '' : ' (vença a batalha anterior)') + '</span>';
-      if (lib) d.onclick = () => { UI.aventura = a; UI.etapa = i; listaAventuras(); $('viajar').disabled = false; };
+      if (lib) d.onclick = () => { UI.aventura = a; UI.etapa = i; listaAventuras(); $('viajar').disabled = !!CC.bloqueioDeViagem(pontoSel.id); };
       $('avens').appendChild(d);
     });
   }
@@ -993,7 +995,7 @@
   let loja = 'ferraria', frAba = 'A', frSel = null, frQuem = null, frMsg = '', frSelI = -1, frMat = '';
   const LOJAS = {
     ferraria: { titulo: 'Ferraria de Joseph', abas: [['A', 'Armas'], ['R', 'Armaduras'], ['E', 'Escudos'], ['V', 'Vender']], tipos: 'ARE' },
-    mercado: { titulo: 'Mercado da Praça', abas: [['C', 'Uso comum'], ['X', 'Especializados'], ['V', 'Vender']], tipos: 'O' },
+    mercado: { titulo: 'Mercado da Praça', abas: [['C', 'Uso comum'], ['X', 'Especializados'], ['V', 'Vender']], tipos: 'OE' },
     emporio: { titulo: 'Poções da Enell', abas: [['P', 'Poções'], ['S', 'Pergaminhos'], ['Q', 'Alquimia'], ['I', 'Identificar'], ['V', 'Vender']], tipos: 'PSOM' },
     templo: { titulo: 'Loja do Templo da Cidade de Prata', abas: [['T', 'Objetos sagrados'], ['V', 'Vender']], tipos: 'O' }
   };
@@ -1001,7 +1003,7 @@
   function iconeItem(id) {
     const n = nomeItem(id).toLowerCase(), t = id[0];
     if (t === 'P') return 'i_pocao'; if (t === 'S' || t === 'W') return 'i_pergaminho'; if (t === 'R') return 'i_armadura'; if (t === 'E') return 'i_escudo';
-    const r = [[/corda/, 'i_corda'], [/tocha|vela/, 'i_tocha'], [/lampi|lanterna/, 'i_lampiao'], [/barraca/, 'i_barraca'], [/saco de dormir/, 'i_saco'], [/odre|cantil/, 'i_odre'], [/p[eé] de cabra|arp|p[aá] |picareta|estaca/, 'i_ferramenta'], [/gazua|ladino|ladr[aã]o/, 'i_gazua'], [/corrente|algema/, 'i_corrente'], [/livro|grim|pergaminho/, 'i_livro'], [/machad/, 'i_machado'], [/arco/, 'i_arco'], [/besta/, 'i_besta'], [/funda/, 'i_funda'], [/adaga|faca|punhal/, 'i_adaga'], [/ma[cç]a|clava|mangual/, 'i_maca'], [/lan[cç]a|azagaia|tridente|alabarda|dardo/, 'i_lanca'], [/bord[aã]o|cajado/, 'i_bordao'], [/martelo/, 'i_martelo'], [/anel/, 'i_anel'], [/varinha|bast[aã]o/, 'i_varinha'], [/ra[cç][aã]o|ra[cç][oõ]es/, 'i_racao'], [/mochila|saco|bolsa/, 'i_mochila'], [/frasco|[oó]leo|[aá]gua|[aá]cido|ant[ií]doto/, 'i_frasco']];
+    const r = [[/^mapa/, 'i_pergaminho'], [/kit de escalada/, 'i_corda'], [/kit de sobreviv/, 'i_barraca'], [/corda/, 'i_corda'], [/tocha|vela/, 'i_tocha'], [/lampi|lanterna/, 'i_lampiao'], [/barraca/, 'i_barraca'], [/saco de dormir/, 'i_saco'], [/odre|cantil/, 'i_odre'], [/p[eé] de cabra|arp|p[aá] |picareta|estaca/, 'i_ferramenta'], [/gazua|ladino|ladr[aã]o/, 'i_gazua'], [/corrente|algema/, 'i_corrente'], [/livro|grim|pergaminho/, 'i_livro'], [/machad/, 'i_machado'], [/arco/, 'i_arco'], [/besta/, 'i_besta'], [/funda/, 'i_funda'], [/adaga|faca|punhal/, 'i_adaga'], [/ma[cç]a|clava|mangual/, 'i_maca'], [/lan[cç]a|azagaia|tridente|alabarda|dardo/, 'i_lanca'], [/bord[aã]o|cajado/, 'i_bordao'], [/martelo/, 'i_martelo'], [/anel/, 'i_anel'], [/varinha|bast[aã]o/, 'i_varinha'], [/ra[cç][aã]o|ra[cç][oõ]es/, 'i_racao'], [/mochila|saco|bolsa/, 'i_mochila'], [/frasco|[oó]leo|[aá]gua|[aá]cido|ant[ií]doto/, 'i_frasco']];
     const a = r.find(x => x[0].test(n)); if (a) return a[1];
     return t === 'A' ? 'i_espada' : 'i_item';
   }
@@ -1018,7 +1020,7 @@
     if (aba === 'S') { const l = (q.classe === 'mago' ? (CC.ELENCO.find(x => x.id === q.id).magias || []).map(m => 'W:' + m) : []); CC.ARC_PERG.forEach(m => [1, 2, 3].forEach(n => l.push('S:' + m + ':' + n))); return l; }
     const daLoja = (cat, lj) => Object.keys(CC.OBJETOS).filter(k => CC.OBJETOS[k].cat === cat && CC.lojaDoObjeto(k) === lj).map(k => 'O:' + k);
     if (aba === 'C') return daLoja('comum', 'mercado');
-    if (aba === 'X') return daLoja('espec', 'mercado');
+    if (aba === 'X') return daLoja('espec', 'mercado').concat('E:espelho');
     if (aba === 'Q') return daLoja('espec', 'emporio');
     if (aba === 'T') return daLoja('espec', 'templo');
     return CC.todosItens().filter(i => i[0] === aba);
@@ -1031,7 +1033,7 @@
       if (d.arr) l.push(['Arremesso', d.arr + ' m']);
       if (d.recarga) l.push(['Recarga', 'uma ação para recarregar']);
     } else if (it.tipo === 'armadura') l.push(['CA', d.ca + (d.leve ? ' + mod. DES' : '')], ['Categoria', d.leve ? 'Leve' : 'Pesada']);
-    else if (it.tipo === 'escudo') l.push(['Bônus de CA', '+' + d.ca], ['Ocupa', 'uma mão']);
+    else if (it.tipo === 'escudo') l.push(it.k === 'espelho' ? ['Uso', d.desc] : ['Bônus de CA', '+' + d.ca], ['Ocupa', 'uma mão']);
     else if (it.tipo === 'pocao') l.push(['Raridade', RARIDADE[d.rar]], ['Efeito', d.desc], ['Uso', 'uma ação']);
     else if (it.tipo === 'escrita') l.push(['Magia', nomeMagia(it.k)], ['Como funciona', 'Você paga 100 mo e rola os dados de conjuração agora. Os sucessos ficam gravados no pergaminho. Com 0 sucessos, o dinheiro se perde.'], ['Exige', 'Mago, nível ' + CC.NIVEL_ESCRITA + ' ou mais']);
     else if (it.tipo === 'objeto') l.push(['Uso', d.desc]);
@@ -1056,7 +1058,7 @@
       if (q.equip.arm !== 'nenhuma') eqs.push(['R:' + q.equip.arm, 'arm']); if (q.equip.arma !== 'desarmado') eqs.push(['A:' + q.equip.arma, 'D']);
       if (q.equip.arma2) eqs.push(['A:' + q.equip.arma2, 'E']); else if (q.equip.esc !== 'nenhum') eqs.push(['E:' + q.equip.esc, 'E']);
     }
-    const doTipo = x => L.tipos.includes(x[0]) && (x[0] !== 'O' || CC.lojaDoObjeto(x.slice(2)) === loja);
+    const doTipo = x => x === 'E:espelho' ? loja === 'mercado' : L.tipos.includes(x[0]) && (x[0] !== 'O' || CC.lojaDoObjeto(x.slice(2)) === loja) && !(loja === 'mercado' && x[0] === 'E');
     const inv = q.inv.filter(x => doTipo(x) && !CC.itemInfo(x).oculto);   // objeto não identificado não se vende
     const itens = frAba === 'I' ? q.inv.filter(x => CC.itemInfo(x).oculto) : frAba === 'V' ? inv.concat(eqs.map(x => x[0])) : itensLoja(q, frAba);
     const espDe = i => (frAba === 'V' && i >= inv.length) ? eqs[i - inv.length][1] : null;
@@ -1076,9 +1078,10 @@
       const ef = efId(), err = CC.podeUsar(q.classe, ef), pr = frAba === 'V' ? venda(frSel) : CC.precoItem(ef);
       fab = frAba !== 'V' && fabrica(q, ef); const esc = frSel[0] === 'W';
       if (esc && q.nivel < CC.NIVEL_ESCRITA) bloqueio = 'A Escrita de Pergaminhos exige o nível ' + CC.NIVEL_ESCRITA + '.';
+      else if (esc && !CC.temObjeto(q, 'papel_tinta')) bloqueio = 'Escrever exige Papel, pena e tinta na mochila (Mercado).';
       const custo = fab ? custoFabricar(ef) : pr;
       if (fab && frSel[0] === 'P' && q.nivel < CC.POCOES[frSel.slice(2)].nivel) bloqueio = 'Exige o nível ' + CC.POCOES[frSel.slice(2)].nivel + ' para fabricar.';
-      const mats = (frAba !== 'V' && 'ARE'.indexOf(frSel[0]) >= 0) ? '<div class="mats">' + CC.MATERIAIS.map(([sf, nm, m]) => '<button class="bt mini' + (frMat === sf ? ' on' : '') + '" data-m="' + sf + '">' + nm + ' <small>×' + m + ' · ' + CC.precoItem(frSel + sf) + ' mo</small></button>').join('') + '</div>' : '';
+      const mats = (frAba !== 'V' && frSel !== 'E:espelho' && 'ARE'.indexOf(frSel[0]) >= 0) ? '<div class="mats">' + CC.MATERIAIS.map(([sf, nm, m]) => '<button class="bt mini' + (frMat === sf ? ' on' : '') + '" data-m="' + sf + '">' + nm + ' <small>×' + m + ' · ' + CC.precoItem(frSel + sf) + ' mo</small></button>').join('') + '</div>' : '';
       pv = '<h3>' + nomeItem(ef) + '</h3>' + mats + detalhes(ef).map(([a, b]) => '<div class="lin"><span>' + a + '</span><span style="text-align:right;max-width:65%">' + b + '</span></div>').join('') +
         (frAba === 'V' ? '<div class="lin"><span>Valor de venda (metade)</span><span>' + pr + ' mo</span></div>' : '') +
         (fab ? '<div class="lin"><span>Custo de fabricação (metade; perdido se falhar)</span><span>' + custo + ' mo</span></div>' : '') +
@@ -1093,7 +1096,7 @@
       if (frAba === 'I') { frMsg = CC.identificarPago(q, frSel); frSel = null; }
       else if (frAba === 'V') { const ep = espDe(frSelI); if (ep) CC.desequipar(q, ep); const k = q.inv.lastIndexOf(frSel); if (k < 0) return; const v = venda(frSel); q.inv.splice(k, 1); q.ouro += v; frMsg = nomeItem(frSel) + ' vendido por ' + v + ' mo.'; frSel = null; }
       else if (frSel[0] === 'W') {
-        if (q.ouro < 100 || bloqueio) return; q.ouro -= 100;
+        if (q.ouro < 100 || bloqueio) return; q.ouro -= 100; CC.gastarCarga(q, 'papel_tinta');
         const p = CC.criarDoElenco(q.id, 0), c = CC.conjuracao(p.dados), m = frSel.slice(2);
         if (c.sucessos > 0) { q.inv.push('S:' + m + ':' + c.sucessos); frMsg = q.nome + ' rola ' + p.dados + 'd6 (' + c.rolls.join(', ') + '): ' + c.sucessos + ' sucesso(s). Pergaminho de ' + CC.MAGIAS[m].nome + ' escrito, com ' + c.sucessos + ' sucesso(s) gravado(s).'; }
         else frMsg = q.nome + ' rola ' + p.dados + 'd6 (' + c.rolls.join(', ') + '): nenhum sucesso. A tinta e o pergaminho se perdem (−100 mo).';

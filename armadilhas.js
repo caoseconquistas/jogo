@@ -216,7 +216,8 @@
     gb1: ['rede'], gb3: ['pedra'], gb5: ['fosso', 'rede'], gb7: ['alarme', 'estacas'],
     nt3: ['lamina'], nt4: ['dardos', 'teto', 'gas'], nt5: ['glifo', 'glifo'],
     pa2: ['estacas', 'rede'], pa5: ['inundacao', 'gas'],
-    mo1: ['fosso', 'rede'], mo5: ['pedra']
+    mo1: ['fosso', 'rede'], mo5: ['pedra'],
+    al1: ['alarme'], al4: ['estacas', 'pedra']
   };
   for (const av of CC.PONTOS || []) for (const bt of av.batalhas || []) {
     const l = CC.ARMADILHAS_DE[bt.id]; if (!l) continue;
