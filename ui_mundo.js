@@ -28,7 +28,7 @@
   const abrir = html => { cx.innerHTML = html; mdl.style.display = 'flex'; };
   const fechar = () => { mdl.style.display = 'none'; delete mdl.dataset.cena; };
   const liga = (sel, fn) => cx.querySelectorAll(sel).forEach(b => b.onclick = () => fn(b));
-  UI.fecharModal = fechar;
+  UI.fecharModal = () => { fechar(); $('guilda').style.display = 'none'; };
   UI.modal = { abrir, fechar, liga, cx, aberto: () => mdl.style.display === 'flex', aviso: (t, x, f) => aviso(t, x, f) };
   // Aviso na tela a cada gravação: confirma o salvamento ou mostra por que ele falhou.
   const selo = document.createElement('div'); selo.id = 'seloSalvo'; document.body.appendChild(selo);
@@ -150,26 +150,53 @@
 
   /* ---------- vila: Guilda de Mercenários (ajudantes) ---------- */
   $('cidade').insertAdjacentHTML('beforeend', '<div id="cidExtra"><button class="bt" id="cidMag">Conjurar magias</button></div>');
-  let ajQuem = null, ajMsg = '';
+  // Os candidatos ficam no salão e os retratos de cima são os ajudantes de quem está contratando.
+  let ajQuem = null, ajMsg = '', ajSel = null;
+  const gd = document.createElement('div'); gd.id = 'guilda';
+  gd.innerHTML = '<div class="tit"><div class="faixa">Guilda de Mercenários</div><div class="sub"></div><div class="vagas"></div></div><div class="ficha"></div><div class="salao"></div><div class="quem"></div><button class="sair">Sair ➤</button>';
+  document.body.appendChild(gd);
+  const gq = c => gd.querySelector('.' + c);
+  const vis = (tipo, nome) => CC.VIS.ajudante(tipo, nome)[0];
   function telaGuilda() {
     const g = grupo(); if (!g.some(e => e.id === ajQuem)) ajQuem = g[0].id;
-    const e = elen(ajQuem), lista = e.ajudantes || [];
-    const bn = CC.bonusPericia(CC.criarDoElenco(ajQuem, 0), 'Persuasão');
-    const ficha = t => 'PV ' + t.pv + ' · CA ' + t.ca + ' · ataque +' + t.atq + ' · ' + t.dano + '. ' + t.nota;
-    const oferta = (chave, titulo, t, botao) => { const imp = CC.impedeContratar(ajQuem, chave); return '<div class="ln"><span><b>' + titulo + '</b><br><small>' + ficha(t) + (imp ? ' <span style="color:#ff9a7a">' + imp + '</span>' : '') + '</small></span><button data-c="' + chave + '"' + (imp ? ' disabled' : '') + '>' + botao + '</button></div>'; };
-    const cand = CC.listaCandidatos();
-    abrir('<h3>Guilda de Mercenários</h3><div>Quem contrata: <select id="ajSel">' + g.map(x => '<option value="' + x.id + '"' + (x.id === ajQuem ? ' selected' : '') + '>' + x.nome + '</option>').join('') + '</select> <small>Carisma ' + e.attrs.car + ' · mantém até ' + CC.maxAjudantes(e) + ' ajudante(s) · moral deles ' + CC.moralAjudantes(e) + ' · Persuasão ' + (bn >= 0 ? '+' : '') + bn + ' · ' + (e.ouro || 0) + ' mo</small></div>' +
-      '<h4>Ajudantes de ' + e.nome + '</h4>' + (lista.length ? lista.map(a => { const t = CC.AJUDANTES[a.tipo]; return '<div class="ln"><span><b>' + a.nome + '</b><br><small>PV ' + a.pv + '/' + t.pv + ' · CA ' + t.ca + ' · ataque +' + t.atq + ' · ' + t.dano + (t.salario ? ' · ' + t.salario + ' mo por dia' : '') + ' · moral ' + CC.moralDe(e, a) + (a.devendo ? ' · devendo ' + a.devendo + ' mo' : '') + '</small></span><button data-d="' + a.id + '">Dispensar</button></div>'; }).join('') : '<small>Nenhum.</small>') +
-      '<h4>À procura de trabalho</h4><small>Para o candidato aceitar, quem contrata testa Persuasão contra CD 10. A lista muda depois de cada combate. O salário do primeiro dia é pago na contratação.</small>' +
-      (cand.length ? cand.map(c => { const t = CC.AJUDANTES[c.tipo]; return oferta(c.id, c.nome + ' — ' + t.nome.toLowerCase() + ', ' + t.salario + ' mo por dia', t, 'Contratar'); }).join('') : '<div class="ln"><small>Não há mais ninguém por enquanto.</small></div>') +
-      '<h4>À venda</h4>' + oferta('cao', 'Cão de guerra — ' + CC.AJUDANTES.cao.preco + ' mo', CC.AJUDANTES.cao, 'Comprar') +
-      '<div class="msg">' + ajMsg + '</div><div class="rod"><button data-x>Sair</button></div>');
-    $('ajSel').onchange = () => { ajQuem = $('ajSel').value; ajMsg = ''; telaGuilda(); };
-    liga('[data-x]', fechar);
-    liga('[data-d]', b => { CC.dispensarAjudante(ajQuem, b.dataset.d); telaGuilda(); });
-    liga('[data-c]', b => { const top = cx.scrollTop; ajMsg = CC.contratarAjudante(ajQuem, b.dataset.c).txt; telaGuilda(); cx.scrollTop = top; });
+    const e = elen(ajQuem), lista = e.ajudantes || [], cand = CC.listaCandidatos(), max = CC.maxAjudantes(e), bn = CC.bonusPericia(CC.criarDoElenco(ajQuem, 0), 'Persuasão');
+    const gente = cand.map(c => ({ k: c.id, tipo: c.tipo, nome: c.nome })); gente.splice(Math.ceil(gente.length / 2), 0, { k: 'cao', tipo: 'cao', nome: 'Cão de guerra' });
+    if (!gente.some(x => x.k === ajSel) && !lista.some(a => a.id === ajSel)) ajSel = gente[0].k;
+    gq('sub').innerHTML = 'Ajudantes de <b>' + e.nome + '</b>: ' + lista.length + ' de ' + max;
+    let v = lista.map(a => '<div class="slot' + (a.id === ajSel ? ' sel' : '') + '" data-k="' + a.id + '" title="' + a.nome + '"><div class="retr">' + CC.VIS.ret(vis(a.tipo, a.nome)) + '</div><span class="nm">' + a.nome.split(' (')[0] + '</span></div>').join('');
+    for (let i = lista.length; i < max; i++) v += '<div class="slot vazio">+</div>';
+    gq('vagas').innerHTML = v || '<small>O Carisma de ' + e.nome + ' não permite manter ajudantes.</small>';
+    // salão: duas profundidades alternadas, para ninguém encobrir ninguém
+    const sl = gq('salao'), n = gente.length, esq = Math.max(24, (innerHeight < 640 ? 250 : 350) / innerWidth * 100), larg = 95 - esq, baixa = innerHeight < 640; sl.innerHTML = '';
+    gente.forEach((x, i) => {
+      const t = CC.AJUDANTES[x.tipo], m = vis(x.tipo, x.nome), fundo = i % 2, imp = CC.impedeContratar(ajQuem, x.k), d = document.createElement('div');
+      d.className = 'cand' + (x.k === ajSel ? ' sel' : '') + (imp ? ' nao' : ''); d.dataset.k = x.k; d.style.cssText = 'left:' + (esq + larg * (i + .5) / n) + '%;top:' + (baixa ? (fundo ? 62 : 74) : fundo ? 73 : 84) + '%;z-index:' + (fundo ? 1 : 2);
+      const alt = Math.min(innerHeight * (baixa ? (fundo ? .30 : .36) : fundo ? .33 : .39), innerWidth * larg / 100 / n * (fundo ? 1.75 : 2.0)); d.appendChild(CC.VIS.figura(m, alt * (x.tipo === 'cao' ? .62 : 1), { dir: i < n / 2 ? 1 : -1 }));
+      d.insertAdjacentHTML('beforeend', '<div class="sombra"></div><div class="nome">' + x.nome + '<small>' + (x.tipo === 'cao' ? 'à venda · ' + t.preco + ' mo' : t.nome + ' · ' + t.salario + ' mo por dia') + '</small></div>');
+      d.onclick = () => { ajSel = x.k; ajMsg = ''; telaGuilda(); }; sl.appendChild(d);
+    });
+    if (!cand.length) sl.insertAdjacentHTML('beforeend', '<div class="aviso">Ninguém mais procura trabalho por enquanto. Volte depois do próximo combate.</div>');
+    // ficha de quem está escolhido
+    const a = lista.find(x => x.id === ajSel), x = a || gente.find(y => y.k === ajSel), t = CC.AJUDANTES[x.tipo], imp = a ? '' : CC.impedeContratar(ajQuem, x.k), der = (r, z) => '<div class="der"><span>' + r + '</span><span>' + z + '</span></div>';
+    gq('ficha').innerHTML = '<div class="cab"><div class="ret">' + CC.VIS.ret(vis(x.tipo, x.nome)) + '</div><div><h2>' + x.nome.split(' (')[0] + '</h2><div class="cl">' + (a ? t.nome + '<br>a serviço de ' + e.nome : x.tipo === 'cao' ? 'Animal treinado' : t.nome + '<br>à procura de trabalho') + '</div></div></div>' +
+      der('PV', (a ? a.pv + '/' : '') + t.pv) + der('CA', t.ca) + der('Ataque', '+' + t.atq + ' · ' + t.dano) + der('Arma', t.arma + (t.alc ? ' (' + t.alc + ' m)' : '')) + der(t.preco ? 'Preço' : 'Salário', t.preco ? t.preco + ' mo' : t.salario ? t.salario + ' mo por dia' : 'nenhum') + der('Moral', a ? CC.moralDe(e, a) : CC.moralAjudantes(e)) + (a && a.devendo ? der('Salário atrasado', a.devendo + ' mo') : '') +
+      '<div class="hab">' + t.nota + '</div>' + (!a && x.tipo !== 'cao' ? '<div class="hab">Para aceitar, exige um teste de Persuasão de ' + e.nome + ' (' + (bn >= 0 ? '+' : '') + bn + ') contra CD 10. O primeiro dia é pago na contratação.</div>' : '') +
+      (imp && !ajMsg ? '<div class="imp">' + imp + '</div>' : '') + (ajMsg ? '<div class="msg">' + ajMsg + '</div>' : '') +
+      '<button class="ok"' + (imp ? ' disabled' : '') + '>' + (a ? 'Dispensar' : x.tipo === 'cao' ? 'Comprar (' + t.preco + ' mo)' : 'Contratar (' + t.salario + ' mo)') + '</button>';
+    gq('ok').onclick = () => {
+      if (a) { CC.dispensarAjudante(ajQuem, a.id); ajMsg = a.nome.split(' (')[0] + ' deixa o serviço de ' + e.nome + '.'; }
+      else { const r = CC.contratarAjudante(ajQuem, x.k); ajMsg = r.txt; if (r.ok) ajSel = e.ajudantes[e.ajudantes.length - 1].id; if (UI.som) UI.som(r.ok ? 'moeda' : 'erro'); }
+      telaGuilda();
+    };
+    gd.querySelectorAll('.slot[data-k]').forEach(s => s.onclick = () => { ajSel = s.dataset.k; ajMsg = ''; telaGuilda(); });
+    gq('quem').innerHTML = '<span>Quem contrata</span>' + g.map(p => '<div class="moc' + (p.id === ajQuem ? ' sel' : '') + '" data-id="' + p.id + '"><div class="mi">' + CC.VIS.retratoE(p) + '</div><b>' + p.nome + '</b><small>Carisma ' + p.attrs.car + ' · ' + (p.ajudantes || []).length + '/' + CC.maxAjudantes(p) + '</small><div class="ou">' + (p.ouro || 0) + ' mo</div></div>').join('');
+    gq('quem').querySelectorAll('.moc').forEach(m => m.onclick = () => { ajQuem = m.dataset.id; ajMsg = ''; telaGuilda(); });
   }
-  UI.abrirGuilda = () => { mdl.dataset.cena = 'guilda'; ajMsg = ''; telaGuilda(); cx.scrollTop = 0; };
+  const sairGuilda = () => { gd.style.display = 'none'; };
+  gq('sair').onclick = sairGuilda;
+  addEventListener('keydown', ev => { if (ev.key === 'Escape') sairGuilda(); });
+  addEventListener('resize', () => { if (gd.style.display === 'block') telaGuilda(); });
+  UI.abrirGuilda = () => { ajMsg = ''; ajSel = null; gd.style.display = 'block'; telaGuilda(); };
 
   /* ---------- banco ---------- */
   CC.ICO.l_banco = 'M48 224q0-128 112-128h192q112 0 112 128zM48 256h160v64h96v-64h160v176H48zM232 256h48v40h-48z';
@@ -178,7 +205,7 @@
     const g = grupo().filter(e => !e.morto), nome = CC.prediosDaqui().find(b => b.id === 'banco').nome;
     const fora = e => Object.entries(e.banco || {}).filter(([c, v]) => v > 0 && c !== CC.local).map(([c, v]) => v + ' mo em ' + CC.CIDADES[c].nome).join(', ');
     abrir('<h3>' + nome + '</h3><small>O depósito paga 1% de taxa, arredondado para cima. O saque é livre. O dinheiro só pode ser retirado no povoado onde foi depositado.</small>' +
-      g.map(e => '<div class="ln"><span><b>' + e.nome + '</b><br><small>Na bolsa: ' + (e.ouro || 0) + ' mo · Nesta conta: ' + CC.saldoBanco(e) + ' mo' + (fora(e) ? ' · Em outros povoados: ' + fora(e) : '') + '</small></span>' +
+      g.map(e => '<div class="ln conta"><div class="rt">' + CC.VIS.retratoE(e) + '</div><span class="cresce"><b>' + e.nome + '</b><br><small>Na bolsa: ' + (e.ouro || 0) + ' mo<br>Nesta conta: ' + CC.saldoBanco(e) + ' mo' + (fora(e) ? ' · Em outros povoados: ' + fora(e) : '') + '</small></span>' +
         '<span style="white-space:nowrap"><input type="number" min="0" step="1" data-v="' + e.id + '" placeholder="tudo" style="width:80px"> <button data-dep="' + e.id + '"' + ((e.ouro || 0) < 2 ? ' disabled' : '') + '>Depositar</button> <button data-saq="' + e.id + '"' + (CC.saldoBanco(e) < 1 ? ' disabled' : '') + '>Sacar</button></span></div>').join('') +
       '<small>Deixe o campo vazio para movimentar tudo.</small><div class="msg">' + bcMsg + '</div><div class="rod"><button data-x>Sair</button></div>');
     const quanto = (id, tudo) => { const v = cx.querySelector('[data-v="' + id + '"]').value.trim(); return v === '' ? tudo : v; };

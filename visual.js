@@ -2,11 +2,11 @@
 (function () {
   'use strict';
   const CC = window.CC, A = window.ARTE || { spr: {}, pred: {}, proj: {}, pedra: null };
-  const imgs = {};
+  const imgs = {}, U = s => (window.PACOTE || {})[s] || s;   // a edição para celular embute parte das imagens em PACOTE
   // Devolve a imagem quando ela já está pronta; antes disso, pede o arquivo e devolve null.
   function img(src) {
     let i = imgs[src];
-    if (!i) { i = imgs[src] = new Image(); i.onload = () => { i.pronta = true; }; i.onerror = () => { i.falhou = true; }; i.src = src; }
+    if (!i) { i = imgs[src] = new Image(); i.onload = () => { i.pronta = true; }; i.onerror = () => { i.falhou = true; }; i.src = U(src); }
     return i;
   }
   const carregar = src => new Promise(res => { const i = img(src); if (i.pronta || i.falhou) return res(i); const f = () => res(i); i.addEventListener('load', f, { once: true }); i.addEventListener('error', f, { once: true }); });
@@ -47,11 +47,20 @@
     return cacheM[k] = v;
   }
   const heroi = (classe, sexo) => classe + (sexo === 'F' ? '_f' : '_m');
+  // Cada classe e sexo tem duas aparências; companheiros iguais recebem uma de cada. A escolha fica gravada com o personagem.
+  function heroiE(e) {
+    const b = heroi(e.classe, e.sexo); if (!A.spr[b + '2']) return b;
+    if (e.aparencia2 === undefined) { const n = [0, 0]; for (const x of CC.ELENCO) if (x !== e && x.classe === e.classe && x.sexo === e.sexo && x.aparencia2 !== undefined) n[x.aparencia2 ? 1 : 0]++; e.aparencia2 = n[1] < n[0]; }
+    return e.aparencia2 ? b + '2' : b;
+  }
+  // Ajudantes: o corpo segue o nome de quem foi contratado.
+  const NOMES_F = /^(Maren|Gude|Lise|Oda|Nilda|Sela|Ivete|Pia|Berta)\b/;
+  const ajudante = (t, nome) => t === 'servo_embalsamado' ? ['mumia', ''] : /servo/.test(t) ? ['zumbi', ''] : t === 'animal' ? ['lobo', ''] : t === 'cao' ? ['cao', ''] : [(/^(carregador|guia|soldado|besteiro)$/.test(t) ? t : 'soldado') + (NOMES_F.test(nome || '') ? '_f' : '_m'), ''];
   function modeloDe(u) {
     if (u.temporario) return u.ilusao ? [heroi(u.imagem || 'guerreiro', u.sexo), 'saturate(.7) opacity(.85)'] : porId(u.monstroId, u.nome);
-    if (u.ajudante) { const t = (u.ficha && u.ficha.tipo) || (u.ajudante && u.ajudante.tipo) || ''; return /servo/.test(t) ? ['esqueleto', ''] : /animal|cao/.test(t) ? ['cao', ''] : /carreg/.test(t) ? ['campones', ''] : /guia/.test(t) ? ['cacador', ''] : ['guarda', '']; }
+    if (u.ajudante) return ajudante((u.ficha && u.ficha.tipo) || u.ajudante.tipo || '', u.nome);
     if (u.forma) return porId(null, u.forma.nome);
-    if (u.pj && CC.CLASSES[u.classe]) { const e = u.elenco || CC.ELENCO.find(x => x.id === u.id); return [heroi(u.classe, (e && e.sexo) || u.sexo), '']; }
+    if (u.pj && CC.CLASSES[u.classe]) { const e = u.elenco || CC.ELENCO.find(x => x.id === u.id); return [e && e.classe === u.classe ? heroiE(e) : heroi(u.classe, (e && e.sexo) || u.sexo), '']; }
     if (u.hab && u.hab.sucubo && u.aparencia === 'humana') return ['driade', ''];
     return porId(u.monstroId, u.nome);
   }
@@ -94,9 +103,9 @@
   }
   /* ---------- imagens para as telas em HTML ---------- */
   const svgDe = k => CC.svg(k);
-  const ret = (m, filtro, icone) => m ? '<img class="ret-img" draggable="false" alt="" src="arte/ret/' + m + '.webp"' + (filtro ? ' style="filter:' + filtro + '"' : '') + ' onerror="this.replaceWith(CC.VIS.troca(\'' + icone + '\'))">' : svgDe(icone);
+  const ret = (m, filtro, icone) => m ? '<img class="ret-img" draggable="false" alt="" src="' + U('arte/ret/' + m + '.webp') + '"' + (filtro ? ' style="filter:' + filtro + '"' : '') + ' onerror="this.replaceWith(CC.VIS.troca(\'' + icone + '\'))">' : svgDe(icone);
   const retratoU = u => { const v = modeloDe(u); return ret(v[0], v[1], CC.iconeDe(u)); };
-  const retratoE = e => ret(heroi(e.classe, e.sexo), '', 'c_' + e.classe);
+  const retratoE = e => ret(heroiE(e), '', 'c_' + e.classe);
   function troca(k) { const d = document.createElement('span'); d.innerHTML = svgDe(k); return d.firstChild; }
   // figura de corpo inteiro (quadro parado) num <canvas> para as telas de cidade
   function figura(m, alt, o) {
@@ -122,7 +131,7 @@
       [/pav[eê]s/, 'E_paves'], [/broquel/, 'E_broquel'], [/escudo/, 'E_guerra'], [/meia/, 'R_meia'], [/brigantina/, 'R_brigantina'], [/cota/, 'R_cota'], [/camis[aã]o|malha/, 'R_camisao'], [/gib[aã]o/, 'R_gibao'], [/armadura|couro|couraça/, 'R_couro'], [/po[cç][aã]o|elixir|[oó]leo|frasco/, 'P_gota'], [/tapete/, 'O_mapa'], [/lampi|lanterna/, 'O_lampiao'], [/jarro/, 'O_jarro']];
     const a = R.find(x => x[0].test(n)); return a ? a[1] : 'amuleto';
   }
-  const itemHTML = (id, cls) => { const x = String(id); return '<img draggable="false" alt="" class="it-img' + (cls ? ' ' + cls : '') + (/~q?p/.test(x) ? ' prata' : '') + '" src="arte/itens/' + itemImg(id) + '.webp">'; };
+  const itemHTML = (id, cls) => { const x = String(id); return '<img draggable="false" alt="" class="it-img' + (cls ? ' ' + cls : '') + (/~q?p/.test(x) ? ' prata' : '') + '" src="' + U('arte/itens/' + itemImg(id) + '.webp') + '">'; };
 
-  CC.VIS = { A, limpar, img, carregar, modeloDe, porId, heroi, folha, escala, quadro, retratoU, retratoE, ret, troca, figura, alturaM, itemImg, itemHTML };
+  CC.VIS = { A, U, limpar, img, carregar, modeloDe, porId, heroi, heroiE, ajudante, folha, escala, quadro, retratoU, retratoE, ret, troca, figura, alturaM, itemImg, itemHTML };
 })();

@@ -854,7 +854,7 @@
     const cxC = $('tvCands'), n = cands.length, fil = n <= 5 ? 1 : n <= 13 ? 2 : 3, ALT = fil === 1 ? [.40] : fil === 2 ? [.235, .30] : [.19, .225, .27], CHAO = fil === 1 ? [90] : fil === 2 ? [63, 98.5] : [55, 76, 98.5]; cxC.innerHTML = '';
     const porF = fil === 1 ? [n] : fil === 2 ? [Math.ceil(n * .54)] : [Math.ceil(n * .38), Math.ceil(n * .34)]; porF.push(n - porF.reduce((a, b) => a + b, 0)); if (fil === 1) porF.length = 1;
     let ix = 0; porF.forEach((q, f) => { for (let j = 0; j < q; j++) {
-      const c1 = cands[ix++], d = document.createElement('div'), m = CC.VIS.heroi(c1.classe, c1.sexo), esq = Math.max(24, 330 / innerWidth * 100), larg = (f === fil - 1 ? 87 : 97) - esq; d.className = 'cand' + (tvSel === c1.id ? ' sel' : '') + (g.includes(c1.id) ? ' contratado' : ''); d.dataset.id = c1.id;
+      const c1 = cands[ix++], d = document.createElement('div'), m = CC.VIS.heroiE(c1), esq = Math.max(24, 330 / innerWidth * 100), larg = (f === fil - 1 ? 87 : 97) - esq; d.className = 'cand' + (tvSel === c1.id ? ' sel' : '') + (g.includes(c1.id) ? ' contratado' : ''); d.dataset.id = c1.id;
       d.style.cssText = 'left:' + (esq + larg * (j + .5 + (f % 2 ? 0 : .12)) / (q + .12)) + '%;top:' + CHAO[f] + '%;z-index:' + (f + 1);
       d.appendChild(CC.VIS.figura(m, innerHeight * ALT[f] * Math.min(1.12, CC.VIS.alturaM(m) / 1.85), { dir: j % 2 ? -1 : 1 }));
       d.insertAdjacentHTML('beforeend', '<div class="sombra"></div><div class="nome">' + c1.nome + '<small>' + NOMES_CL[c1.classe] + ' · Nív. ' + c1.nivel + (c1.recruta ? ' · novo' : '') + '</small></div>');
@@ -956,7 +956,7 @@
   const RECOM = { guerreiro: ['for', 'con'], clerigo: ['sab', 'con'], mago: ['int', 'des'], ladrao: ['des', 'int'], anao: ['for', 'con'], elfo: ['des', 'int'], halfling: ['des', 'con'], gnomo: ['int', 'des'], paladino: ['for', 'car'], druida: ['sab', 'con'], meioelfo: ['car', 'int'], meioorc: ['for', 'con'] };
   const crUsado = i => ATRS.some(([k]) => cr.atr[k] === i);
   const crPronto = () => cr.vals.length === 6 && ATRS.every(([k]) => cr.atr[k] !== undefined && cr.atr[k] !== null);
-  function crNovo() { cr.vals = []; cr.atr = {}; cr.sel = null; cr.per = []; cr.mag = []; }
+  function crNovo() { cr.vals = []; cr.atr = {}; cr.sel = null; cr.per = []; cr.mag = []; cr.ap2 = false; }
   function crFalta() {
     if (!clSel) return 'Escolha a classe.';
     if (cr.vals.length < 6) return 'Role os atributos.';
@@ -987,7 +987,8 @@
     if (cl) {
       const arm = cl.arm.filter(k => k !== 'nenhuma').map(k => CC.ARMADURAS[k].nome).join(', ') || 'nenhuma', esc = cl.esc.filter(k => k !== 'nenhum').map(k => CC.ESCUDOS[k].nome).join(', ') || 'nenhum';
       const lin = CC.linhaClasse(clSel, 1);
-      $('crResumo').innerHTML = '<div class="gr">' + CC.VIS.ret(CC.VIS.heroi(clSel, sxSel), '', 'c_' + clSel) + '</div><div class="tx"><b>' + cl.nome + '</b> · dado de vida d' + cl.dado + ' · deslocamento ' + cl.desl + ' m<br>Atributos recomendados: ' + RECOM[clSel].map(k => NOMES_ATR[k]).join(' e ') + '<br>Armaduras: ' + arm + '<br>Escudos: ' + esc + (lin.dados !== undefined ? '<br>Magia ' + (cl.conj === 'divina' ? 'divina' : 'arcana') + ' (' + NOMES_ATR[cl.atrConj] + ')' : '') + '<br>' + (HAB[clSel] || '') + '</div>';
+      $('crResumo').innerHTML = '<div class="gr">' + CC.VIS.ret(CC.VIS.heroi(clSel, sxSel) + (cr.ap2 ? '2' : ''), '', 'c_' + clSel) + '<button id="crApar" title="Troca o cabelo, a pele e a cor da roupa">Outra aparência</button></div><div class="tx"><b>' + cl.nome + '</b> · dado de vida d' + cl.dado + ' · deslocamento ' + cl.desl + ' m<br>Atributos recomendados: ' + RECOM[clSel].map(k => NOMES_ATR[k]).join(' e ') + '<br>Armaduras: ' + arm + '<br>Escudos: ' + esc + (lin.dados !== undefined ? '<br>Magia ' + (cl.conj === 'divina' ? 'divina' : 'arcana') + ' (' + NOMES_ATR[cl.atrConj] + ')' : '') + '<br>' + (HAB[clSel] || '') + '</div>';
+      $('crApar').onclick = () => { cr.ap2 = !cr.ap2; selecao(); };
     } else $('crResumo').innerHTML = '<span style="color:#a89574">Escolha a classe para ver o resumo dela.</span>';
     // perícias
     if (cl) {
@@ -1017,6 +1018,7 @@
     const attrs = {}; ATRS.forEach(([k]) => { attrs[k] = cr.vals[cr.atr[k]]; });
     const pc = CC.PER_CLASSE[clSel];
     const p = CC.novoJogoCriado({ nome: $('selNome').value.trim() || nomePadrao(), sexo: sxSel, classe: clSel, attrs, per: { treinadas: pc.fixas.concat(cr.per), espec: [] }, magias: cr.mag.slice() });
+    const eu = CC.ELENCO.find(x => x.id === p.id); if (eu) eu.aparencia2 = !!cr.ap2;
     tvSel = null; fgSel = p.id; mostrar('cidade'); cidade();
   };
 
@@ -1149,7 +1151,7 @@
     for (const [y, a, b] of trechos) { const w = b - a, c = Math.min(falta, Math.round(falta * w / resta) || 0); resta -= w; falta -= c; for (let j = 0; j < c && k < n; j++, k++) { const { id, i } = idx[k]; h += prod(id, i, 'left:' + (100 * (a + w * (j + .5) / c)).toFixed(2) + '%;top:' + (100 * y).toFixed(2) + '%;height:' + (100 * lado).toFixed(2) + '%;width:' + (100 * lado * 9 / 16).toFixed(2) + '%', pend ? 'pend' : ''); } }
     if (!pend && n < 23) {   // estoque de fundo, só de enfeite, nas prateleiras sem mercadoria
       const D = loja === 'emporio' ? ['O_livros', 'O_jarro', 'P_sombra', 'pergaminho', 'O_ervas_sopor', 'P_gota', 'O_ingredientes', 'P_fenix', 'livro', 'P_veneno', 'P_nectar'] : ['O_jarro', 'mochila0', 'O_racoes', 'O_livros', 'mochila1', 'O_kit_escalada', 'O_ingredientes', 'O_oleo', 'O_manto_la', 'O_jarro'], p = PR.prat; let j = n;
-      for (const [r, a, b] of [[0, p[0][0][0], p[0][1][0]]].concat(n <= 11 ? [[3, p[3][0][0], .40], [3, .60, p[3][1][0]]] : [])) { const c = Math.round((b - a) / .062); for (let i = 0; i < c; i++, j++) { const nm = D[(j * 7 + i) % D.length].replace('P_veneno', 'O_veneno'), t = 7.2 + (j * 5 % 3); h += '<div class="enfeite" style="left:' + 100 * (a + (b - a) * (i + .5) / c) + '%;top:' + 100 * p[r][0][1] + '%;height:' + t + '%;width:' + t * 9 / 16 + '%"><img class="it-img" alt="" src="arte/itens/' + nm + '.webp"></div>'; } }
+      for (const [r, a, b] of [[0, p[0][0][0], p[0][1][0]]].concat(n <= 11 ? [[3, p[3][0][0], .40], [3, .60, p[3][1][0]]] : [])) { const c = Math.round((b - a) / .062); for (let i = 0; i < c; i++, j++) { const nm = D[(j * 7 + i) % D.length].replace('P_veneno', 'O_veneno'), t = 7.2 + (j * 5 % 3); h += '<div class="enfeite" style="left:' + 100 * (a + (b - a) * (i + .5) / c) + '%;top:' + 100 * p[r][0][1] + '%;height:' + t + '%;width:' + t * 9 / 16 + '%"><img class="it-img" alt="" src="' + CC.VIS.U('arte/itens/' + nm + '.webp') + '"></div>'; } }
     }
     cx.innerHTML = h;
   }
@@ -1205,7 +1207,14 @@
         '<button class="bt verm" id="frAcao"' + (frAba !== 'V' && (q.ouro < custo || bloqueio) ? ' disabled' : '') + '>' + (frAba === 'V' ? 'Vender' : fab ? 'Fabricar' : esc ? 'Escrever' : 'Comprar') + '</button>';
     }
     if (frSel) pv = '<div class="grande">' + CC.VIS.itemHTML(efId() || frSel) + '</div>' + pv;
-    $('frPrev').innerHTML = pv; $('frFala').textContent = frMsg || FALAS[loja][Math.min(2, 'VI'.includes(frAba) ? (frAba === 'I' ? 2 : 1) : 0)];
+    $('frPrev').innerHTML = pv;
+    if (!frSel) {   // sem mercadoria escolhida, o painel mostra quem está comprando
+      const eu = CC.ELENCO.find(x => x.id === q.id) || q, m = CC.VIS.heroiE(eu), d = document.createElement('div'); d.className = 'comprador';
+      d.appendChild(CC.VIS.figura(m, Math.min(innerHeight * .42, innerWidth * .19) * Math.min(1.08, CC.VIS.alturaM(m) / 1.85))); $('frPrev').appendChild(d);
+      const eq = q.equip || {}, no = (t, k) => t[k] && k !== 'nenhuma' && k !== 'nenhum' ? t[k].nome : '—';
+      $('frPrev').insertAdjacentHTML('beforeend', '<p style="text-align:center;margin:10px 0 0;color:#d8c493;line-height:1.35">Arma: ' + no(CC.ARMAS, eq.arma) + '<br>Armadura: ' + no(CC.ARMADURAS, eq.arm) + '<br>Escudo: ' + no(CC.ESCUDOS, eq.esc) + '</p>');
+    }
+    $('frFala').textContent = frMsg || FALAS[loja][Math.min(2, 'VI'.includes(frAba) ? (frAba === 'I' ? 2 : 1) : 0)];
     $('frPrev').querySelectorAll('[data-grau]').forEach(b => b.onclick = () => { frSel = b.dataset.grau; frMsg = ''; ferraria(); });
     $('frPrev').querySelectorAll('[data-m]').forEach(b => b.onclick = () => { frMat = b.dataset.m; frMsg = ''; ferraria(); });
     if ($('frAcao')) $('frAcao').onclick = () => {

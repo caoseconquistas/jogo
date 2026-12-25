@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Caos & Conquistas Tático</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1">
+<style>
+html, body { margin:0; height:100%; overflow:hidden; background:#0c0705; }
+#q { position:fixed; inset:0; overflow:hidden; }
+iframe { position:absolute; left:50%; top:50%; border:0; transform-origin:0 0; background:#0c0705; }
+</style>
+</head>
+<body>
+<div id="q"><iframe id="j" src="index.html" title="Caos & Conquistas Tático" allow="autoplay; fullscreen"></iframe></div>
+<script>
+// O jogo foi desenhado para telas largas. Em tela pequena ele é reduzido por igual; com o celular em pé, aparece deitado.
+const j = document.getElementById('j'), q = document.getElementById('q');
+function ajusta() {
+  const w = q.clientWidth, h = q.clientHeight, deita = h > w * 1.1 && w < 900, W = deita ? h : w, H = deita ? w : h, s = Math.min(1, W / 1280, H / 640);
+  j.style.width = W / s + 'px'; j.style.height = H / s + 'px';
+  j.style.transform = (deita ? 'rotate(90deg) ' : '') + 'scale(' + s + ') translate(-50%,-50%)';
+}
+addEventListener('resize', ajusta); ajusta();
+</script>
+</body>
+</html>
