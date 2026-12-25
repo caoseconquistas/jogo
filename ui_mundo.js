@@ -26,7 +26,7 @@
   const mdl = document.createElement('div'); mdl.id = 'mdl'; mdl.innerHTML = '<div class="cx"></div>'; document.body.appendChild(mdl);
   const cx = mdl.firstChild;
   const abrir = html => { cx.innerHTML = html; mdl.style.display = 'flex'; };
-  const fechar = () => { mdl.style.display = 'none'; };
+  const fechar = () => { mdl.style.display = 'none'; delete mdl.dataset.cena; };
   const liga = (sel, fn) => cx.querySelectorAll(sel).forEach(b => b.onclick = () => fn(b));
   UI.fecharModal = fechar;
   UI.modal = { abrir, fechar, liga, cx, aberto: () => mdl.style.display === 'flex', aviso: (t, x, f) => aviso(t, x, f) };
@@ -50,7 +50,7 @@
   /* ---------- título: continuar o jogo salvo ---------- */
   if (CC.lerSalvo()) {
     const b = document.createElement('button'); b.className = 'bt verm'; b.id = 'tiCont'; b.textContent = 'Continuar';
-    $('titulo').insertBefore(b, $('tiIni')); $('tiIni').textContent = 'Novo jogo'; b.onclick = () => UI.continuar();
+    $('tiIni').parentNode.insertBefore(b, $('tiIni')); $('tiIni').textContent = 'Novo jogo'; b.onclick = () => UI.continuar();
   }
 
   /* ---------- mapa: trilhas, lugar do grupo, viagem ---------- */
@@ -169,7 +169,7 @@
     liga('[data-d]', b => { CC.dispensarAjudante(ajQuem, b.dataset.d); telaGuilda(); });
     liga('[data-c]', b => { const top = cx.scrollTop; ajMsg = CC.contratarAjudante(ajQuem, b.dataset.c).txt; telaGuilda(); cx.scrollTop = top; });
   }
-  UI.abrirGuilda = () => { ajMsg = ''; telaGuilda(); cx.scrollTop = 0; };
+  UI.abrirGuilda = () => { mdl.dataset.cena = 'guilda'; ajMsg = ''; telaGuilda(); cx.scrollTop = 0; };
 
   /* ---------- banco ---------- */
   CC.ICO.l_banco = 'M48 224q0-128 112-128h192q112 0 112 128zM48 256h160v64h96v-64h160v176H48zM232 256h48v40h-48z';
@@ -186,7 +186,7 @@
     liga('[data-saq]', b => { const id = b.dataset.saq; bcMsg = CC.sacar(id, quanto(id, CC.saldoBanco(elen(id)))); telaBanco(); });
     liga('[data-x]', fechar);
   }
-  UI.abrirBanco = () => { bcMsg = ''; telaBanco(); cx.scrollTop = 0; };
+  UI.abrirBanco = () => { mdl.dataset.cena = 'banco'; bcMsg = ''; telaBanco(); cx.scrollTop = 0; };
 
   /* ---------- vila: magias fora do combate ---------- */
   let mgQuem = null, mgMsg = '';
@@ -224,7 +224,7 @@
     const magias = [...new Set([...(m.magias || []), ...((CC.LISTAS_MAGIA || {})[m.id] || []).map(x => typeof x === 'string' ? x : x.id || x[0])])].filter(x => CC.MAGIAS[x]);
     const notas = Object.keys(CC.SEM_EFEITO || {}).filter(k => CC.SEM_EFEITO[k] && (m.habilidades || '').toLowerCase().includes(k.toLowerCase())).map(k => k + ': ' + CC.SEM_EFEITO[k]);
     abrir('<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><button data-n="-1">◀ Anterior</button><span><small>Criatura ' + (bi + 1) + ' de ' + ordem.length + '</small></span><button data-n="1">Próxima ▶</button></div>' +
-      '<h3 style="margin-top:12px">' + m.nome + '</h3><small>' + [m.grupo, m.tipo, m.tamanho].filter(Boolean).join(' · ') + '</small>' +
+      '<div class="best-img">' + (v => CC.VIS.ret(v[0], v[1], CC.iconeNome(m.nome, m.id)))(CC.VIS.porId(m.id, m.nome)) + '</div><h3 style="margin-top:12px">' + m.nome + '</h3><small>' + [m.grupo, m.tipo, m.tamanho].filter(Boolean).join(' · ') + '</small>' +
       '<p style="font-size:14px;line-height:1.45">' + (m.desc || BEST().desc[m.nome] || (m.racas ? 'Usa a ficha do papel (' + m.racas.join(', ') + '). ' + (BEST().desc[m.racas[0]] || '') : BEST().desc[m.grupo === 'Dragões' ? 'Dragão' : m.nome] || '')) + '</p>' +
       '<div class="best-stats"><span><b>PV</b>' + m.pv + ' (' + m.dv + 'd' + m.dado + ')</span><span><b>CA</b>' + m.ca + '</span><span><b>Deslocamento</b>' + String(m.desl_m).replace('.', ',') + ' m</span><span><b>XP</b>' + m.xp + '</span><span><b>Fortitude</b>' + (m.res.for || '—') + '</span><span><b>Reflexos</b>' + (m.res.ref || '—') + '</span><span><b>Vontade</b>' + (m.res.von || '—') + '</span><span><b>Moral</b>' + (m.moral || '—') + '</span></div>' +
       '<h4>Ataques</h4>' + ((m.ataques || []).map(a => '<div class="ln"><span>' + (a.n > 1 ? a.n + ' × ' : '') + a.nome + ' <small>alcance ' + String(a.alc_m || 1.5).replace('.', ',') + ' m</small></span><span>' + bonus(a) + ' · ' + a.dano + '</span></div>').join('') || '<small>Nenhum.</small>') +

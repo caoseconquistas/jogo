@@ -7,3 +7,7 @@ Os desenhos foram recoloridos e redimensionados.
 
 Fontes: Cinzel e EB Garamond, SIL Open Font License 1.1
 https://openfontlicense.org
+
+Cenários, criaturas, retratos e objetos (pasta arte/): modelados e desenhados por programa para este jogo, com o Claude, da Anthropic. Nenhuma imagem de terceiros foi usada.
+
+Sons e música (som.js): gerados pelo navegador durante o jogo, sem gravações.

@@ -1,0 +1,106 @@
+/* Telas ilustradas: cenário pintado em tela cheia, com pessoas, prédios e mercadorias por cima. */
+.palco { position:absolute; left:50%; top:50%; width:max(100vw,177.78vh); height:max(56.25vw,100vh); transform:translate(-50%,-50%); }
+.cena.palco { inset:auto; left:50%; top:50%; } .palco > img.pintura { width:100%; height:100%; display:block; }
+.cena.palco::after { content:''; position:absolute; inset:0; background:radial-gradient(ellipse at 50% 45%,transparent 45%,#0009 100%); }
+.ret-img { width:100%; height:100%; object-fit:cover; object-position:50% 28%; display:block; -webkit-user-drag:none; }
+.it-img { width:100%; height:100%; object-fit:contain; display:block; -webkit-user-drag:none; } .it-img.prata { filter:saturate(.35) brightness(1.25) hue-rotate(170deg); }
+.figura { display:block; pointer-events:none; }
+
+/* título */
+#titulo { justify-content:flex-start !important; padding-top:5vh; }
+#titulo h1 { margin-top:0 !important; text-shadow:0 3px 0 #4a1a08, 0 0 34px #ff9a3c88, 0 8px 26px #000 !important; } #titulo h2 { margin:0 0 0 !important; font-size:30px !important; }
+#tiMenu { position:absolute; left:50%; bottom:4.5vh; transform:translateX(-50%); display:flex; gap:16px; } #tiMenu .bt { width:240px !important; margin:0 !important; font-size:21px !important; padding:12px 8px !important; }
+#titulo small { bottom:8px !important; left:0; right:0; text-shadow:0 1px 3px #000; }
+
+/* cidade */
+#cidPred { transform:translate(-50%,-50%) !important; }
+#cidPred svg.areas { position:absolute; inset:0; width:100%; height:100%; } #cidPred .area { fill:#ffd56b; fill-opacity:0; stroke:#ffe08a; stroke-width:2; stroke-opacity:0; cursor:pointer; transition:fill-opacity .15s, stroke-opacity .15s; }
+#cidPred .area.on { fill-opacity:.17; stroke-opacity:1; filter:drop-shadow(0 0 7px #ffc85a); }
+.rotulo { position:absolute; transform:translate(-50%,-50%); display:flex; align-items:center; gap:7px; padding:4px 12px 4px 8px; font:700 clamp(12px,1.05vw,17px) 'Cinzel',Georgia,serif; color:#f6e7bd; background:linear-gradient(#2c1a0ef2,#130a05f2); border:2px solid #b8924a; box-shadow:0 0 0 2px #000, 0 6px 12px #000a; cursor:pointer; white-space:nowrap; transition:transform .12s, filter .12s; }
+.rotulo svg.ico { width:1.5em; height:1.5em; color:#ffdf8e; } .rotulo.on { filter:brightness(1.4); transform:translate(-50%,-50%) scale(1.07); border-color:#ffe08a; }
+#cidInfo .bt { display:none; } #cidInfo p { margin:0; min-height:0; } #cidInfo { width:360px; }
+#cidExtra { top:auto !important; bottom:18px; left:auto !important; right:210px; }
+
+/* lojas */
+#ferraria { --lp:390px; }
+#ferraria .palco { width:max(118vw,200vh); height:max(66.4vw,112.5vh); left:calc((100vw - var(--lp)) / 2); top:0; transform:translate(-50%,-6%); }
+#ferraria #frLista { all:unset; position:absolute; width:max(118vw,200vh); height:max(66.4vw,112.5vh); left:calc((100vw - var(--lp)) / 2); top:0; transform:translate(-50%,-6%); display:block; overflow:visible; border:0; background:none; box-shadow:none; pointer-events:none; }
+.prod { position:absolute; transform:translate(-50%,-100%); pointer-events:auto; cursor:pointer; background:none; border:0; padding:0; filter:drop-shadow(0 6px 3px #000b); transition:transform .12s, filter .12s; }
+.prod.pend { transform:translate(-50%,-50%); }
+.prod .et { position:absolute; left:50%; bottom:-15%; transform:translateX(-50%); font:600 clamp(10px,.82vw,13.5px) 'EB Garamond',Georgia,serif; line-height:1; padding:2px 5px; color:#2a1a08; background:#e8d5a4; border:1px solid #6a4a1c; box-shadow:0 1px 3px #000a; white-space:nowrap; } .prod.pend .et { bottom:-5%; }
+.prod.caro .et { background:#b9a98a; color:#7a1a10; } .prod.nao .it-img { filter:saturate(.45) brightness(.72); } .prod.semef .et { background:#d08a7a; }
+.prod:hover, .prod.sel { filter:drop-shadow(0 0 9px #ffd56b) drop-shadow(0 4px 3px #000b) brightness(1.15); z-index:5; } .prod:hover { transform:translate(-50%,-104%) scale(1.13); } .prod.pend:hover { transform:translate(-50%,-52%) scale(1.13); }
+#frT { left:calc((100vw - var(--lp)) / 2) !important; top:8px !important; font-size:27px !important; }
+#frAbas { left:calc((100vw - var(--lp)) / 2) !important; top:62px !important; transform:translateX(-50%); z-index:4; } #frAbas button { font-size:16px; padding:6px 15px; border-radius:0; box-shadow:0 3px 8px #000a; }
+#frPrev { left:auto !important; right:12px !important; top:66px !important; bottom:84px !important; width:calc(var(--lp) - 22px); padding:12px 14px !important; font-size:16.5px !important; z-index:4; }
+#frPrev .grande { float:none !important; width:auto !important; height:clamp(110px,22vh,190px) !important; margin:0 0 8px !important; background:radial-gradient(circle at 50% 40%,#7a5426,#1a1008 74%) !important; } #frPrev .grande .it-img { height:94%; width:94%; filter:drop-shadow(0 8px 6px #000a); }
+#frPrev h3 { font-size:22px !important; text-align:center; }
+#frMochilas { left:calc((100vw - var(--lp)) / 2) !important; transform:translateX(-50%); bottom:12px !important; z-index:4; } #tmMochilas { z-index:4; }
+.moc { display:grid !important; grid-template-columns:58px auto; column-gap:9px; text-align:left !important; width:196px !important; min-height:0 !important; padding:2px !important; align-items:center; } .moc .mi { grid-row:1 / span 4; width:58px; height:72px; border:2px solid #b8924a; overflow:hidden; font-size:0 !important; } .moc b { font-size:16px !important; } .moc .ou { margin:0 !important; font-size:16px !important; } .moc small { line-height:1.15; }
+#frFala { position:absolute; z-index:4; left:calc((100vw - var(--lp)) / 2 + 9vw); top:46%; max-width:290px; padding:9px 14px; font:italic 17px/1.25 'EB Garamond',Georgia,serif; color:#2a1a08; background:#f0e2ba; border:2px solid #6a4a1c; border-radius:14px; box-shadow:0 5px 14px #000b; } #frFala::before { content:''; position:absolute; left:-15px; top:16px; border:8px solid transparent; border-right-color:#6a4a1c; } #frFala::after { content:''; position:absolute; left:-11px; top:17px; border:7px solid transparent; border-right-color:#f0e2ba; }
+.tabuleiro { position:absolute; left:18%; right:18%; top:16.5%; height:47%; pointer-events:auto; overflow:auto; display:flex; flex-wrap:wrap; align-content:flex-start; gap:12px; padding:16px; border:12px solid transparent; border-image:var(--moldura) 30 / 12px stretch; background:repeating-linear-gradient(90deg,#3a2414 0 58px,#2c1a0e 58px 60px); background-clip:padding-box; box-shadow:0 12px 30px #000c; }
+.tabuleiro .prod { position:relative; transform:none; width:104px; height:122px; padding:0 0 24px; } .tabuleiro .prod .et { bottom:0; } .tabuleiro .prod:hover { transform:scale(1.07); } .tabuleiro .vazio { color:#d8c493; font-size:18px; padding:10px; }
+.tabuleiro.sacro { background:linear-gradient(#26305af5,#121833f5); background-clip:padding-box; height:auto; min-height:200px; justify-content:center; left:26%; right:26%; top:24%; }
+#frSair { z-index:4; }
+
+/* taverna */
+#tvCands .cand { width:auto; margin:0; transform:translate(-50%,-100%); zoom:1 !important; } #tvCands .cand:hover { transform:translate(-50%,-101%); filter:brightness(1.2); }
+#tvCands .cand .figura { margin:0 auto; filter:drop-shadow(0 4px 3px #000a); } #tvCands .cand.sel .figura { filter:drop-shadow(0 0 10px #ffd56b) drop-shadow(0 0 3px #ffd56b); } .cand .sombra { position:absolute; left:50%; bottom:32px; width:78%; height:18px; transform:translateX(-50%); border-radius:50%; background:#000a; filter:blur(4px); z-index:-1; }
+#tvCands .cand.contratado { opacity:1; } #tvCands .cand.contratado .nome { border-color:#8fd18f; } #tvCands .cand .nome { margin-top:2px; font-size:14px; white-space:nowrap; }
+#tvFicha .ret { width:104px !important; height:118px !important; }
+
+/* estalagem, templo e janelas com cenário */
+#estalagem .plista, #templo .plista { top:auto; bottom:96px; max-height:62vh; justify-content:center; align-content:flex-end; } #templo .plista { bottom:196px; max-height:52vh; }
+.pc { width:310px !important; } .pc .rosto { float:left; width:70px; height:82px; margin:0 10px 6px 0; border:2px solid var(--ouro); box-shadow:0 0 0 2px #000; overflow:hidden; }
+#mdl[data-cena] { justify-content:flex-end; background-size:cover; background-position:50% 50%; } #mdl[data-cena] .cx { margin-right:3vw; width:600px; max-height:80vh; }
+#mdl[data-cena=guilda] { background-image:linear-gradient(90deg,#0000 30%,#000a 75%),url(arte/cenas/guilda.webp); } #mdl[data-cena=banco] { background-image:linear-gradient(90deg,#0000 30%,#000a 75%),url(arte/cenas/banco.webp); }
+
+/* criação do personagem */
+#crB .clc { height:104px !important; padding:3px !important; overflow:hidden; } #crB .clc .fg { width:100% !important; height:72px !important; border:0 !important; border-radius:0 !important; box-shadow:none !important; overflow:hidden; background:none !important; } #crB .clc .fg .ret-img { object-position:50% 22%; } #crB .clc b { font-size:14.5px !important; line-height:1.4; }
+#crB #crResumo { display:flex; gap:14px; } #crResumo .gr { flex:none; width:138px; height:156px; border:2px solid var(--ouro); box-shadow:0 0 0 2px #000; overflow:hidden; } #crResumo .tx { font-size:14.5px; line-height:1.35; }
+#fgE .rosto { width:100%; height:190px; border:2px solid var(--ouro); overflow:hidden; margin-bottom:8px; } #fgE .rosto .ret-img { object-position:50% 25%; }
+.mi2 .ic, .esp .ic { width:34px; height:34px; flex:none; }
+
+/* combate */
+#retrato .face, .retrato .face { overflow:hidden; } .retrato .face .ret-img { object-position:50% 25%; } #retrato .ret-img { object-position:50% 20%; }
+.retrato { height:60px; } .retrato .face { height:100%; }
+#carregando { position:fixed; inset:0; z-index:60; display:none; align-items:center; justify-content:center; flex-direction:column; gap:16px; background:radial-gradient(circle,#1c120c,#050302); color:#f6e7bd; font:26px 'Cinzel',Georgia,serif; letter-spacing:2px; } #carregando i { width:260px; height:8px; border:1px solid #b8924a; background:#140a06; } #carregando i b { display:block; height:100%; width:0; background:linear-gradient(#ffd98a,#a86a1c); transition:width .2s; }
+#fim { background:radial-gradient(circle,#0008,#000d) !important; } #fim .caixa { max-width:720px; max-height:88vh; overflow:auto; } #fimRostos { display:flex; gap:10px; justify-content:center; margin:6px 0 12px; } #fimRostos div { width:84px; height:98px; border:2px solid var(--ouro); box-shadow:0 0 0 2px #000; overflow:hidden; position:relative; } #fimRostos .m { filter:grayscale(1) brightness(.5); }
+.best-img { float:right; width:170px; height:186px; margin:0 0 10px 14px; border:2px solid var(--ouro); box-shadow:0 0 0 2px #000; overflow:hidden; background:#0d0907; } .best-img svg { width:100%; height:100%; padding:20px; }
+@media (max-width:1250px) { #ferraria { --lp:320px; } .moc { width:158px !important; } #tiMenu .bt { width:190px !important; font-size:18px !important; } #crB .clc { height:92px !important; } #crB .clc .fg { height:60px !important; } #frFala { max-width:210px; font-size:15px; } }
+canvas.figura { position:static; inset:auto; width:auto; height:auto; }
+.crC { height:min(68vh,640px) !important; } #crRolar { font-size:15px !important; padding:8px 10px !important; width:100%; }
+#ferraria { background:#0c0705 !important; } #ferraria::before { content:''; position:absolute; right:0; top:0; bottom:0; width:calc(var(--lp) + 50px); background:linear-gradient(90deg,#0c070500,#0c0705 22%); }
+#frFala { top:66%; left:calc((100vw - var(--lp)) / 2 + 8.5vw); }
+.moc .mi { grid-row:1 / span 6 !important; align-self:start; } .pc .pvb { overflow:hidden; }
+.enfeite { position:absolute; transform:translate(-50%,-100%); filter:brightness(.42) saturate(.7) drop-shadow(0 4px 2px #000a); pointer-events:none; }
+
+/* mapa */
+#mundo { background:#7f9a94 !important; } #papel { position:absolute; inset:0; pointer-events:none; mix-blend-mode:multiply; background:radial-gradient(ellipse at 50% 45%,#fff0 40%,#7a5426a0 100%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600'%3E%3Cfilter id='a'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .016' numOctaves='6' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .38 0 0 0 0 .18 .9 .5 0 0 -.45'/%3E%3C/filter%3E%3Crect width='600' height='600' filter='url(%23a)'/%3E%3C/svg%3E"); }
+.pino.av .sombraP { fill:#2b1c0e66; } .pino.av .escd { fill:#1c100a; stroke:#1c100a; stroke-width:1; } .pino.av .fil { fill:#a02a1c; stroke:#f0cf7a; stroke-width:1.8; } .pino.av .nv { font:700 13px 'Cinzel',Georgia,serif !important; fill:#fff0c8 !important; stroke:none !important; text-anchor:middle; display:block !important; }
+.pino.av .nom { font:700 15px 'EB Garamond',Georgia,serif; } #mundo.longe .pino.av .nom { display:none; } #mundo.longe .pino.av:hover .nom, #mundo.longe .pino.av.sel .nom { display:block; }
+.pino.av.fech .fil { fill:#6a655c; stroke:#b9ae96; } .pino.av.feito .fil { fill:#3f6a34; } .pino.av:hover .fil { filter:brightness(1.35); } .pino.av.sel .fil { fill:#d8901c; stroke:#fff4c8; stroke-width:2.6; }
+#mundo .pino.vila rect { stroke-width:2; } #mundo.longe .pino.vila rect, #mundo.longe .pino.vila path { transform:none !important; } #mundo.longe .pino.vila text { font:700 17px 'Cinzel',Georgia,serif; transform:none !important; text-anchor:start !important; }
+.rostos { display:flex; gap:5px; margin-top:7px; } .rostos div { position:relative; width:42px; height:46px; border:1px solid #b8924a; background:#0d0907; overflow:hidden; } .rostos em { position:absolute; right:0; bottom:0; font:700 12px 'EB Garamond',serif; padding:0 3px; background:#000c; color:#f6e7bd; } .aven.trav .rostos { filter:brightness(.55); }
+body[data-tela=mundo] #btnFicha { right:165px; top:66px; } #btnBest { width:140px; } #mapaZoom { top:124px !important; } #btnAcampar { top:auto !important; bottom:92px; } body[data-tela=mundo] #btnFicha, #btnBest { font-size:15px !important; padding:8px 14px !important; }
+#tvCands .cand .nome { width:max-content; margin-left:auto; margin-right:auto; }
+
+#papel { background-size:100% 100% !important; } #carta > rect:first-of-type { fill:#6f9490; } #carta > g[fill="#e0ca96"] { stroke:#4f6f6a; }
+#btnSom, #btnAjuda { position:fixed; z-index:71; top:14px; width:42px; height:42px; padding:0; font:700 20px 'Cinzel',Georgia,serif; color:#ffdf8e; background:var(--bronze); border:2px solid var(--ouro); box-shadow:0 0 0 2px #000, 0 4px 10px #000a; cursor:pointer; } #btnSom svg { width:26px; height:26px; display:block; margin:auto; } #btnSom { right:418px; } #btnAjuda { right:470px; }
+body[data-tela=titulo] #btnSom, body:not([data-tela]) #btnSom { right:16px; } body[data-tela=selecao] #btnSom { right:16px; } body[data-tela=titulo] #btnAjuda, body:not([data-tela]) #btnAjuda { display:none; } body[data-tela=selecao] #btnAjuda { right:68px; } body[data-tela=mundo] #btnSom { right:254px; top:66px; } body[data-tela=mundo] #btnAjuda { right:304px; top:66px; } #btnSom:hover, #btnAjuda:hover { filter:brightness(1.35); }
+#desfecho { position:fixed; inset:0; z-index:100; display:none; flex-direction:column; align-items:center; justify-content:center; gap:14px; text-align:center; color:#f6e7bd; font:21px 'EB Garamond',Georgia,serif; background:linear-gradient(#0009,#000b),url(arte/cenas/abertura.webp) center/cover; } #desfecho h1 { font:700 clamp(36px,5vw,72px) 'Cinzel',Georgia,serif; color:#f8e2a0; margin:0; text-shadow:0 4px 20px #000; } #desfecho p { margin:0; text-shadow:0 2px 6px #000; } #desfecho .gr { display:flex; gap:18px; } #desfecho .q { width:150px; height:172px; border:3px solid var(--ouro); box-shadow:0 0 0 2px #000; overflow:hidden; margin-bottom:6px; } #desfecho small { display:block; color:#d8c493; font-size:16px; }
+#mdl .cx { border:12px solid transparent !important; border-image:var(--moldura) 30 / 12px stretch !important; border-radius:0 !important; background:var(--painel) !important; background-clip:padding-box !important; } #mdl { font-family:'EB Garamond',Georgia,serif !important; } #mdl h3 { font-family:'Cinzel',Georgia,serif; font-weight:700; } #mdl h4 { font-family:'Cinzel',Georgia,serif; } #mdl button { font-family:'EB Garamond',Georgia,serif; font-size:15.5px; } #mdl .ln, #mdl small { font-size:15.5px; } #mdl small { font-size:14.5px; }
+#mdl input[type=number] { background:#1c120a; color:#f6e7bd; border:1px solid var(--ouro2); padding:5px; font:15px 'EB Garamond',serif; }
+#fim .btn { min-width:180px; text-align:center; font:700 16px 'Cinzel',Georgia,serif; padding:11px 16px; border:2px solid var(--ouro); background:var(--bronze); margin:4px; } #fim #fimM { background:var(--vinho); } #fim h1 { font:700 38px 'Cinzel',Georgia,serif; }
+#lista { bottom:92px; } #viajar { bottom:20px; } #viajar:disabled { opacity:1 !important; filter:grayscale(.8) brightness(.55); }
+#rodada { z-index:3; }
+
+.prod .nm { position:absolute; left:50%; top:-20px; transform:translateX(-50%); display:none; font:700 14px 'Cinzel',Georgia,serif; color:#f6e7bd; background:#150d08f2; border:1px solid #b8924a; padding:3px 8px; white-space:nowrap; z-index:6; } .prod:hover .nm, .prod.sel .nm { display:block; }
+.tabuleiro .prod { height:142px; padding:0 0 44px; } .tabuleiro .prod .nm { display:block !important; top:auto; bottom:20px; left:0; right:0; transform:none; font:600 13.5px/1 'EB Garamond',Georgia,serif; background:none; border:0; padding:0; white-space:normal; text-align:center; height:24px; overflow:hidden; } .tabuleiro.rolos .prod { width:112px; } .tabuleiro { left:17%; right:17%; height:49%; }
+#btnSom { right:auto !important; left:16px; } #btnAjuda { right:auto !important; left:68px; } body[data-tela=batalha] #btnSom { left:auto; right:418px !important; } body[data-tela=batalha] #btnAjuda { left:auto; right:470px !important; } body[data-tela=mundo] #btnSom, body[data-tela=mundo] #btnAjuda { top:16px; }
+#estalagem .plista { bottom:134px; max-height:58vh; } #frPrev .mats .bt { font-size:12.5px !important; padding:5px 8px !important; }
+
+.tabuleiro.mesa { top:65.5%; height:17.5%; min-height:0; left:19%; right:19%; padding:8px 12px; justify-content:flex-start; box-shadow:0 10px 20px #000d; } .tabuleiro.mesa .prod { height:134px; }
+#ferraria[data-aba=V] #frFala, #ferraria[data-aba=I] #frFala { top:42%; } #ferraria[data-aba=S] #frFala { top:72%; }
+
+.enfeite.pend { transform:translate(-50%,-50%); filter:brightness(.62) saturate(.8) drop-shadow(0 5px 3px #000a); } #ferraria[data-aba=V] .enfeite:not(.pend), #ferraria[data-aba=I] .enfeite:not(.pend) { filter:brightness(.6) saturate(.8) drop-shadow(0 4px 2px #000a); } .tabuleiro.mesa { height:16.5%; }

@@ -88,7 +88,15 @@
     return feitos[nome] = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">' + u + '</svg>';
   };
   // põe (ou troca) o cenário atrás do conteúdo de uma tela
-  CC.porCena = function (el, nome) {
+  const PINTURA = { titulo: 'abertura' };
+  CC.porCena = function (el, nome) {   // cenário pintado; se o arquivo faltar, entra o desenho antigo
+    const velho = el.querySelector(':scope > .cena'), arq = PINTURA[nome] || nome;
+    if (velho && velho.dataset.arq === arq) return; if (velho) velho.remove();
+    const d = document.createElement('div'); d.className = 'cena palco'; d.dataset.arq = arq; d.innerHTML = '<img class="pintura" alt="" draggable="false" src="arte/cenas/' + arq + '.webp">';
+    d.firstChild.onerror = () => { d.remove(); desenhada(el, nome.replace(/^cid_.*/, 'cidade').replace('salao', 'templo')); };
+    el.insertBefore(d, el.firstChild);
+  };
+  const desenhada = function (el, nome) {
     let d = el.querySelector(':scope > .cena');
     if (!d) { d = document.createElement('div'); d.className = 'cena'; el.insertBefore(d, el.firstChild); }
     if (d.dataset.c !== nome) { d.dataset.c = nome; d.innerHTML = CC.cena(nome); }

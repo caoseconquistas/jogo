@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<title>Caos &amp; Conquistas Tático — protótipo de combate</title>
+<title>Caos &amp; Conquistas Tático</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
   :root { --ouro:#c9a24b; --ouro2:#7a5a22; --fundo:#0e0b0a; --painel:#1a1412; --painel2:#241b17; --tinta:#eadfc4; --sutil:#a99877; --azul:#3b78d8; --verm:#c0392b; }
@@ -176,6 +176,7 @@
 </style>
 <link rel="stylesheet" href="fontes.css">
 <link rel="stylesheet" href="tema.css">
+<link rel="stylesheet" href="visual.css">
 </head>
 <body>
 <div id="jogo">
@@ -199,10 +200,10 @@
 <div id="tvFicha"></div><div id="tvCands"></div>
 <button id="tvSair">Sair ➤</button></div>
 <div id="mundo"><div id="mundoT">EDRATH</div><button id="btnTav">Cidade</button>
-<svg viewBox="560 310 90 60"><g id="pinos"></g></svg>
+<svg id="mapaSvg" viewBox="560 310 90 60"><g id="pinos"></g></svg><div id="papel"></div>
 <div id="lista"><h2 id="listaT">Aventuras Disponíveis</h2><div class="sub" id="listaSub">Selecione um ponto no mapa.</div><div id="avens"></div></div>
 <button id="viajar" disabled>VIAJAR</button></div>
-<div id="titulo" class="tela"><h1>Caos &amp; Conquistas</h1><h2>Tático</h2><button class="bt verm" id="tiIni">Iniciar</button><button class="bt" id="tiCred">Créditos</button><small>Protótipo — baseado em Caos &amp; Conquistas: Old School</small></div>
+<div id="titulo" class="tela"><h1>Caos &amp; Conquistas</h1><h2>Tático</h2><div id="tiMenu"><button class="bt verm" id="tiIni">Iniciar</button><button class="bt" id="tiCred">Créditos</button></div><small>Baseado em Caos &amp; Conquistas: Old School</small></div>
 <div id="selecao" class="tela"><h1>Crie o seu personagem principal</h1><div class="sub">Se ele morrer, a aventura termina.</div>
 <div id="crCols">
 <div class="crC" id="crA"><h3>1. Atributos</h3><button class="bt" id="crRolar">Rolar 4d6 (descarta o menor)</button><div class="dica" id="crDicaA">Role seis vezes e atribua cada resultado a um atributo: clique num resultado e depois no atributo.</div><div id="crChips"></div><div id="crAtr"></div><button class="bt mini" id="crAuto" disabled>Distribuir pela classe</button></div>
@@ -211,11 +212,12 @@
 </div>
 <div id="selRod"><span id="selSexo"><button class="sx on" data-s="M">M</button><button class="sx" data-s="F">F</button></span><input id="selNome" maxlength="16" placeholder="Nome (opcional)"><button class="bt verm" id="selOk" disabled>Começar</button></div><div id="crFalta"></div></div>
 <div id="cidade" class="tela"><div id="cidT">Allfrendfell</div><div id="cidPred"></div><div id="cidInfo"><h3 id="cidN"></h3><p id="cidD"></p><button class="bt verm" id="cidEnt" disabled>Entrar</button></div><button class="bt" id="cidMapa">Mapa ➤</button></div>
-<div id="ferraria" class="tela"><div id="frT">Ferraria de Joseph</div><div id="frAbas"></div><div id="frLista"></div><div id="frPrev"></div><div id="frMochilas"></div><button class="bt" id="frSair">Sair ➤</button></div>
+<div id="ferraria" class="tela"><div id="frT">Ferraria de Joseph</div><div id="frAbas"></div><div id="frLista"></div><div id="frFala"></div><div id="frPrev"></div><div id="frMochilas"></div><button class="bt" id="frSair">Sair ➤</button></div>
 <div id="estalagem" class="tela"><div class="ptit" id="esT">Estalagem do Cervo Imperial</div><div class="psub">Cada noite custa de 1 a 3 mo por personagem e devolve de 1 a 3 PV por nível. Magias e usos diários sempre voltam.</div><div class="plista" id="esL"></div><div class="pmsg" id="esMsg"></div><button class="bt verm" id="esDormir">Descansar</button><button class="bt" id="esSair">Sair ➤</button></div>
 <div id="visita" style="position:fixed;inset:0;display:none;z-index:95;align-items:center;justify-content:center;background:#000d;font-family:Georgia,serif;color:#f4e4b6"><div style="max-width:560px;text-align:center;padding:28px;border:3px solid #8a6a2f;border-radius:5px;background:#1c130d"><p id="visitaT" style="font-size:21px;line-height:1.5;margin:0 0 20px"></p><button class="bt" id="visitaSair">Sair</button></div></div>
 <div id="templo" class="tela"><div class="ptit" id="tmT">Templo da Cidade de Prata</div><div class="psub">Doença 30 mo · maldição 100 mo por sucesso (licantropia: 200 mo) · ressurreição 1000 mo, até o 2º descanso longo depois da morte.</div><div class="plista" id="tmL"></div><div class="pmsg" id="tmMsg"></div><div id="tmMochilas"></div><button class="bt" id="tmLoja">Loja do templo</button><button class="bt" id="tmSair">Sair ➤</button></div>
-<div id="creditos"><div class="cx"><h3>Créditos</h3><p><b>Caos &amp; Conquistas Tático</b><br>Baseado em Caos &amp; Conquistas: Old School, de Rafael de Almeida Reis.</p><p>Ícones: game-icons.net (Lorc, Delapouite e colaboradores), licença CC BY 3.0.<br>Fontes: Cinzel e EB Garamond, SIL Open Font License 1.1.</p><button class="bt" id="credX">Fechar</button></div></div>
+<div id="creditos"><div class="cx"><h3>Créditos</h3><p><b>Caos &amp; Conquistas Tático</b><br>Baseado em Caos &amp; Conquistas: Old School, de Rafael de Almeida Reis.</p><p>Ícones: game-icons.net (Lorc, Delapouite e colaboradores), licença CC BY 3.0.<br>Cenários, criaturas, retratos e objetos: desenhados por programa para este jogo, com o Claude, da Anthropic.<br>Fontes: Cinzel e EB Garamond, SIL Open Font License 1.1.</p><button class="bt" id="credX">Fechar</button></div></div>
+<div id="carregando">Preparando o campo<i><b></b></i></div>
 <div id="fichaG" class="tela"><div id="fgCx"><div id="fgAbas"></div><button class="bt" id="fgFechar">Fechar</button><div id="fgCorpo"><div id="fgE"></div><div id="fgM"></div><div id="fgD"></div></div><div id="fgMsg"></div></div></div>
 <div id="lvl"><div id="lvlCx"></div></div>
 <button id="btnFicha">Ficha</button>
@@ -252,6 +254,8 @@
 <script src="preparo.js"></script>
 <script src="icones.js"></script>
 <script src="arte.js"></script>
+<script src="arte_dados.js"></script>
+<script src="visual.js"></script>
 <script src="render.js"></script>
 <script src="cenas.js"></script>
 <script src="ui.js"></script>
@@ -261,5 +265,6 @@
 <script src="mapa.js"></script>
 <script src="ui_jornada.js"></script>
 <script src="ui_preparo.js"></script>
+<script src="som.js"></script>
 </body>
 </html>
