@@ -688,7 +688,7 @@
     if (!alvo.vivo) return false;
     const antes = alvo.pv, rest = alvo.pv - n;
     if (alvo.cond && alvo.cond.semCura === undefined) { /* nada */ }
-    if (rest > 0 && alvo.dormindo) { alvo.dormindo = false; alvo.inconsciente = false; delete alvo.cond.sonoGas; this.msg('  ' + alvo.nome + ' acorda ao sofrer dano.', 'info'); this.ev({ tipo: 'estado', id: alvo.id }); }
+    if (rest > 0 && alvo.dormindo && !CC.semAtributo(alvo)) { alvo.dormindo = false; alvo.inconsciente = false; delete alvo.cond.sonoGas; this.msg('  ' + alvo.nome + ' acorda ao sofrer dano.', 'info'); this.ev({ tipo: 'estado', id: alvo.id }); }
     if (rest > 0) { alvo.pv = rest; this.ev({ tipo: 'dano', id: alvo.id, n }); return false; }
     const exc = n - antes;
     alvo.pv = 0; this.ev({ tipo: 'dano', id: alvo.id, n });
@@ -819,7 +819,7 @@
     if (!u.vivo) return 0;
     if (u.cond.semCura) { this.msg(u.nome + ' não pode recuperar PV agora.', 'info'); return 0; }
     const antes = u.pv; u.pv = Math.min(u.pvMax, u.pv + n);
-    if (u.inconsciente && u.pv >= 1) { u.inconsciente = false; this.msg(u.nome + ' recobra a consciência.', 'info'); }
+    if (u.inconsciente && u.pv >= 1 && !CC.semAtributo(u)) { u.inconsciente = false; this.msg(u.nome + ' recobra a consciência.', 'info'); }
     delete u.cond.sangrando;
     this.ev({ tipo: 'cura', id: u.id, n: u.pv - antes });
     return u.pv - antes;
@@ -1617,7 +1617,7 @@
   };
   /* Sopro de gás dos dragões metálicos (Livro dos Monstros, Dragões): Fortitude; quem falha sofre o efeito da cor. */
   const GAS = {
-    fraqueza: { marca: null, f(b, x) { if (!x.attr) return; const n = d(6); x.attr.for = Math.max(0, x.attr.for - n); CC.recalcular(x); (x.drenos = x.drenos || []).push({ attr: 'for', n, rod: 0 });
+    fraqueza: { marca: null, f(b, x) { if (!x.attr) return; const n = CC.tirarAtributo(x, 'for', d(6)); (x.drenos = x.drenos || []).push({ attr: 'for', n, rod: 0 });
       b.msg('  ' + x.nome + ' perde ' + n + ' de Força por 1 hora (agora ' + x.attr.for + ').', 'erro'); if (x.attr.for <= 0 && !x.inconsciente) { x.inconsciente = true; b.msg(x.nome + ' chega a 0 de Força e fica Inconsciente.', 'erro'); b.baixa(x); } } },
     paralisia: { marca: 'paralisado', f(b, x) { b.paralisar(x, d(4)); x.acao = false; x.mov = 0; x.reacao = false; } },
     repulsão: { marca: 'repelido', f(b, x, u) { const n = d(4); x.cond.repelido = { rodadas: n, fonte: u.id }; b.msg('  ' + x.nome + ' é repelido: por ' + n + ' rodada(s), usa todo o movimento para se afastar de ' + u.nome + '.', 'erro'); } },
@@ -1905,6 +1905,14 @@
     this.msg(alvo.nome + ' falha e fica Enfeitiçado por ' + u.nome + ' (não pode atacá-la nem prejudicá-la). [Vontade ' + t.r + ' > ' + t.v + ']', 'erro');
     this.ev({ tipo: 'estado', id: alvo.id }); this.checarFim(); return true;
   };
+  /* Drenagem de atributo (Livro do Jogador, Combate). A perda sem duração persiste depois da batalha, na ficha do personagem (e.drenos), até uma Restauração.
+     Quem chega a zero num atributo fica Inconsciente e só desperta depois de recuperar pelo menos 1 ponto. */
+  CC.tirarAtributo = function (u, k, n) {   // devolve quanto tirou
+    const base = u.attr0 || u.attr, m0 = CC.mod(base[k]), perda = Math.min(n, base[k]); base[k] -= perda; if (u.attr !== base) u.attr[k] = Math.max(0, u.attr[k] - perda); CC.recalcular(u);
+    if (k === 'con' && u.pj) { const dm = CC.mod(base.con) - m0; if (dm) { u.pvMax = Math.max(1, u.pvMax + dm * u.nivel); u.pv = Math.min(u.pv, u.pvMax); } }
+    return perda;
+  };
+  CC.semAtributo = u => !!(u.pj && !u.ajudante && u.attr && ['for', 'des', 'con', 'int', 'sab', 'car'].some(k => u.attr[k] <= 0));
   B.beijo = function (u, alvo) {
     const h = u.hab && u.hab.drenagem; if (!h || u.hab.beijo === undefined || !u.acao || this.dist(u, alvo) > 1) return false;
     const enf = alvo.cond.enfeiticado && alvo.cond.enfeiticado.por === u.id;
@@ -1917,13 +1925,9 @@
     this.msg(u.nome + ' beija ' + alvo.nome + (enf ? ' (vítima voluntária).' : '.'), 'acerto');
     const t = this.salvar(alvo, h.res);
     if (t.ok) { this.msg('  ' + alvo.nome + ' resiste à drenagem. [' + (h.res === 'von' ? 'Vontade' : 'Fortitude') + ' ' + t.r + ' ≤ ' + t.v + ']', 'info'); return true; }
-    const modAntes = CC.mod(alvo.attr[h.attr]);
-    alvo.attr[h.attr] = Math.max(0, alvo.attr[h.attr] - h.n);
-    CC.recalcular(alvo);   // CA, resistências (±5% por ponto de bônus), dados de conjuração e demais valores derivados
-    if (h.attr === 'con' && alvo.pj) {   // o bônus de Constituição soma PV a cada nível
-      const dm = CC.mod(alvo.attr.con) - modAntes;
-      if (dm !== 0) { alvo.pvMax = Math.max(1, alvo.pvMax + dm * alvo.nivel); alvo.pv = Math.min(alvo.pv, alvo.pvMax); this.msg('  O bônus de Constituição muda de ' + (modAntes >= 0 ? '+' : '') + modAntes + ' para ' + (CC.mod(alvo.attr.con) >= 0 ? '+' : '') + CC.mod(alvo.attr.con) + ': PV máximos ' + (dm * alvo.nivel) + ' (agora ' + alvo.pvMax + ') e Fortitude ' + (dm * 5) + '% (agora ' + alvo.res.fort + '%).', 'acerto'); }
-    }
+    const pvAntes = alvo.pvMax, perda = CC.tirarAtributo(alvo, h.attr, h.n);
+    if (alvo.pj) (alvo.drenos = alvo.drenos || []).push({ attr: h.attr, n: perda, rod: 0, fica: true });
+    if (alvo.pvMax !== pvAntes) this.msg('  O modificador de Constituição cai: PV máximos ' + (alvo.pvMax - pvAntes) + ' (agora ' + alvo.pvMax + ').', 'acerto');
     this.msg('  ' + alvo.nome + ' perde ' + h.n + ' ponto de ' + h.nome + ' (agora ' + alvo.attr[h.attr] + '), até a magia Restauração. [Vontade ' + t.r + ' > ' + t.v + ']', 'acerto');
     delete alvo.cond.enfeiticado; this.msg('  O encanto se desfaz: a drenagem feriu ' + alvo.nome + '.', 'info');
     if (alvo.attr[h.attr] <= 0 && alvo.pj && !alvo.inconsciente) { alvo.inconsciente = true; this.msg(alvo.nome + ' chega a ' + h.nome + ' 0 e fica Inconsciente.', 'erro'); this.baixa(alvo); }

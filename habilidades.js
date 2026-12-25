@@ -334,11 +334,9 @@
     if (!alvo.pj || !alvo.vivo || !alvo.attr) return;
     const t = this.salvar(alvo, h.res);
     if (t.ok) { this.msg('  ' + alvo.nome + ' resiste à drenagem. [' + t.r + ' ≤ ' + t.v + ']', 'info'); return; }
-    const antes = CC.mod(alvo.attr[h.attr]); alvo.attr[h.attr] = Math.max(0, alvo.attr[h.attr] - h.n); CC.recalcular(alvo);
-    if (h.attr === 'con') { const dm = CC.mod(alvo.attr.con) - antes; if (dm) { alvo.pvMax = Math.max(1, alvo.pvMax + dm * alvo.nivel); alvo.pv = Math.min(alvo.pv, alvo.pvMax); } }
-    const rod = /rodadas/.test(h.dur) ? rolar(h.dur) : 0;
-    (alvo.drenos = alvo.drenos || []).push({ attr: h.attr, n: h.n, rod });
-    this.msg('  ' + alvo.nome + ' perde ' + h.n + ' de ' + h.nome + ' (agora ' + alvo.attr[h.attr] + ')' + (rod ? ' por ' + rod + ' rodadas.' : ', até o fim da batalha.'), 'erro');
+    const rod = /rodadas/.test(h.dur) ? rolar(h.dur) : 0, perda = CC.tirarAtributo(alvo, h.attr, h.n);
+    (alvo.drenos = alvo.drenos || []).push({ attr: h.attr, n: perda, rod, fica: !rod });
+    this.msg('  ' + alvo.nome + ' perde ' + h.n + ' de ' + h.nome + ' (agora ' + alvo.attr[h.attr] + ')' + (rod ? ' por ' + rod + ' rodadas.' : ', até a magia Restauração.'), 'erro');
     if (alvo.attr[h.attr] <= 0 && !alvo.inconsciente) { alvo.inconsciente = true; this.msg(alvo.nome + ' chega a 0 de ' + h.nome + ' e fica Inconsciente.', 'erro'); this.baixa(alvo); }
     this.ev({ tipo: 'estado', id: alvo.id });
   };
@@ -346,8 +344,8 @@
     if (!u.drenos) return;
     u.drenos = u.drenos.filter(x => {
       if (!todos && !(x.rod > 0 && --x.rod <= 0)) return true;
-      const antes = CC.mod(u.attr[x.attr]); u.attr[x.attr] += x.n; CC.recalcular(u);
-      if (x.attr === 'con' && u.pj) { const dm = CC.mod(u.attr.con) - antes; u.pvMax += dm * u.nivel; }
+      CC.tirarAtributo(u, x.attr, -x.n);
+      if (u.inconsciente && u.pv > 0 && !u.dormindo && !CC.semAtributo(u)) { u.inconsciente = false; this.msg(u.nome + ' recobra a consciência.', 'info'); }
       this.msg(u.nome + ' recupera o atributo drenado.', 'info'); return false;
     });
   };
@@ -543,6 +541,10 @@
       const h = u.hab; if (!h || u.lado !== lado || !this.ativo(u)) continue;
       if (h.olharParalisante || h.olharMortal || h.olharBeleza) this.olhar(u);
     }
+    for (const x of this.unidades) if (x.lado === lado && x.inconsciente && this.naMesa(x)) for (const u of this.unidades) {   // a Aura de fogo fere também quem está Inconsciente
+      if (u.lado === lado || !u.hab || !u.hab.auraFogo || !this.ativo(u) || !x.vivo || this.dist(x, u) > 1) continue;
+      const n = d(6); this.msg(x.nome + ' queima na Aura de fogo de ' + u.nome + ': ' + n + '.', 'erro'); this.dano(x, n, 'Fogo', u);
+    }
     for (const x of this.unidades) {
       if (x.lado !== lado || !this.ativo(x)) continue;
       for (const u of this.inimigos(x)) {
@@ -621,7 +623,7 @@
     driade: [{ usos: 3, raio: 6, min: 1, chance: 70, f(u) { const x = this.alvosPerto(u, 6).find(y => !y.cond.enfeiticado); if (!x) return false; NA_ACAO(this, u, 'encanta ' + x.nome + '.'); if (this.semEncanto(x, u)) return true; this.ctxMente = true; const t = this.salvar(x, 'von', -10); this.ctxMente = false; if (!t.ok) { x.cond.enfeiticado = { por: u.id }; this.msg('  ' + x.nome + ' fica Enfeitiçado.', 'erro'); this.ev({ tipo: 'estado', id: x.id }); } else this.msg('  ' + x.nome + ' resiste.', 'info'); } }]
   };
   B.drenarSem = function (alvo, attr, n) {   // perda temporária de atributo sem teste próprio (o teste já foi feito)
-    if (!alvo.pj) return; alvo.attr[attr] = Math.max(0, alvo.attr[attr] - n); CC.recalcular(alvo); (alvo.drenos = alvo.drenos || []).push({ attr, n, rod: 600 });
+    if (!alvo.pj) return; n = CC.tirarAtributo(alvo, attr, n); (alvo.drenos = alvo.drenos || []).push({ attr, n, rod: 600 });
     this.msg('  ' + alvo.nome + ' perde ' + n + ' de Força.', 'erro');
   };
 

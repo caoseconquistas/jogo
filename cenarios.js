@@ -66,11 +66,16 @@
     const o = Object.assign({}, e, { id: 'p' + (idx + 1), equip: Object.assign({}, e.equip) });
     if (pvFixo[id] === undefined) pvFixo[id] = CC.criarPersonagem(o).pvMax;   // os PV são sorteados uma vez
     o.pv = pvFixo[id];
+    if (e.drenos) {   // atributos drenados, até a Restauração
+      o.attrs = Object.assign({}, e.attrs); for (const k in e.drenos) o.attrs[k] = Math.max(0, o.attrs[k] - e.drenos[k]);
+      o.pv = Math.max(1, o.pv + (CC.mod(o.attrs.con) - CC.mod(e.attrs.con)) * e.nivel);
+    }
     const u = CC.criarPersonagem(o); u.elenco = e;
     // estado que o grupo carrega de uma batalha para a outra
     if (e.pvAtual !== undefined && e.pvAtual !== null) u.pv = Math.max(1, Math.min(u.pvMax, e.pvAtual));
     if (e.doente) { u.cond.doente = Object.assign({}, e.doente); CC.efeitoDoenca(u.cond, CC.doencaDe(e)); }
     if (e.encharcado) u.cond.encharcado = true;
+    if (CC.semAtributo(u)) u.inconsciente = true;
     if (e.licantropia) u.licantropia = Object.assign({}, e.licantropia);
     if (e.usos) Object.assign(u.usos, e.usos);
     if (e.bloqueadas) u.bloqueadas = new Set(e.bloqueadas);
@@ -92,6 +97,8 @@
   };
   CC.guardarEstado = function (u) {   // fim da batalha: o personagem fica como terminou (PV, doença, licantropia, usos e magias bloqueadas)
     const e = u.elenco; if (!e) return;
+    for (const x of (u.drenos || []).filter(x => x.fica && x.n > 0)) { e.drenos = e.drenos || {}; e.drenos[x.attr] = (e.drenos[x.attr] || 0) + x.n; }
+    if (u.drenos) u.drenos = u.drenos.filter(x => !x.fica);
     e.pvAtual = Math.max(1, u.pv);   // quem terminou inconsciente volta a si com 1 PV
     e.doente = u.cond.doente ? Object.assign({}, u.cond.doente) : null;
     e.licantropia = u.licantropia ? Object.assign({}, u.licantropia) : null;
@@ -175,14 +182,33 @@
     return { ok: true, txt: e.nome + ' troca ' + CC.MAGIAS[velha].nome + ' por ' + CC.MAGIAS[nova].nome + ' (Prece Diária).' };
   };
   CC.PRECOS_TEMPLO = { doenca: 30, maldicao: 100, ressurreicao: 1000 };   // maldição: 100 mo por sucesso que ela carrega
-  CC.custoTemplo = function (tipo, e) { return tipo === 'doenca' ? ((CC.doencaDe(e) || {}).persistente ? 200 : 30) :   // a Podridão da múmia é maldição de 2 sucessos
+  CC.custoTemplo = function (tipo, e) { return tipo === 'restauracao' ? CC.custoRestauracao(e) : tipo === 'doenca' ? ((CC.doencaDe(e) || {}).persistente ? 200 : 30) :   // a Podridão da múmia é maldição de 2 sucessos
     tipo === 'maldicao' ? 100 * ((e.licantropia && e.licantropia.sucessos) || 2) : 1000; };
+  /* Restauração (Livro do Jogador, Magia): 1 sucesso devolve 1 ponto drenado, 2 devolvem até 2, e 3 devolvem todos. Uma vez por mês em cada pessoa.
+     O templo só oferece o rito nas cidades, a 100 mo por sucesso necessário, como na quebra de maldição (preço do jogo). */
+  const NOME_AT = { for: 'Força', des: 'Destreza', con: 'Constituição', int: 'Inteligência', sab: 'Sabedoria', car: 'Carisma' };
+  CC.pontosDrenados = e => Object.values(e.drenos || {}).reduce((s, x) => s + x, 0);
+  CC.txtDrenos = e => Object.keys(e.drenos || {}).map(k => NOME_AT[k] + ' −' + e.drenos[k]).join(', ');
+  CC.temRestauracao = () => { const c = CC.cidadeAtual ? CC.cidadeAtual() : null; return !!c && /^cidade/.test(c.porte || ''); };
+  CC.esperaRestauracao = e => e.restauradoDia ? Math.max(0, e.restauradoDia + 30 - (CC.dia || 1)) : 0;
+  CC.custoRestauracao = e => 100 * Math.min(3, CC.pontosDrenados(e));
+  CC.restaurar = function (e, s) {   // devolve o texto do que voltou; os PV perdidos pela Constituição voltam como máximo, não como cura
+    let n = s >= 3 ? 99 : s; const l = [];
+    for (const k of Object.keys(e.drenos || {}).sort((a, b) => (e.attrs[a] - e.drenos[a]) - (e.attrs[b] - e.drenos[b]))) { const v = Math.min(n, e.drenos[k]); if (!v) continue; n -= v; e.drenos[k] -= v; if (!e.drenos[k]) delete e.drenos[k]; l.push(v + ' de ' + NOME_AT[k]); }
+    if (!CC.pontosDrenados(e)) delete e.drenos;
+    e.restauradoDia = CC.dia || 1; return l.join(' e ');
+  };
   CC.servicoTemplo = function (tipo, alvoId, pagadorId, dividir) {
     const e = CC.ELENCO.find(x => x.id === alvoId), p = CC.ELENCO.find(x => x.id === pagadorId);
     if (!e || !p) return { ok: false, txt: 'Escolha quem paga.' };
     if (tipo === 'doenca' && !e.doente) return { ok: false, txt: e.nome + ' não está Doente.' };
     if (tipo === 'maldicao' && !e.licantropia) return { ok: false, txt: e.nome + ' não está amaldiçoado.' };
     if (tipo === 'ressurreicao' && !(e.morto && !e.perdido && (e.mortoDias || 0) <= 2)) return { ok: false, txt: e.nome + ' não pode ser ressuscitado.' };
+    if (tipo === 'restauracao') {
+      if (!CC.pontosDrenados(e)) return { ok: false, txt: e.nome + ' não tem atributo drenado.' };
+      if (!CC.temRestauracao()) return { ok: false, txt: 'Só o templo de uma cidade conhece o rito da Restauração.' };
+      if (CC.esperaRestauracao(e)) return { ok: false, txt: 'A Restauração só vale uma vez por mês em cada pessoa. Faltam ' + CC.esperaRestauracao(e) + ' dia(s) para ' + e.nome + '.' };
+    }
     const c = CC.custoTemplo(tipo, e);
     let aviso = '';
     if (dividir) {
@@ -195,6 +221,7 @@
       if ((p.ouro || 0) < c) return { ok: false, txt: p.nome + ' não tem ' + c + ' mo.' };
       p.ouro -= c;
     }
+    if (tipo === 'restauracao') return { ok: true, txt: 'O rito da Restauração devolve a ' + e.nome + ' ' + CC.restaurar(e, 3) + ', por ' + c + ' mo.' };
     if (tipo === 'doenca') { const n = e.doente.nome; e.doente = null; return { ok: true, txt: 'O sacerdote cura a doença ' + n + ' de ' + e.nome + ' por ' + c + ' mo.' }; }
     if (tipo === 'maldicao') { const n = e.licantropia.tipo; e.licantropia = null; return { ok: true, txt: 'O sacerdote quebra a maldição de licantropia (' + n + ') de ' + e.nome + ' por ' + c + ' mo.' }; }
     e.morto = false; e.perdido = false; e.mortoDias = null; e.pvAtual = 1; e.doente = null; e.licantropia = null;
