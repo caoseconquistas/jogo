@@ -146,7 +146,8 @@
           if (r.ok) this.msg('  ' + x.nome + ' evita a rede.' + info, 'info');
           else { x.cond.preso = { cd: t.preso }; x.mov = 0; this.msg('  ' + x.nome + ' fica Preso (escapar: CD ' + t.preso + ').' + info, 'erro'); }
         }
-        if (t.veneno) {
+        if (t.veneno && x.imuneVeneno) this.msg('  ' + x.nome + ' ignora o veneno (Neutralizar Veneno).', 'info');
+        else if (t.veneno) {
           const n = rol(t.veneno.dados[0], t.veneno.dados[1]), v = r.ok ? Math.floor(n / 2) : n;
           if (!r.ok) x.cond.envenenado = x.cond.envenenado || true;
           this.msg('  ' + x.nome + (r.ok ? ' resiste e sofre ' : ' fica Envenenado e sofre ') + v + ' de veneno.' + info, r.ok ? 'info' : 'erro'); this.dano(x, v, 'Veneno', null);
@@ -158,10 +159,10 @@
           continue;
         }
         if (t.dano) {
-          const n = rol(t.dano[0], t.dano[1]), v = r.ok ? Math.floor(n / 2) : n;
+          const n = rol(t.dano[0], t.dano[1]), v = t.save === 'ref' ? this.metadeRef(x, n, r.ok) : r.ok ? Math.floor(n / 2) : n;
           this.msg('  ' + x.nome + ' sofre ' + v + ' de dano de ' + t.dano[2].toLowerCase() + '.' + info, r.ok ? 'info' : 'erro');
           if (t.derruba && !r.ok) { x.cond.caido = true; x.mov = 0; }
-          this.dano(x, v, t.dano[2], null);
+          if (v) this.dano(x, v, t.dano[2], null);
         }
         this.ev({ tipo: 'estado', id: x.id });
       }

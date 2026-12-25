@@ -27,10 +27,10 @@
   /* ---------- monstros ---------- */
   CC.VENENOS = { 'peçonha forte': { nome: 'Peçonha forte', fort: -10, dano: '2d4' }, 'veneno de mesa': { nome: 'Veneno de mesa', fort: -10, dano: '3d4' }, 'mortal': { nome: 'Veneno mortal', fort: -20, dano: '5d4' } };
   CC.DOENCAS = {   // Livro do Mestre, tabela de Doenças
-    'febre do pântano': { nome: 'Febre do pântano', fort: 0, dur: '1d6', efeito: 'Fatigado enquanto durar.' },
+    'febre do pântano': { nome: 'Febre do pântano', fort: 0, dur: '1d6', efeito: 'Fatigado enquanto durar.', cond: 'fatigado' },
     'ferida podre': { nome: 'Ferida podre', fort: 0, dur: '1d4', efeito: 'Perde 1 PV por dia.' },
     'tosse cinzenta': { nome: 'Tosse cinzenta', fort: -10, dur: '2d6', efeito: 'Contagia quem convive com o doente.' },
-    'mofo das tumbas': { nome: 'Mofo das tumbas', fort: -10, dur: '2d6', efeito: 'Lento enquanto durar.' },
+    'mofo das tumbas': { nome: 'Mofo das tumbas', fort: -10, dur: '2d6', efeito: 'Lento enquanto durar.', cond: 'lento' },
     'febre vermelha': { nome: 'Febre vermelha', fort: -20, dur: '1d6', efeito: 'Perde 1 ponto de Constituição por dia.' }
   };
   CC.lerHabilidades = function (txt) {
@@ -139,7 +139,8 @@
     const c = this.cels(u); return { q: c.reduce((s, x) => s + x.q, 0) / c.length, r: c.reduce((s, x) => s + x.r, 0) / c.length };
   };
   B.dist = function (a, b) {
-    let m = 99; for (const x of this.cels(a)) for (const y of this.cels(b)) m = Math.min(m, hd(x, y)); return m;
+    let m = 99; if (!a.pos || !b.pos) return m;   /* quem já saiu do mapa está longe de tudo */
+    for (const x of this.cels(a)) for (const y of this.cels(b)) m = Math.min(m, hd(x, y)); return m;
   };
   B.distPonto = function (a, p) { let m = 99; for (const x of this.cels(a)) m = Math.min(m, hd(x, p)); return m; };
   B.tipoCel = function (q, r) { const c = this.mapa.cel.get(K(q, r)); return c ? c.t : null; };
@@ -259,6 +260,8 @@
     let m = (u.alto && u.deslVoo) ? u.deslVoo : u.deslM; const c = u.cond || {};
     let h = Math.floor(m / 1.5);
     if (c.lento || c.exausto) h = Math.floor(h / 2);
+    if (c.atordoado) h = Math.floor(h / 2);
+    if (u.agarrando) { const t = this.u(u.agarrando); if (t && !(t.cond.agarrado || {}).filamento && this.tamIdx(t) === this.tamIdx(u)) h = Math.floor(h / 2); }   // leva o agarrado do mesmo tamanho com metade do Deslocamento
     if (c.cego) h = Math.floor(h / 2);
     if (c.preso || c.agarrado || c.petrificado) h = 0;
     return h;
@@ -290,7 +293,7 @@
     if (!u.lamina || atq.arma !== CC.ARMAS[u.lamina]) return;
     delete u.lamina;
     if (!alvo.vivo) return;
-    if (this.imune(alvo, 'Veneno') || (alvo.imu && alvo.imu.cond.has('envenenado'))) { this.msg('  ' + alvo.nome + ' é imune ao veneno.', 'info'); return; }
+    if (alvo.imuneVeneno || this.imune(alvo, 'Veneno') || (alvo.imu && alvo.imu.cond.has('envenenado'))) { this.msg('  ' + alvo.nome + ' é imune ao veneno.', 'info'); return; }
     const t = this.salvar(alvo, 'fort', 0);
     if (t.ok) { this.msg('  ' + alvo.nome + ' resiste ao veneno. [Fort ' + t.r + ' ≤ ' + t.v + ']', 'info'); return; }
     const n = CC.rolarTxt(2, 6); alvo.cond.envenenado = true;
@@ -400,7 +403,7 @@
       for (let i = 1; i < caminho.length && !falhou; i++) {
         const bl = this.bloqueiaInimigo(u, caminho[i]); if (!bl.length) continue;
         const inim = bl[0], dif = this.tamIdx(inim) - this.tamIdx(u), cd = { '0': 12, '-1': 10, '-2': 8, '1': 14, '2': 16 }[dif];
-        const m = CC.bonusPericia(u, 'Acrobacia'), desv = !!ARM_FURT[(CC.ARMADURAS[u.equip.arm] || {}).base || u.equip.arm] && !(CC.ARMADURAS[u.equip.arm] || {}).silenciosa;
+        const m = CC.bonusPericia(u, 'Acrobacia'), desv = this.desvPericia(u, 'Acrobacia') || !!ARM_FURT[(CC.ARMADURAS[u.equip.arm] || {}).base || u.equip.arm] && !(CC.ARMADURAS[u.equip.arm] || {}).silenciosa;
         const t = this.rolar3d6(desv) + m;
         if (t >= cd) this.msg(u.nome + ' passa por ' + inim.nome + ' com Acrobacia. [' + t + ' vs CD ' + cd + ']', 'info');
         else { falhou = inim; caminho = caminho.slice(0, i); this.msg(u.nome + ' tenta passar por ' + inim.nome + ', falha e para ao lado dele, perdendo o resto do movimento. [Acrobacia ' + t + ' vs CD ' + cd + ']', 'erro'); }
@@ -408,7 +411,7 @@
     }
     if (!u.alto && !this.sobeSemTeste(u)) for (let i = 1; i < caminho.length; i++) {   // subir: Atletismo CD 10; falhando, perde o resto do movimento
       if (!(this.nivelPos(u, caminho[i]) === 2 && this.nivelPos(u, caminho[i - 1]) === 0)) continue;
-      const m = this.bonusSubir(u), t = this.rolar3d6(false) + m;
+      const m = this.bonusSubir(u), t = this.rolar3d6(!!(u.cond.doente || u.cond.exausto)) + m;
       if (t >= CD_SUBIR) { this.msg(u.nome + ' sobe na plataforma. [Atletismo ' + t + ' vs CD ' + CD_SUBIR + ']', 'info'); continue; }
       falhou = true; caminho = caminho.slice(0, i);
       while (caminho.length > 1 && !this.cels(u, caminho[caminho.length - 1]).every(c => this.podeTerminar(u, this.ocupantes(c.q, c.r, u)))) caminho.pop();
@@ -434,12 +437,17 @@
   /* ---- ataque ---- */
   B.ataquesDe = function (u) {
     if (u.hab && u.hab.sucubo && u.aparencia === 'humana') return [];
-    if (!u.pj || u.forma) return (u.forma ? u.forma.ataques : u.ataques).filter(a => !(a.so === 'animal' && u.aspecto === 'humana')).map(a => ({ nome: a.nome, n: a.n, bonus: a.bonus, dano: a.dano, modo: a.alcM > 6 ? 'disparo' : 'corpo', alcHex: Math.floor(a.alcM / 1.5), mon: true }));
+    if (!u.pj || u.forma) {
+      const l = (u.forma ? u.forma.ataques : u.ataques).filter(a => !(a.so === 'animal' && u.aspecto === 'humana')).map(a => ({ nome: a.nome, n: a.n, bonus: a.bonus, dano: a.dano, modo: a.alcM > 6 ? 'disparo' : 'corpo', alcHex: Math.floor(a.alcM / 1.5), mon: true }));
+      if (!u.forma || l.length < 2) return l;
+      // Metamorfose: como todo animal, o Druida faz os ataques da ficha com uma só ação
+      return [Object.assign({}, l[0], { nome: l.map(a => a.nome + (a.n > 1 ? ' (' + a.n + ')' : '')).join(' + '), combo: l })];
+    }
     const out = [], arma = CC.ARMAS[u.equip.arma];
     const mk = (modo) => {
-      const dn = CC.lerDano(arma.dano); dn.tipo = arma.tipo;
+      const duas = modo === 'corpo' && CC.duasMaos(u), dn = CC.lerDano(duas ? arma.dano2 : modo === 'corpo' && arma.arr && arma.base === 'azagaia' && !arma.magica ? '1d4' : arma.dano); dn.tipo = arma.tipo;   // a azagaia causa 1d6 arremessada e 1d4 na mão
       let alc = modo === 'corpo' ? (arma.alc === 3 ? 2 : 1) : Math.floor((modo === 'arremesso' ? arma.arr : arma.alc) / 1.5);
-      return { nome: arma.nome + (modo === 'arremesso' ? ' (arremesso)' : ''), n: 1, bonus: CC.bonusAtaque(u, arma, modo), dano: dn, bonusDano: CC.bonusDano(u, arma, modo), modo, alcHex: alc, arma, armaId: modo === 'arremesso' ? u.equip.arma : undefined };
+      return { nome: arma.nome + (modo === 'arremesso' ? ' (arremesso)' : duas ? ' (duas mãos)' : ''), n: 1, bonus: CC.bonusAtaque(u, arma, modo), dano: dn, bonusDano: CC.bonusDano(u, arma, modo), modo, alcHex: alc, arma, armaId: modo === 'arremesso' ? u.equip.arma : undefined };
     };
     if (arma.cat === 'corpo') out.push(mk('corpo'));
     if (arma.cat === 'disparo') out.push(mk('disparo'));
@@ -465,14 +473,16 @@
     return ca;
   };
   B.flanqueado = function (u, alvo) {
-    if (this.cels(alvo).length !== 1 || this.cels(u).length !== 1 || this.nivel(u) !== this.nivel(alvo)) return false;
-    const a = u.pos, t = alvo.pos;
-    for (let i = 0; i < 6; i++) {
-      const p1 = { q: t.q + DIRS[i][0], r: t.r + DIRS[i][1] };
-      if (p1.q !== a.q || p1.r !== a.r) continue;
-      const p2 = { q: t.q + DIRS[(i + 3) % 6][0], r: t.r + DIRS[(i + 3) % 6][1] };
-      const x = this.quemOcupa(p2.q, p2.r);
-      return !!(x && x !== u && x.lado === u.lado && this.ativo(x) && this.nivel(x) === this.nivel(alvo));
+    return this.nivel(u) === this.nivel(alvo) && this.flancoDe(u, u.pos, alvo);
+  };
+  // Lados opostos: uma linha reta que sai de u, atravessa o espaço do alvo e chega a um aliado. Vale para criaturas de qualquer tamanho.
+  B.flancoDe = function (u, pos, alvo) {
+    const at = new Set(this.cels(alvo).map(c => K(c.q, c.r)));
+    for (const c of this.cels(u, pos)) for (const [dq, dr] of DIRS) {
+      let q = c.q + dq, r = c.r + dr; if (!at.has(K(q, r))) continue;
+      while (at.has(K(q, r))) { q += dq; r += dr; }
+      const x = this.quemOcupa(q, r, u);
+      if (x && x.lado === u.lado && this.ativo(x) && !x.ilusao && this.nivel(x) === this.nivel(alvo)) return true;
     }
     return false;
   };
@@ -485,16 +495,16 @@
     if (c.caido) { if (atq.modo === 'corpo') adv.push('alvo Caído'); else dis.push('alvo Caído'); }
     if (c.preso || c.agarrado) adv.push('alvo Preso');
     if (c.cego || c.atordoado) adv.push('alvo desprotegido');
-    if (c.paralisado || c.fascinado) adv.push('alvo indefeso');
+    if (c.fascinado || (c.paralisado && atq.modo === 'corpo')) adv.push('alvo indefeso');
     if (e.oculto) adv.push('atacante Oculto');
     if (c.fintado) adv.push('alvo enganhado por Fintar');
     if (e.desviaOlhar) dis.push('olhar desviado');
     if (e.caido) dis.push('atacante Caído');
-    if (e.preso || e.ofuscado || e.exausto) dis.push('condição do atacante');
+    if (e.preso || e.agarrado || e.ofuscado || e.exausto) dis.push('condição do atacante');
     if (e.envenenado || e.assustado || e.apavorado || e.cego) dis.push('condição do atacante');
     if (atq.modo !== 'corpo') {
-      if (this.inimigos(u).some(x => this.ativo(x) && this.ameaca(x, u))) dis.push('inimigo adjacente');
       const d0 = this.dist(u, alvo);
+      if (d0 <= 1 && !atq.semFaixa && this.ativo(alvo)) dis.push('disparo contra inimigo adjacente');
       if (d0 > atq.alcHex) dis.push('além do alcance normal');
     }
     return { adv, dis };
@@ -511,6 +521,7 @@
       if (!this.veAlvo(u, alvo)) return 'sem linha de visão';
     }
     if (u.pj && u.equip.arma && CC.ARMAS[u.equip.arma].recarga && u.recarregando) return 'recarregando';
+    if (u.pj && !u.forma && !u.ajudante && atq.arma && atq.arma.mao === 2 && (u.cond.preso || u.cond.agarrado)) return 'Preso ou Agarrado: só armas de uma mão';
     return null;
   };
 
@@ -557,10 +568,9 @@
     }
     if (this.extraEncantado && u.pj) dano = this.extraEncantado(u, alvo, atq, adv && !dis, dano);
     if (crit && this.semCritico && this.semCritico(alvo)) this.msg('  A armadura de ' + alvo.nome + ' anula o crítico.', 'info'); else if (crit) dano *= 2;
-    if (pedra && /Contus|Cortante|Perfurante/i.test(dn.tipo || '')) { dano = Math.floor(dano / 2); extra += ' (resistência de Petrificado)'; }
     dano = Math.max(1, dano);
-    if (/Contus|Cortante|Perfurante/i.test(dn.tipo || '') && /Amaldiçoad/.test(alvo.tipoTxt || '') && !(atq.arma && atq.arma.prata)) {   // natureza Amaldiçoado: só a prata fere
-      this.msg(u.nome + ' acerta ' + alvo.nome + ' com ' + atq.nome + ', mas ' + (atq.arma ? 'a arma' : 'o ataque') + ' não fere uma criatura Amaldiçoada: só armas de prata a ferem. ' + info, 'erro');
+    if (/Contus|Cortante|Perfurante/i.test(dn.tipo || '') && /Amaldiçoad/.test(alvo.tipoTxt || '') && !(atq.arma && (atq.arma.prata || atq.arma.magica)) && !atq.magica) {   // natureza Amaldiçoado: só a prata e as armas encantadas ferem
+      this.msg(u.nome + ' acerta ' + alvo.nome + ' com ' + atq.nome + ', mas ' + (atq.arma ? 'a arma' : 'o ataque') + ' não fere uma criatura Amaldiçoada: só armas de prata ou encantadas a ferem. ' + info, 'erro');
       this.ev({ tipo: 'ataque', de: u.id, para: alvo.id, acertou: false, modo: atq.modo, imune: true }); this.fx('burst', alvo, null, '#9aa0b0');
       return { acertou: true, crit, dano: 0, imune: true };
     }
@@ -572,7 +582,7 @@
     if (u.pj) this.venenoNoAcerto(u, alvo, atq);
     if (this.aposAcerto) this.aposAcerto(u, alvo, atq);
     if (u.pj && u.classe === 'paladino' && atq.modo === 'corpo' && u.usos.golpeDivino > 0 && alvo.vivo && /Maligno/.test(alvo.tipoTxt || '')) {
-      u.usos.golpeDivino--; const gx = CC.rolarTxt(u.nivel >= 9 ? 4 : u.nivel >= 5 ? 3 : 2, 8);
+      u.usos.golpeDivino--; const gx = CC.rolarTxt(u.nivel >= 9 ? 4 : u.nivel >= 5 ? 3 : 2, 8) * (crit ? 2 : 1);   // o crítico dobra também os dados extras de habilidades
       this.fx('burst', alvo, null, '#ffe9a0'); this.fx('coluna', null, null, '#fff3b0', { ponto: alvo.pos });
       this.msg('  Golpe Divino: +' + gx + ' de dano radiante em ' + alvo.nome + '.', 'acerto'); this.dano(alvo, gx, 'Radiante', u);
     }
@@ -583,7 +593,7 @@
       if (t.ok) this.msg('  ' + alvo.nome + ' resiste à ' + u.hab.impor.cond + '. [Fort ' + t.r + ' ≤ ' + t.v + ']', 'info');
       else { this.msg('  ' + alvo.nome + ' falha em Fortitude. [' + t.r + ' > ' + t.v + ']', 'erro'); if (u.hab.impor.cond === 'paralisado') this.paralisar(alvo, d(4)); }
     }
-    if (u.hab && !u.pj) {
+    if (u.hab && (!u.pj || u.forma)) {
       if (u.hab.drenaPV && dano > 0 && u.pv < u.pvMax) { const g = Math.min(dano, u.pvMax - u.pv); u.pv += g; this.msg('  ' + u.nome + ' suga o sangue e recupera ' + g + ' PV.', 'info'); }
       const sg = u.hab.segura;   // Constrição e Tenaz: o alvo fica Agarrado e sofre o dano do ataque no início de cada vez da criatura
       if (sg && alvo.vivo && !alvo.cond.agarrado && !u.agarrando && atq.nome.toLowerCase().indexOf(sg.ataque) >= 0 && (!sg.nat20 || r.nat === 20)) {
@@ -658,11 +668,14 @@
     if (this.santuarioBloqueia(u, alvo)) { this.checarFim(); return true; }
     if (o.concentrado) { u.concentrou = true; }
     if (o.investida) { u.cond.investida = { ate: 'proprio' }; }
-    for (let i = 0; i < (atq.n || 1); i++) {
+    const unico = !!(o.concentrado || o.investida);   // Investida e Ataque Concentrado são um ataque só, e não se combinam com Atacar com duas armas
+    if (unico && atq.duas && u.pj && !u.ajudante) atq = this.ataquesDe(u).find(q => q.modo === atq.modo && !q.duas) || atq;
+    for (const q of (atq.combo && !unico ? atq.combo : [atq.combo ? atq.combo[0] : atq])) for (let i = 0; i < (unico ? 1 : q.n || 1); i++) {
       if (!this.ativo(alvo) && !(alvo.inconsciente && alvo.vivo)) break;
-      yield* this.atacar1g(u, alvo, atq, o);
+      if (atq.combo && this.podeAtacar(u, alvo, q, o)) break;
+      yield* this.atacar1g(u, alvo, q, o);
     }
-    if (atq.duas && (this.ativo(alvo) || (alvo.inconsciente && alvo.vivo))) yield* this.atacar1g(u, alvo, atq.seg, o);
+    if (atq.duas && !unico && (this.ativo(alvo) || (alvo.inconsciente && alvo.vivo))) yield* this.atacar1g(u, alvo, atq.seg, o);
     if (u.pj && atq.arma && atq.arma.recarga) u.recarregando = true;
     this.revelar(u, 'ataca');
     this.checarFim();
@@ -681,7 +694,7 @@
     alvo.pv = 0; this.ev({ tipo: 'dano', id: alvo.id, n });
     if (!alvo.pj) { this.morrer(alvo, 'cai'); return true; }
     // PJ: teste de Fortitude, reduzido pelo dano excedente
-    const t = this.testeRes(alvo, alvo.res.fort - exc - (alvo.cond.doente ? 10 : 0));
+    const t = this.testeRes(alvo, alvo.res.fort - exc - (alvo.cond.doente ? 10 : 0) - (alvo.cond.fatigado ? 10 : 0) - (alvo.cond.exausto ? 20 : 0));
     if (t.ok) {
       if (alvo.classe === 'anao' && alvo.usos.duroDeMatar > 0 && !alvo.inconsciente) { alvo.usos.duroDeMatar--; alvo.pv = 1; this.fx('aura', alvo, null, '#ffd86b'); this.fx('burst', alvo, null, '#ffb84a'); this.flutuar(alvo, '⛰ Duro de Matar!', '#ffb84a'); this.msg(alvo.nome + ' passa no teste de Fortitude (' + t.r + ' ≤ ' + t.v + ') e, por Duro de Matar, continua em pé com 1 PV! (uso do dia gasto)', 'cura'); return false; }
       if (!alvo.inconsciente) { alvo.inconsciente = true; this.msg(alvo.nome + ' chega a 0 PV e fica Inconsciente (Fortitude ' + t.r + ' ≤ ' + t.v + ').', 'erro'); this.baixa(alvo); }
@@ -720,7 +733,8 @@
   /* ---- habilidades de classe ---- */
   B.furia = function (u) {
     if (!u.pj || u.classe !== 'meioorc' || u.cond.furia || !(u.usos.furia > 0)) return false;
-    u.usos.furia--; u.cond.furia = true; u.furiaDado = u.nivel >= 10 ? 8 : u.nivel >= 6 ? 6 : 4; delete u.cond.assustado; delete u.cond.apavorado;
+    u.usos.furia--; u.cond.furia = true; u.furiaRod = 6;   // 1 minuto
+    u.furiaDado = u.nivel >= 10 ? 8 : u.nivel >= 6 ? 6 : 4; delete u.cond.assustado; delete u.cond.apavorado;
     this.fx('aura', u, null, '#ff4a2a'); this.fx('burst', u, null, '#ff7a3a');
     this.msg(u.nome + ' entra em Fúria: +1d' + u.furiaDado + ' de dano corpo a corpo, CA −2, imune a medo.', 'info'); return true;
   };
@@ -757,7 +771,9 @@
     if (!livre) { this.msg('Não há espaço livre para a forma de ' + def.nome + '.', 'info'); return false; }
     const m = def.minusculo ? null : CC.criarMonstro(def, 'tmp', null);
     u.acao = false; u.usos.metamorfose--;
-    u.forma = { id: def.id, nome: def.nome, ataques: m ? m.ataques : [], salvo: { caBase: u.caBase, res: u.res, tamanho: u.tamanho, deslM: u.deslM, tipoTxt: u.tipoTxt } };
+    u.forma = { id: def.id, nome: def.nome, ataques: m ? m.ataques : [], salvo: { caBase: u.caBase, res: u.res, tamanho: u.tamanho, deslM: u.deslM, tipoTxt: u.tipoTxt, hab: u.hab } };
+    // o resto da ficha do animal: veneno, constrição, natação e escalada (o voo, os sentidos e a convocação não são usados pelo jogador)
+    if (m) { u.hab = {}; for (const k of ['veneno', 'segura', 'drenaPV', 'nada', 'escala', 'dificil']) if (m.hab[k]) u.hab[k] = m.hab[k]; }
     if (m) { u.caBase = m.caBase; u.res = m.res; u.tamanho = m.tamanho; u.deslM = m.deslM; }
     else { u.caBase = 14; u.tamanho = 'Minúsculo'; u.deslM = 9; }   // Minúsculo: não ataca, CA 14, 9 m, mantém as próprias resistências
     u.tipoTxt = 'Druida (' + def.nome + ')';
@@ -774,9 +790,26 @@
     const lista = m[1].toLowerCase().split(/,| e /).map(x => x.trim());
     return lista.includes(tipo.toLowerCase());
   };
+  /* Resistência e vulnerabilidade (Livro do Jogador, Combate): duas resistências ao mesmo tipo não se somam, duas vulnerabilidades também não,
+     e uma de cada se anulam. Cada arquivo acrescenta as suas fontes em fontesDano; a conta é feita uma vez só, aqui. */
+  const FISICO = /Contus|Cortante|Perfurante/i;
+  B.fontesDano = function (alvo, tipo) {
+    const res = [], vul = [], c = alvo.cond;
+    if (c.encharcado && /^(Frio|Elétrico)$/.test(tipo || '')) vul.push('Encharcado');
+    if (c.petrificado) { if (FISICO.test(tipo || '')) res.push('Petrificado'); if (tipo === 'Trovejante') vul.push('Petrificado'); }
+    return { res, vul };
+  };
+  B.fatorDano = function (alvo, n, tipo) {
+    const f = this.fontesDano(alvo, tipo), t = (tipo || 'dano').toLowerCase(), res = f.res.length && !this.ignoraRes, vul = f.vul.length;
+    if (n <= 0 || (!res && !vul)) return n;
+    if (res && vul) { this.msg('  ' + alvo.nome + ' tem resistência e vulnerabilidade a ' + t + ': uma anula a outra.', 'info'); return n; }
+    const m = res ? Math.max(1, Math.floor(n / 2)) : n * 2;
+    this.msg('  ' + alvo.nome + (res ? ' tem resistência a ' : ' é vulnerável a ') + t + ' (' + [...new Set(res ? f.res : f.vul)].join(', ') + '): ' + n + ' → ' + m + '.', 'info'); return m;
+  };
   B.dano = function (alvo, n, tipo, fonte) {
+    if (alvo.cond.petrificado && /^(Necrótico|Radiante|Veneno)$/.test(tipo || '')) { this.msg('  ' + alvo.nome + ' está Petrificado: imune a dano de ' + tipo.toLowerCase() + '.', 'info'); return false; }
     if (this.imune(alvo, tipo)) { this.msg('  ' + alvo.nome + ' é imune a dano de ' + tipo.toLowerCase() + '.', 'info'); return false; }
-    if (alvo.cond.encharcado && (tipo === 'Frio' || tipo === 'Elétrico')) { n *= 2; this.msg('  ' + alvo.nome + ' está Encharcado: vulnerável a dano de ' + tipo.toLowerCase() + ' (o dobro).', 'info'); }
+    n = this.fatorDano(alvo, n, tipo);
     if (alvo.cond.enfeiticado && fonte && fonte.lado !== alvo.lado) { delete alvo.cond.enfeiticado; this.msg('  O encanto sobre ' + alvo.nome + ' se desfaz: ele foi ferido.', 'info'); }
     const r = this.danoBase(alvo, n, tipo, fonte);
     if (alvo.forma && (alvo.inconsciente || !alvo.vivo)) this.voltarForma(alvo);
@@ -792,6 +825,7 @@
     return u.pv - antes;
   };
   B.checarFim = function () {
+    this.revisarInconscientes();
     if (this.fim) return;
     const pjs = this.unidades.filter(x => x.pj), mons = this.unidades.filter(x => !x.pj);
     if (!mons.some(x => this.ativo(x))) { this.fim = 'vitoria'; return; }
@@ -835,7 +869,9 @@
       if (u.cond.lento && u.cond.lento.ate === lado) delete u.cond.lento;
       if (u.cond.semCura && u.cond.semCura.ate === lado) delete u.cond.semCura;
       u.mov = this.deslHex(u); u.acao = !u.inconsciente && !u.cond.petrificado && !u.cond.paralisado; u.furtivoUsado = false; u.cadeiaUsada = false; u.moveu = false; u.concentrou = false; u.corrida = false;
-      if (u.cond.caido) { u.mov = Math.floor(u.mov / 2); delete u.cond.caido; }
+      // Levantar-se custa metade do Deslocamento; o treinado em Acrobacia não perde movimento. Quem não se move continua no chão.
+      if (u.cond.caido && !u.inconsciente && !u.cond.paralisado && !u.cond.petrificado) { if (!this.treinadoAcrobacia(u) || u.forma) u.mov = Math.floor(u.mov / 2); delete u.cond.caido; }
+      u.sacou = false;
       u.ameacadoNoInicio = this.inimigos(u).some(x => this.ativo(x) && this.dist(u, x) <= 1);
       if (u.inconsciente || u.cond.paralisado) u.mov = 0;
       u.reacao = !u.cond.paralisado; delete u.cond.escudoArc; delete u.ordemAtual;
@@ -873,12 +909,16 @@
     alvo.cond.paralisado = { rodadas: n }; this.msg('  ' + alvo.nome + ' fica Paralisado por ' + n + ' rodada(s).', 'erro');
     this.flutuar && this.flutuar(alvo, '⛓ Paralisado', '#9fd0ff'); this.ev({ tipo: 'estado', id: alvo.id });
   };
+  // Quem passa no teste de uma Aura de medo, de um Canto ou de um Olhar fica imune a esse poder da criatura por 1 dia (Livro dos Monstros, Lendo os Números).
+  B.imunePoder = (x, u, poder) => !!(x.imunePoder && x.imunePoder[u.id + ':' + poder]);
+  B.resistiuPoder = (x, u, poder) => { (x.imunePoder = x.imunePoder || {})[u.id + ':' + poder] = 1; };
   B.auraMedo = function (u) {
-    const alvos = this.inimigos(u).filter(x => this.ativo(x) && this.dist(u, x) <= 4);
+    const alvos = this.inimigos(u).filter(x => this.ativo(x) && this.dist(u, x) <= 4 && !this.imunePoder(x, u, 'medo'));
     if (!alvos.length) return;
     this.msg(u.nome + ' irradia a Aura de medo.', 'info');
     for (const x of alvos) {
-      const t = this.salvar(x, 'von', x.cond.menteLivre ? 20 : 0, true);
+      const t = this.salvar(x, 'von', 0, true);
+      if (t.ok) this.resistiuPoder(x, u, 'medo');
       if (t.ok) this.msg('  ' + x.nome + ' resiste ao medo. [Vontade ' + t.r + ' ≤ ' + t.v + ']', 'info');
       else { this.msg('  ' + x.nome + ' não resiste. [Vontade ' + t.r + ' > ' + t.v + ']', 'erro'); this.assustar(x, u, d(4)); }
     }
@@ -887,7 +927,7 @@
     const ae = u.armaEsp, alvos = this.inimigos(u).filter(x => this.ativo(x) && this.dist(u, x) <= 10 && this.veAlvo(u, x)).sort((a, b) => this.dist(u, a) - this.dist(u, b));
     const escolhido = alvos.find(x => x.id === u.armaAlvo) || alvos[0]; delete u.armaAlvo;
     if (alvos.length) {
-      const atq = { nome: 'Arma Espiritual', n: 1, bonus: u.atqBase + CC.mod(u.attr.sab), dano: Object.assign(CC.lerDano(ae.s === 1 ? '1d4 Radiante' : ae.s === 2 ? '1d6 Radiante' : '1d8 Radiante'), { tipo: 'Radiante' }), bonusDano: 0, modo: 'disparo', alcHex: 5 };
+      const atq = { nome: 'Arma Espiritual', n: 1, bonus: u.atqBase + CC.mod(u.attr.sab), dano: Object.assign(CC.lerDano(ae.s === 1 ? '1d4 Radiante' : ae.s === 2 ? '1d6 Radiante' : '1d8 Radiante'), { tipo: 'Radiante' }), bonusDano: 0, modo: 'disparo', alcHex: 10, semFaixa: true, magica: true };
       this.fx('burst', u, null, '#fff0a0'); this.atacar1(u, escolhido, atq, {});
     }
     if (--ae.rodadas <= 0) this.encerrarSust(u, 'acabou o tempo');
@@ -897,7 +937,8 @@
     if (u.cond.sonoGas && u.vivo && --u.cond.sonoGas.rodadas <= 0) {   // Sono do gás: conta mesmo com a criatura Inconsciente
       delete u.cond.sonoGas; if (u.dormindo && u.pv > 0) { u.dormindo = false; u.inconsciente = false; this.msg(u.nome + ' acorda.', 'info'); this.ev({ tipo: 'estado', id: u.id }); }
     }
-    if (!this.naMesa(u) || u.inconsciente) return;
+    if (u.inconsciente && this.naMesa(u)) { this.sofrerNoFim(u); u.mov = 0; u.acao = false; delete u.ordemAtual; return; }   // o fogo e o sangramento continuam em quem está Inconsciente
+    if (!this.naMesa(u)) return;
     for (const k of ['paralisado', 'assustado', 'apavorado', 'repelido']) {   // condições com duração em rodadas, contadas no fim da vez de quem as sofre
       const c = u.cond[k]; if (c && typeof c === 'object' && --c.rodadas <= 0) { delete u.cond[k]; this.msg(u.nome + ' deixa de estar ' + k.charAt(0).toUpperCase() + k.slice(1) + '.', 'info'); this.ev({ tipo: 'estado', id: u.id }); }
     }
@@ -907,11 +948,31 @@
     else if (!u.pj && u.cond.oculto && !u.cond.invisivel && this.observadores(u).length) this.revelar(u, 'termina a vez à vista');
     if (u.cond.preso && u.cond.preso.teia) { const t = this.salvar(u, 'fort', 0); if (t.ok) { delete u.cond.preso; this.msg(u.nome + ' se solta da teia. [Fort ' + t.r + ' ≤ ' + t.v + ']', 'info'); } else this.msg(u.nome + ' continua preso na teia. [Fort ' + t.r + ' > ' + t.v + ']', 'info'); }
     this.molhar(u, u.pos);
+    this.sofrerNoFim(u);
+    if (u.cond.furia && --u.furiaRod <= 0) this.encerrarFuria(u);   // dura 1 minuto: 6 rodadas
+    u.mov = 0; u.acao = false; delete u.ordemAtual;
+  };
+  B.sofrerNoFim = function (u) {
     if (u.cond.encharcado && u.cond.emChamas) { delete u.cond.emChamas; this.msg(u.nome + ' está Encharcado e o fogo se apaga.', 'info'); }
     if (u.cond.emChamas) { const n = d(6); this.msg(u.nome + ' queima: ' + n + ' de fogo.', 'erro'); this.dano(u, n, 'Fogo', null); }
-    if (u.cond.sangrando) { const sg = +u.cond.sangrando || 1; this.msg(u.nome + ' sangra: ' + sg + ' PV.', 'erro'); this.dano(u, sg, '', null); }
-    if (u.cond.furia && u.furiaFim) { /* fúria dura 1 minuto */ }
-    u.mov = 0; u.acao = false; delete u.ordemAtual;
+    if (u.cond.sangrando && u.vivo) { const sg = +u.cond.sangrando || 1; this.msg(u.nome + ' sangra: ' + sg + ' PV.', 'erro'); this.dano(u, sg, '', null); }
+  };
+  /* Inconsciente (Livro do Jogador, Condições): larga o que segura e fica Caído. Quem voa por conta própria cai. */
+  B.revisarInconscientes = function () {
+    for (const u of this.unidades) {
+      if (!u.inconsciente || !this.naMesa(u)) { u.desmaiou = false; continue; }
+      if (u.desmaiou) continue;
+      u.desmaiou = true; u.mov = 0; u.acao = false; u.reacao = false; u.cond.caido = true; delete u.cond.defesaTotal;
+      if (u.agarrando) this.soltar(u);
+      if ((!u.pj || (u.elenco && !u.forma)) && !u.ajudante && !u.desarmado) for (let i = 0, a; i < 2 && (a = this.armaDe(u)); i++) {
+        if (u.pj && ((u.equip.maldito || []).length)) break;
+        this.largarArma(u); this.msg('  ' + u.nome + ' larga ' + a.nome + '.', 'info'); if (!u.pj) break;
+      }
+      if (u.alto && !u.cond.levita && !u.cond.nevoa) {
+        u.alto = false; const n = CC.rolarTxt(3, 6); this.msg('  ' + u.nome + ' cai de 9 m: ' + n + ' de dano.', u.pj ? 'erro' : 'acerto'); this.dano(u, n, 'Contusão', null);
+      }
+      this.ev({ tipo: 'estado', id: u.id });
+    }
   };
   B.fimFase = function () {
     const lado = this.fase;
@@ -944,22 +1005,22 @@
   /* Investida: o corpo todo percorre 4 hexágonos em linha reta e termina adjacente ao alvo, na direção dele. Vale para criaturas de qualquer tamanho. */
   B.investidaPara = function (u, alvo) {
     if (u.moveu || !u.acao) return [];
-    const al = this.alcance(u), res = [], voa = !!u.alto, ac = this.cels(alvo);
+    const al = this.alcance(u), res = [], voa = !!u.alto, ac = this.cels(alvo), alc = u.pj && !u.forma ? Math.max(1, Math.min(2, this.alcanceCorpo(u))) : 1;   // com arma de 3 m, a corrida pode terminar a 3 m do alvo
     if (!voa && !this.alturaOk(this.alcanceCorpo(u), this.nivel(u), this.nivel(alvo))) return [];
     const livre = (pos, s) => this.cels(u, pos).every(c => {
       const t = this.tipoCel(c.q, c.r); if (!t || (!voa && (t === 'pedra' || t === 'lama' || t === 'agua' || t === 'mar'))) return false;
       const o = this.quemOcupa(c.q, c.r, u); return !o || (s > 0 && s < 4 && o.lado === u.lado);
     });
     for (const [k, no] of al) {
-      if (this.distPonto2(u, no.pos, alvo) !== 1) continue;
+      const df = this.distPonto2(u, no.pos, alvo); if (df < 1 || df > alc) continue;
       if (voa && !alvo.alto && this.nivelPos(u, no.pos) !== this.nivel(alvo)) continue;   // quem voa pousa na altura do alvo
       for (const [dq, dr] of DIRS) {
-        if (!this.cels(u, no.pos).some(c => ac.some(x => x.q === c.q + dq && x.r === c.r + dr))) continue;   // a linha aponta para o alvo
+        if (!this.cels(u, no.pos).some(c => ac.some(x => x.q === c.q + df * dq && x.r === c.r + df * dr))) continue;   // a linha aponta para o alvo
         const ini = { q: no.pos.q - 4 * dq, r: no.pos.r - 4 * dr }, ni = al.get(K(ini.q, ini.r));
         if (!ni || ni.custo + 4 > u.mov) continue;
         let ok = true;
         for (let st = 0; st <= 4 && ok; st++) ok = livre({ q: ini.q + st * dq, r: ini.r + st * dr }, st);
-        if (ok) res.push({ fim: { q: no.pos.q, r: no.pos.r }, ini, custo: ni.custo + 4 });
+        if (ok) res.push({ fim: { q: no.pos.q, r: no.pos.r }, ini, custo: ni.custo + 4, dist: df });
       }
     }
     return res;
@@ -988,7 +1049,7 @@
       this.fx('burst', alvo, null, '#8a9a3a');
       const t = this.salvar(alvo, 'fort', dh.fort);
       if (t.ok) this.msg('  ' + alvo.nome + ' resiste ao contágio (' + dh.nome + '). [Fort ' + t.r + ' ≤ ' + t.v + ']', 'info');
-      else { alvo.cond.doente = { nome: dh.nome, dias: CC.rolarTxt(...dh.dur.split('d').map(Number)), efeito: dh.efeito }; this.msg('  ' + alvo.nome + ' contrai ' + dh.nome + ' e fica Doente: Fortitude −10, testes de perícia com Desvantagem, sem descanso para recuperar PV. [Fort ' + t.r + ' > ' + t.v + ']', 'erro'); this.ev({ tipo: 'estado', id: alvo.id }); }
+      else { alvo.cond.doente = { nome: dh.nome, dias: CC.rolarTxt(...dh.dur.split('d').map(Number)), efeito: dh.efeito }; CC.efeitoDoenca(alvo.cond, dh); this.msg('  ' + alvo.nome + ' contrai ' + dh.nome + ' e fica Doente: Fortitude −10, testes de perícia com Desvantagem, sem descanso para recuperar PV. [Fort ' + t.r + ' > ' + t.v + ']', 'erro'); this.ev({ tipo: 'estado', id: alvo.id }); }
     }
     if (u.hab.licantropia && atq.nome === 'Mordida' && u.aspecto !== 'humana' && dano > 0 && !alvo.licantropia) {
       const t = this.salvar(alvo, 'fort', -10);
@@ -1036,10 +1097,10 @@
     this.msg(u.nome + ' assume ' + NOME[para] + '.', 'info'); this.fx('burst', u, null, '#7a6a4a'); this.ev({ tipo: 'estado', id: u.id }); return true;
   };
   B.envenenar = function (u, alvo, v) {
+    if (alvo.imuneVeneno) { this.msg('  ' + alvo.nome + ' ignora o veneno (Neutralizar Veneno).', 'info'); return; }
     this.fx('burst', alvo, null, '#6acb4a');
     const t = this.salvar(alvo, 'fort', v.fort), n = CC.rolarTxt(...v.dano.split('d').map(Number));
     if (t.ok) { const m = Math.floor(n / 2); this.msg('  ' + alvo.nome + ' resiste ao veneno (' + v.nome + ') e sofre metade: ' + m + '. [Fort ' + t.r + ' ≤ ' + t.v + ']', 'info'); if (m) this.dano(alvo, m, 'Veneno', u); }
-    else if (alvo.imuneVeneno) { this.msg('  ' + alvo.nome + ' ignora o veneno (Neutralizar Veneno).', 'info'); }
     else { alvo.cond.envenenado = true; this.msg('  ' + alvo.nome + ' fica Envenenado (' + v.nome + ') e sofre ' + n + '. [Fort ' + t.r + ' > ' + t.v + ']', 'erro'); this.dano(alvo, n, 'Veneno', u); }
   };
   // Teia: ataque à distância de 9 m com o maior bônus; acertando, o alvo fica Preso
@@ -1061,22 +1122,23 @@
     u.acao = false;
     const pr = u.cond.preso;
     if (pr && pr.res) { const t = this.salvar(u, pr.res); if (t.ok) { delete u.cond.preso; this.msg(u.nome + ' se liberta. [' + t.r + ' ≤ ' + t.v + ']', 'info'); } else this.msg(u.nome + ' continua Preso. [' + t.r + ' > ' + t.v + ']', 'erro'); return true; }
-    const m = u.attr ? Math.max(CC.mod(u.attr.for), CC.mod(u.attr.des)) : 0, bonus = ['guerreiro', 'anao', 'ladrao', 'halfling', 'meioorc'].includes(u.classe) ? m : Math.min(0, m);
-    const t = this.rolar3d6(false) + bonus, cd = (pr && pr.cd) || 12;
-    if (t >= cd) { delete u.cond.preso; this.fx('burst', u, null, '#f4f4ff'); this.msg(u.nome + ' se livra da teia. [' + t + ' vs CD ' + cd + ']', 'info'); }
-    else this.msg(u.nome + ' se debate e continua Preso. [' + t + ' vs CD ' + cd + ']', 'erro');
+    const per = u.pj && !u.ajudante && u.attr ? ['Atletismo', 'Acrobacia'].sort((a, b) => CC.bonusPericia(u, b) - CC.bonusPericia(u, a))[0] : null, bonus = per ? CC.bonusPericia(u, per) : 0;
+    const oQue = pr.teia || pr.teiaMagica ? ' da teia' : pr.grilhao ? ' dos grilhões' : ' do que o prendia';
+    const t = this.rolar3d6(per ? this.desvPericia(u, per) : false) + bonus, cd = (pr && pr.cd) || 12;
+    if (t >= cd) { delete u.cond.preso; this.fx('burst', u, null, '#f4f4ff'); this.msg(u.nome + ' se livra' + oQue + '. [' + (per || '3d6') + ' ' + t + ' vs CD ' + cd + ']', 'info'); }
+    else this.msg(u.nome + ' se debate e continua Preso. [' + (per || '3d6') + ' ' + t + ' vs CD ' + cd + ']', 'erro');
     return true;
   };
   // Olhar petrificante: no início da vez da criatura, inimigos a 9 m que a veem testam Fortitude
   B.olharPetrificante = function (u) {
     for (const x of this.unidades) {
       if (x.lado === u.lado || !this.naMesa(x) || x.cond.petrificado) continue;
-      if (this.dist(u, x) > 6 || !this.veAlvo(u, x)) continue;
+      if (this.dist(u, x) > 6 || !this.veAlvo(u, x) || x.inconsciente || x.cond.cego || this.imunePoder(x, u, 'petrificante')) continue;
       if (x.cond.desviaOlhar) { this.msg('  ' + x.nome + ' desvia o olhar de ' + u.nome + '.', 'info'); continue; }
       if (this.temEspelho(x)) { this.msg('  ' + x.nome + ' acompanha ' + u.nome + ' pelo reflexo no espelho e não sofre o olhar.', 'info'); continue; }
       this.fx('raio', u, x, '#c8d8b0');
       const t = this.salvar(x, 'fort', 0);
-      if (t.ok) { this.msg(x.nome + ' resiste ao olhar de ' + u.nome + '. [Fort ' + t.r + ' ≤ ' + t.v + ']', 'info'); continue; }
+      if (t.ok) { this.resistiuPoder(x, u, 'petrificante'); this.msg(x.nome + ' resiste ao olhar de ' + u.nome + '. [Fort ' + t.r + ' ≤ ' + t.v + ']', 'info'); continue; }
       if (x.cond.lento) { x.cond.petrificado = true; x.acao = false; x.mov = 0; delete x.cond.oculto; this.msg(x.nome + ' falha e é PETRIFICADO pelo olhar de ' + u.nome + '! [Fort ' + t.r + ' > ' + t.v + ']', 'morte'); this.ev({ tipo: 'estado', id: x.id }); }
       else { const n = CC.d(4); x.cond.lento = { rodadas: n }; x.mov = this.deslHex(x); this.msg(x.nome + ' falha e fica Lento por ' + n + ' rodada(s) sob o olhar de ' + u.nome + '. [Fort ' + t.r + ' > ' + t.v + ']', 'erro'); }
     }
@@ -1094,15 +1156,24 @@
     const dt = this.tamIdx(a) - this.tamIdx(b);
     return [this.bonusManobra(a) + (dt > 0 ? 2 * dt : 0), this.bonusManobra(b) + (dt < 0 ? -2 * dt : 0)];
   };
+  // As condições valem para as manobras como para os ataques corpo a corpo: Vantagem e Desvantagem de quem age e +2 de flanco. O alvo rola sem elas.
+  B.modoDisputa = function (a, b) {
+    const seg = a.cond.agarrado, livrar = seg && seg.por === b.id; if (livrar) delete a.cond.agarrado;   // para Livrar-se, a própria pegada não pesa duas vezes
+    let v; try { v = this.vantagens(a, b, { nome: 'Manobra', modo: 'corpo', alcHex: 1 }); } finally { if (livrar) a.cond.agarrado = seg; }
+    const adv = v.adv.length > 0, dis = v.dis.length > 0;
+    return { adv: adv && !dis, dis: dis && !adv, flanco: this.flanqueado(a, b) ? 2 : 0 };
+  };
   B.disputa = function (a, b) {   // ataque contra ataque; empate vale o resultado de b (o alvo)
-    const [ba, bb] = this.bonusDisputa(a, b), ra = this.d20(false, false), rb = this.d20(false, false);
+    const md = this.modoDisputa(a, b); let [ba, bb] = this.bonusDisputa(a, b); ba += md.flanco;
+    const ra = this.d20(md.adv, md.dis), rb = this.d20(false, false);
     const ta = ra.nat + ba, tb = rb.nat + bb;
-    return { venceu: ta > tb, ta, tb, txt: '[' + a.nome + ' ' + ra.nat + (ba >= 0 ? '+' : '') + ba + ' = ' + ta + ' contra ' + b.nome + ' ' + rb.nat + (bb >= 0 ? '+' : '') + bb + ' = ' + tb + ']' };
+    return { venceu: ta > tb, ta, tb, txt: '[' + a.nome + ' ' + ra.rolls.join('/') + (md.adv ? ' (Vantagem)' : md.dis ? ' (Desvantagem)' : '') + (ba >= 0 ? '+' : '') + ba + ' = ' + ta + ' contra ' + b.nome + ' ' + rb.nat + (bb >= 0 ? '+' : '') + bb + ' = ' + tb + ']' };
   };
   B.chanceDisputa = function (a, b) {   // probabilidade de a vencer
-    const [ba, bb] = this.bonusDisputa(a, b); let w = 0;
-    for (let x = 1; x <= 20; x++) for (let y = 1; y <= 20; y++) if (x + ba > y + bb) w++;
-    return w / 400;
+    const md = this.modoDisputa(a, b); let [ba, bb] = this.bonusDisputa(a, b), w = 0; ba += md.flanco;
+    const peso = x => md.adv ? (2 * x - 1) / 400 : md.dis ? (41 - 2 * x) / 400 : 1 / 20;   // chance de o d20 (ou o par de d20) dar x
+    for (let x = 1; x <= 20; x++) for (let y = 1; y <= 20; y++) if (x + ba > y + bb) w += peso(x) / 20;
+    return w;
   };
   B.maoLivre = function (u) {   // Agarrar exige uma mão livre
     if (!u.pj || u.forma) return !u.forma;
@@ -1126,6 +1197,13 @@
       if (livre) return np;
     }
     return null;
+  };
+  // Recuo de n hexágonos: para na borda da plataforma de onde cai, ou quando não há mais espaço livre. Devolve quantos hexágonos recuou.
+  B.empurrarPara = function (u, alvo, n) {
+    const h = this.nivel(alvo), cam = [{ q: alvo.pos.q, r: alvo.pos.r }];
+    for (let i = 0; i < n; i++) { const dest = this.destinoEmpurrao(u, alvo); if (!dest) break; alvo.pos = dest; cam.push(dest); if (this.nivel(alvo) !== h || (this.armadilhaEm && this.cels(alvo).some(c => this.armadilhaEm(c.q, c.r)))) break; }
+    if (cam.length > 1) this.ev({ tipo: 'mover', id: alvo.id, caminho: cam });
+    this.queda(alvo, h); return cam.length - 1;
   };
   B.podeManobra = function (u, alvo, tipo) {
     if (!u.acao) return 'sem ação';
@@ -1151,17 +1229,15 @@
     this.ev({ tipo: 'ataque', de: u.id, para: alvo.id, acertou: d.venceu, modo: 'corpo' });
     if (!d.venceu) { this.msg(u.nome + ' tenta ' + NOME[tipo] + ' ' + alvo.nome + ' e falha. ' + d.txt, 'erro'); this.revelar(u, 'ataca'); this.checarFim(); return true; }
     if (tipo === 'empurrar') {
-      const dest = this.destinoEmpurrao(u, alvo), ant = { q: alvo.pos.q, r: alvo.pos.r };
-      const h = this.nivel(alvo);
-      alvo.pos = dest; this.ev({ tipo: 'mover', id: alvo.id, caminho: [ant, dest] });
-      this.msg(u.nome + ' empurra ' + alvo.nome + ' 3 m para trás. ' + d.txt, 'acerto'); this.queda(alvo, h);
+      const m = this.empurrarPara(u, alvo, 2);
+      this.msg(u.nome + ' empurra ' + alvo.nome + ' ' + (m * 1.5).toString().replace('.', ',') + ' m para trás' + (m < 2 ? ' (não há espaço para mais)' : '') + '. ' + d.txt, 'acerto');
     } else if (tipo === 'derrubar') {
       alvo.cond.caido = true; this.fx('burst', alvo, null, '#d8c8a0');
       this.msg(u.nome + ' derruba ' + alvo.nome + ': ele fica Caído. ' + d.txt, 'acerto');
     } else if (tipo === 'agarrar') {
+      const cheio = this.deslHex(u);
       alvo.cond.agarrado = { por: u.id }; alvo.mov = 0; u.agarrando = alvo.id;
-      const dt = this.tamIdx(alvo) - this.tamIdx(u);
-      if (dt === 0) u.mov = Math.min(u.mov, Math.max(0, Math.floor(this.deslHex(u) / 2) - (this.deslHex(u) - u.mov)));   // mesmo tamanho: arrasta com metade do Deslocamento
+      if (this.tamIdx(alvo) === this.tamIdx(u)) u.mov = Math.min(u.mov, Math.max(0, this.deslHex(u) - (cheio - u.mov)));   // mesmo tamanho: arrasta com metade do Deslocamento
       this.msg(u.nome + ' agarra ' + alvo.nome + ': ele fica Agarrado. ' + d.txt, 'acerto');
     } else {
       const arma = this.largarArma(alvo);
@@ -1174,13 +1250,14 @@
   B.largarArma = function (alvo) {   // a arma cai no espaço de quem a solta; devolve a arma
     const arma = this.armaDe(alvo); if (!arma) return null;
     const q = alvo.equip, pos = { q: alvo.pos.q, r: alvo.pos.r }, chave = alvo.pj && q ? (q.arma !== 'desarmado' ? q.arma : q.arma2) : null;
-    if (alvo.pj) { if (q.arma !== 'desarmado') q.arma = 'desarmado'; else q.arma2 = null; CC.recalcular(alvo); if (alvo.guardado) alvo.guardado = null; }
+    if (alvo.pj) { if (q.arma !== 'desarmado') q.arma = 'desarmado'; else q.arma2 = null; CC.recalcular(alvo); if (alvo.guardado) alvo.guardado = null; else if (alvo.elenco) sincEquip(alvo); alvo.recarregando = false; }
     else { alvo.desarmado = true; alvo.ataquesOrig = alvo.ataques; alvo.ataques = alvo.ataques.map(a => ARMA_RX.test(a.nome) ? { nome: 'Ataque desarmado', n: a.n, bonus: a.bonus, dano: { n: 1, f: 3, bonus: 0, tipo: 'Contusão' }, alcM: a.alcM } : a); }
     (this.chao = this.chao || []).push({ q: pos.q, r: pos.r, id: chave || arma.id, nome: arma.nome, de: alvo.id });
     return arma;
   };
   B.soltar = function (u, msg) {
-    const t = u.agarrando && this.u(u.agarrando); u.agarrando = null;
+    const antes = this.deslHex(u), t = u.agarrando && this.u(u.agarrando); u.agarrando = null; u.segAtq = null;
+    if (u.mov > 0 && !u.moveu && this.naMesa(u)) u.mov += Math.max(0, this.deslHex(u) - antes);   // solto antes de andar, recupera o Deslocamento inteiro
     if (t && t.cond.agarrado) { delete t.cond.agarrado; if (msg !== false) this.msg(u.nome + ' solta ' + t.nome + '.', 'info'); }
   };
   B.verificarAgarrar = function () {   // quem segura precisa estar ativo e adjacente
@@ -1202,7 +1279,7 @@
   B.largarArremessada = function (u, alvo, atq) {   // a arma arremessada sai da mão e cai no espaço do alvo, acertando ou não
     if (!u.pj || u.forma || atq.modo !== 'arremesso' || !atq.armaId) return;
     const q = u.equip; if (q.arma === atq.armaId) q.arma = 'desarmado'; else if (q.arma2 === atq.armaId) q.arma2 = null; else return;
-    CC.recalcular(u);
+    CC.recalcular(u); if (u.elenco) sincEquip(u);
     (this.chao = this.chao || []).push({ q: alvo.pos.q, r: alvo.pos.r, id: atq.armaId, nome: CC.ARMAS[atq.armaId].nome, de: u.id, arremessada: true });
     this.msg('  ' + CC.ARMAS[atq.armaId].nome + ' cai no espaço de ' + alvo.nome + '.', 'info');
   };
@@ -1222,13 +1299,21 @@
     this.chao.splice(this.chao.indexOf(item), 1);
     this.msg(u.nome + ' apanha ' + item.nome + ' do chão.', 'info');
   };
+  // Fim da batalha: cada arma que ficou no chão volta à mão de quem a largou ou, se a mão já está ocupada, à mochila dele.
+  B.recolherArmas = function () {
+    for (const i of (this.chao || []).splice(0)) {
+      const u = i.id && this.u(i.de); if (!u || !u.elenco) continue;
+      const q = u.elenco.equip, a = CC.ARMAS[i.id];
+      if (q.arma === 'desarmado' && !(a.mao === 2 && (q.esc !== 'nenhum' || q.arma2))) { q.arma = i.id; if (!u.guardado) u.equip.arma = i.id; } else u.elenco.inv.push('A:' + i.id);
+    }
+  };
   B.armaNoChao = function (u) { return (this.chao || []).filter(i => this.cels(u).some(c => c.q === i.q && c.r === i.r)); };
   B.apanharArma = function (u, item) {   // custa metade do Deslocamento; a arma volta à mão livre
     const custo = Math.ceil(this.deslHex(u) / 2);
-    if (u.mov < custo || !item || !item.id || u.cond.agarrado) return false;
+    if (u.mov < custo || !item || !item.id || u.cond.agarrado || u.guardado) return false;
     const q = u.equip, a = CC.ARMAS[item.id];
     if (q.arma !== 'desarmado' || (a.mao === 2 && q.esc !== 'nenhum')) return false;
-    u.mov -= custo; q.arma = item.id; CC.recalcular(u);
+    u.mov -= custo; q.arma = item.id; CC.recalcular(u); if (u.elenco) sincEquip(u);
     this.chao.splice(this.chao.indexOf(item), 1);
     this.msg(u.nome + ' apanha ' + item.nome + ' do chão.', 'info'); return true;
   };
@@ -1257,8 +1342,10 @@
     const trein = !!(u.pj && CC.treinada(u, 'Furtividade'));
     const m = CC.mod(u.attr ? u.attr.des : 10);
     let bonus = (u.pj ? CC.bonusPericia(u, 'Furtividade') : Math.min(0, m)) + (TAM_FURT[u.tamanho] || 0);
-    return { bonus, treinado: trein, desv: !!(u.pj && ARM_FURT[(CC.ARMADURAS[u.equip.arm] || {}).base || u.equip.arm] && !(CC.ARMADURAS[u.equip.arm] || {}).silenciosa) };
+    return { bonus, treinado: trein, desv: this.desvPericia(u, 'Furtividade') || !!(u.pj && ARM_FURT[(CC.ARMADURAS[u.equip.arm] || {}).base || u.equip.arm] && !(CC.ARMADURAS[u.equip.arm] || {}).silenciosa) };
   };
+  // Doente e Exausto: Desvantagem em toda perícia. Fatigado: nas de Força e de Destreza.
+  B.desvPericia = (u, per) => { const c = u.cond || {}; return !!(c.doente || c.exausto || (c.fatigado && /^(for|des)$/.test(CC.PERICIAS[per] || ''))); };
   B.rolar3d6 = function (desv, extra) {   // 3d6; com Desvantagem, 4d6 descartando o maior
     const n = desv ? 4 : 3, r = []; for (let i = 0; i < n; i++) r.push(d(6));
     if (desv) { r.sort((a, b) => a - b); r.pop(); }
@@ -1342,14 +1429,14 @@
     return t;
   };
   B.salvar = function (alvo, tipo, mod, medo) {
-    if (tipo === 'ref' && alvo.cond && alvo.cond.paralisado) return { ok: false, r: 100, v: 0 };   // Paralisado falha automaticamente em Reflexos
+    if (tipo === 'ref' && (alvo.inconsciente || (alvo.cond && (alvo.cond.paralisado || alvo.cond.petrificado)))) return { ok: false, r: 100, v: 0 };   // Paralisado e Inconsciente falham automaticamente em Reflexos
     return this.testeRes(alvo, (alvo.res[tipo] || 40) + (mod || 0) + (medo && alvo.pj && alvo.classe === 'paladino' && alvo.nivel >= 6 ? 10 : 0)   // Coragem: +10 contra Assustado e Apavorado
- - (tipo === 'fort' && alvo.cond && alvo.cond.doente ? 10 : 0) + (alvo.cond && alvo.cond.protecao && alvo.cond.protecao.res && this.agressor && /Morto-vivo|Maligno/.test(this.agressor.tipoTxt || '') ? alvo.cond.protecao.res : 0) + (this.emMagia && alvo.hab && alvo.hab.resMagia ? 20 : 0));
+ - (tipo === 'fort' && alvo.cond ? (alvo.cond.doente ? 10 : 0) + (alvo.cond.exausto ? 20 : 0) : 0) + (tipo === 'von' && alvo.cond && alvo.cond.menteLivre && (medo || this.ctxMente) ? 20 : 0) + (alvo.cond && alvo.cond.protecao && alvo.cond.protecao.res && this.agressor && /Morto-vivo|Maligno/.test(this.agressor.tipoTxt || '') ? alvo.cond.protecao.res : 0) + (this.emMagia && alvo.hab && alvo.hab.resMagia ? 20 : 0));
   };
   // Pergaminho (Livro do Jogador): só o Mago a partir do 2º nível, com as duas mãos livres; o efeito sai com os sucessos registrados.
   B.podeLer = function (u) { return !!u.acao && this.podeLer0(u); };
   B.podeLer0 = function (u) {
-    if (!u.pj || u.forma || !CC.lePergaminho(u.classe, u.nivel) || u.cond.assustado ) return false;
+    if (!u.pj || u.forma || !CC.lePergaminho(u.classe, u.nivel) || u.cond.assustado || u.cond.apavorado) return false;
     return true;
   };
   B.maosLivres = function (u) { return u.equip.arma === 'desarmado' && !u.equip.arma2 && u.equip.esc === 'nenhum'; };
@@ -1365,7 +1452,7 @@
     Object.assign(u.equip, u.guardado); u.guardado = null; CC.recalcular(u);
     this.msg(u.nome + ' empunha de novo as armas e o escudo.', 'info'); return true;
   };
-  /* Troca de equipamento em combate (arma e escudo): guardar na mochila não custa ação; empunhar custa a ação padrão. */
+  /* Troca de equipamento em combate (arma e escudo): guardar na mochila não custa ação; sacar uma arma é livre uma vez por rodada; a segunda arma e o escudo custam a ação. */
   B.itensMochila = function (u) { return u.elenco ? u.elenco.inv : []; };
   const sincEquip = (u) => { const q = u.elenco.equip; q.arma = u.equip.arma; q.arma2 = u.equip.arma2; q.esc = u.equip.esc; if (u.equip.maldito) q.maldito = u.equip.maldito; };
   B.guardarItem = function (u, espaco) {   // espaco: 'D' (mão direita) ou 'E' (mão esquerda)
@@ -1377,26 +1464,35 @@
     if (CC.desequipar({ equip: u.equip, inv: u.elenco.inv }, espaco) === false) { this.msg(u.nome + ' não consegue largar o item amaldiçoado.', 'erro'); return false; } CC.recalcular(u); sincEquip(u); u.recarregando = false;
     this.msg(u.nome + ' guarda ' + nome + ' na mochila (sem gastar ação).', 'info'); this.ev({ tipo: 'estado', id: u.id }); return true;
   };
+  B.saqueLivre = (u, id) => !u.sacou && CC.itemInfo(id).tipo === 'arma';   // sacar uma arma não custa ação, uma vez por rodada
   B.equiparItem = function (u, id, lado) {
-    if (!u.pj || !u.elenco || !u.acao || u.guardado) return false;
+    if (!u.pj || !u.elenco || u.guardado) return false;
     const e = u.elenco; if (e.inv.indexOf(id) < 0) return false;
+    const livre = this.saqueLivre(u, id); if (!livre && !u.acao) return false;
     if (['arma', 'escudo'].indexOf(CC.itemInfo(id).tipo) < 0) return false;   // armadura não se troca em combate
     const proxy = { nome: u.nome, classe: u.classe, inv: e.inv, equip: u.equip };
     const er = CC.equipar(proxy, id, lado); if (er) { this.msg(u.nome + ' não pode empunhar: ' + er, 'info'); return false; }
-    CC.recalcular(u); sincEquip(u); u.acao = false; u.recarregando = false;
-    this.msg(u.nome + ' empunha ' + CC.itemInfo(id).d.nome + ' (gasta a ação).', 'info'); this.ev({ tipo: 'estado', id: u.id }); return true;
+    CC.recalcular(u); sincEquip(u); if (livre) u.sacou = true; else u.acao = false; u.recarregando = false;
+    this.msg(u.nome + (livre ? ' saca ' : ' empunha ') + CC.itemInfo(id).d.nome + (livre ? ' (sem gastar ação).' : ' (gasta a ação).'), 'info'); this.ev({ tipo: 'estado', id: u.id }); return true;
   };
   B.motivoNaoLer = function (u) {
     if (!CC.lePergaminho(u.classe, 99)) return 'só Mago e Meio-Elfo leem'; if (!CC.lePergaminho(u.classe, u.nivel)) return 'nível insuficiente';
     return '';
   };
   // Estancar (Medicina, CD 12): uma ação, em si mesmo ou em criatura adjacente; sem maleta de medicamentos, com Desvantagem
+  // Lança de Gelo com 3 ou mais sucessos: fica cravada até alguém gastar uma ação para retirá-la
+  B.arrancarLanca = function (u, alvo) {
+    alvo = alvo || u; const l = alvo.cond.lento;
+    if (!u.acao || !l || !l.lanca || this.dist(u, alvo) > 1) return false;
+    u.acao = false; const antes = this.deslHex(alvo); delete alvo.cond.lento; if (alvo === u && u.mov > 0) u.mov += this.deslHex(u) - antes;
+    this.msg(u.nome + ' arranca a lança de gelo' + (alvo !== u ? ' de ' + alvo.nome : '') + '.', 'info'); this.ev({ tipo: 'estado', id: alvo.id }); return true;
+  };
   B.estancar = function (u, alvo) {
     alvo = alvo || u;
     if (!u.pj || !u.acao || u.forma || !alvo.cond.sangrando || !alvo.vivo || (alvo !== u && (alvo.lado !== u.lado || this.dist(u, alvo) > 1))) return false;
     u.acao = false;
     const e = u.elenco, maleta = !!(e && CC.temObjeto(e, 'maleta'));
-    const r = this.rolar3d6(!maleta), bn = CC.bonusPericia(u, 'Medicina'), tot = r + bn;
+    const r = this.rolar3d6(!maleta || this.desvPericia(u, 'Medicina')), bn = CC.bonusPericia(u, 'Medicina'), tot = r + bn;
     if (maleta) CC.gastarCarga(e, 'maleta');   // cada maleta rende dez usos
     const txt = u.nome + ' tenta estancar o sangramento' + (alvo !== u ? ' de ' + alvo.nome : '') + (maleta ? ' (maleta: ' + CC.cargaRestante(e, 'maleta') + ' uso(s) restante(s))' : ' (sem maleta: Desvantagem)') + ': ' + r + (bn >= 0 ? '+' : '') + bn + ' = ' + tot + ' contra CD 12.';
     if (tot >= 12) { delete alvo.cond.sangrando; this.msg(txt + ' Consegue.', 'cura'); this.fx('aura', alvo, null, '#7aeaa0'); }
@@ -1462,6 +1558,7 @@
     if (perg) this.guardarMaos(u);
     if (re || (m.reacao && m.livre)) u.reacao = false; else u.acao = false;
     if (u.cond.santuario && (m.alvo === 'inimigo' || m.alvo === 'ponto')) this.quebrarSantuario(u);
+    if (!re && m.alvo === 'inimigo' && alvo.id && this.santuarioBloqueia(u, alvo)) { this.checarFim(); return true; }   // Santuário: atacar com magia também pede o teste
     this.palavraOrdem = opt.palavra;
     if (re) this.msg(u.nome + ' usa a reação: ' + m.nome + '.', 'magia');
     let lim = 5; if (u.poderAtivo && u.usos.poder > 0) { u.usos.poder--; u.poderAtivo = false; lim = 4; this.msg(u.nome + ' usa o ' + (u.classe === 'clerigo' ? 'Poder Divino' : 'Poder Arcano') + ': sucesso com 4, 5 ou 6.', 'magia'); }
@@ -1469,7 +1566,7 @@
     if (perg) { const e = u.elenco, k = e && e.inv.indexOf(perg.id); if (k >= 0) e.inv.splice(k, 1); this.msg(u.nome + ' lê o pergaminho de ' + m.nome + ' (' + s + ' sucesso' + (s === 1 ? '' : 's') + ').', 'magia'); }
     else this.msg(u.nome + ' conjura ' + m.nome + ' (' + u.dados + 'd6: ' + c.rolls.join(',') + ' → ' + s + ' sucesso' + (s === 1 ? '' : 's') + ').', 'magia');
     if (CC.MAGIAS[magiaId].alvo !== 'aliado' || u.cond.invisivel) this.revelar(u, 'conjura');
-    this.ev({ tipo: 'magia', de: u.id, magia: magiaId, alvo: alvo.q !== undefined ? alvo : alvo.id });
+    this.ev({ tipo: 'magia', de: u.id, magia: magiaId, alvo: alvo.q !== undefined ? alvo : alvo.id, falha: s === 0 || (!perg && s < (m.min || 1)) });
     if (s === 0 || (!perg && s < (m.min || 1))) { u.bloqueadas.add(magiaId); this.msg(m.nome + ' falha' + (s ? ' (mínimo de ' + m.min + ' sucessos)' : '') + ' e fica bloqueada até o descanso longo.', 'erro'); return true; }
     this.efeitoMagia(u, magiaId, alvo, s);
     return true;
@@ -1488,7 +1585,7 @@
     const c = inata ? { rolls: [], sucessos: 1 } : CC.conjuracao(u.dados, 5), s = c.sucessos;
     if (inata) u.usosInatos[magiaId]--;
     this.msg(u.nome + ' conjura ' + m.nome + (inata ? ' (Magia inata, 1 sucesso).' : ' (' + u.dados + 'd6: ' + c.rolls.join(',') + ' → ' + s + ' sucesso' + (s === 1 ? '' : 's') + ').'), 'magia');
-    this.ev({ tipo: 'magia', de: u.id, magia: magiaId, alvo: alvo.id });
+    this.ev({ tipo: 'magia', de: u.id, magia: magiaId, alvo: alvo.id, falha: s === 0 });
     if (s === 0) { u.bloqueadas.add(magiaId); this.msg(m.nome + ' falha e fica bloqueada até o descanso longo.', 'erro'); return true; }
     const ef = EFEITOS[magiaId]; this.emMagia = true; try { if (ef) ef.call(this, u, alvo, s); } finally { this.emMagia = false; }
     this.checarFim();
@@ -1597,6 +1694,8 @@
     if (lista.reduce((a, x) => a + x.n, 0) !== p.n) lista.splice(0, lista.length, { alvo: p.principal, n: p.n });
     this.pendDardos = null; this.lancarDardos(p.u, lista, p.principal); this.checarFim(); return true;
   };
+  // Evasão (Ladrão, nível 6): passando em Reflexos, nada; falhando, metade
+  B.metadeRef = (x, n, ok) => x.pj && x.classe === 'ladrao' && x.nivel >= 6 ? (ok ? 0 : Math.floor(n / 2)) : ok ? Math.floor(n / 2) : n;
   // Dano dividido em dois tipos (metade de cada); respeita imunidades de cada tipo
   function danoRes2(b, u, alvo, total, tipos, resPar) {
     const t = b.salvar(alvo, resPar[0]); let dn = total;
@@ -1788,6 +1887,10 @@
     else { u.aparencia = 'humana'; u.alto = false; this.msg(u.nome + ' assume a forma de uma mulher bela, sem asas e sem garras.', 'info'); }
     u.mov = Math.min(u.mov, this.deslHex(u)); this.ev({ tipo: 'fx', fx: 'burst', de: u.id, cor: '#d0306a' }); this.ev({ tipo: 'estado', id: u.id });
     return true;
+  };
+  B.semEncanto = function (alvo, u) {   // Proteção com 3 sucessos: mortos-vivos e malignos não o enfeitiçam
+    if (!(alvo.cond.protecao && alvo.cond.protecao.imune && /Morto-vivo|Maligno/.test(u.tipoTxt || ''))) return false;
+    this.msg('  ' + alvo.nome + ' está sob Proteção e não pode ser enfeitiçado por ' + u.nome + '.', 'info'); return true;
   };
   B.enfeiticar = function (u, alvo) {
     if (!u.hab || !u.hab.enfeiticar || !u.acao || !this.ativo(alvo) || alvo.lado === u.lado) return false;

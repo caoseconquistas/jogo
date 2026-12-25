@@ -69,7 +69,7 @@
     const u = CC.criarPersonagem(o); u.elenco = e;
     // estado que o grupo carrega de uma batalha para a outra
     if (e.pvAtual !== undefined && e.pvAtual !== null) u.pv = Math.max(1, Math.min(u.pvMax, e.pvAtual));
-    if (e.doente) u.cond.doente = Object.assign({}, e.doente);
+    if (e.doente) { u.cond.doente = Object.assign({}, e.doente); CC.efeitoDoenca(u.cond, CC.doencaDe(e)); }
     if (e.encharcado) u.cond.encharcado = true;
     if (e.licantropia) u.licantropia = Object.assign({}, e.licantropia);
     if (e.usos) Object.assign(u.usos, e.usos);
@@ -137,20 +137,29 @@
       e.ouro -= p.mo;
       const u = CC.criarDoElenco(e.id, 0), l = [];
       let pv = u.pv; const doente = !!e.doente;
-      if (doente) {
-        if (/ferida podre/i.test(e.doente.nome)) { pv = Math.max(1, pv - 1); l.push('perde 1 PV pela ' + e.doente.nome); }
-        l.push('Doente: o descanso não devolve PV');
-      } else { const g = p.merey ? u.pvMax - pv : Math.min(u.pvMax - pv, u.nivel * p.mo); pv += g; l.push((p.merey ? 'passa a noite na Casa de Merey e ' : '') + 'recupera ' + g + ' PV'); }
-      if (doente) {   // teste diário de Fortitude; a doença também acaba ao fim da duração
-        const t = CC.testeRes(u.res.fort - 10 + (e.doente.fort || 0));
-        e.doente.dias = (e.doente.dias || 1) - 1;
-        if (t.ok || e.doente.dias <= 0) { l.push('a doença ' + e.doente.nome + ' acaba' + (t.ok ? ' (Fortitude ' + t.r + ' ≤ ' + t.v + ')' : ' (fim da duração)')); e.doente = null; }
-        else l.push('segue Doente (Fortitude ' + t.r + ' > ' + t.v + '; faltam até ' + e.doente.dias + ' dia(s))');
-      }
-      e.pvAtual = pv; e.usos = null; e.bloqueadas = []; e.precePronta = true; delete e.vidaExtra;
+      if (doente) l.push('Doente: o descanso não devolve PV');
+      else { const g = p.merey ? u.pvMax - pv : Math.min(u.pvMax - pv, u.nivel * p.mo); pv += g; l.push((p.merey ? 'passa a noite na Casa de Merey e ' : '') + 'recupera ' + g + ' PV'); }
+      e.pvAtual = pv;
+      if (doente) l.push(...CC.diaDoente(e)); e.usos = null; e.bloqueadas = []; e.precePronta = true; delete e.vidaExtra;
       l.push('magias e usos diários renovados');
       rel.push({ id: e.id, nome: e.nome, txt: l.join('; ') + '.', pagou: p.mo });
     }
+    CC.contarMortos().forEach(x => rel.push(x));
+    return rel;
+  };
+  // O fim do dia de um doente: o que a doença tira, e o teste de Fortitude (−10 por estar Doente, mais a penalidade da doença). Vale na estalagem e no acampamento.
+  CC.diaDoente = function (e) {
+    const l = [], dh = CC.doencaDe(e) || {}, u = CC.criarDoElenco(e.id, 0);
+    if (/ferida podre/i.test(e.doente.nome)) { e.pvAtual = Math.max(1, u.pv - 1); l.push('perde 1 PV pela ' + e.doente.nome); }
+    if (dh.persistente) { l.push('a ' + e.doente.nome + ' não termina sozinha'); return l; }
+    const t = CC.testeRes(u.res.fort - 10 + (dh.fort || 0) - (dh.cond === 'fatigado' ? 10 : 0));
+    e.doente.dias = (e.doente.dias || 1) - 1;
+    if (t.ok || e.doente.dias <= 0) { l.push('a doença ' + e.doente.nome + ' acaba' + (t.ok ? ' (Fortitude ' + t.r + ' ≤ ' + t.v + ')' : ' (fim da duração)')); e.doente = null; }
+    else l.push('segue Doente (Fortitude ' + t.r + ' > ' + t.v + '; faltam até ' + e.doente.dias + ' dia(s))');
+    return l;
+  };
+  CC.contarMortos = function () {
+    const rel = [];
     CC.ELENCO.filter(e => e.morto && !e.perdido).forEach(e => { e.mortoDias = (e.mortoDias || 0) + 1; if (e.mortoDias >= 3) { e.perdido = true; rel.push({ nome: e.nome, txt: 'passou o terceiro descanso longo e está morto definitivamente.' }); } });
     return rel;
   };
@@ -166,7 +175,8 @@
     return { ok: true, txt: e.nome + ' troca ' + CC.MAGIAS[velha].nome + ' por ' + CC.MAGIAS[nova].nome + ' (Prece Diária).' };
   };
   CC.PRECOS_TEMPLO = { doenca: 30, maldicao: 100, ressurreicao: 1000 };   // maldição: 100 mo por sucesso que ela carrega
-  CC.custoTemplo = function (tipo, e) { return tipo === 'doenca' ? 30 : tipo === 'maldicao' ? 100 * ((e.licantropia && e.licantropia.sucessos) || 2) : 1000; };
+  CC.custoTemplo = function (tipo, e) { return tipo === 'doenca' ? ((CC.doencaDe(e) || {}).persistente ? 200 : 30) :   // a Podridão da múmia é maldição de 2 sucessos
+    tipo === 'maldicao' ? 100 * ((e.licantropia && e.licantropia.sucessos) || 2) : 1000; };
   CC.servicoTemplo = function (tipo, alvoId, pagadorId, dividir) {
     const e = CC.ELENCO.find(x => x.id === alvoId), p = CC.ELENCO.find(x => x.id === pagadorId);
     if (!e || !p) return { ok: false, txt: 'Escolha quem paga.' };
@@ -197,13 +207,14 @@
   const NOMES_M = ['Arlen', 'Cael', 'Edric', 'Gorm', 'Ivo', 'Kellan', 'Merek', 'Orrin', 'Quill', 'Rurik', 'Torvin', 'Vance', 'Xan', 'Zeno', 'Brannoc', 'Dunmar', 'Fargo', 'Hadrik', 'Jarek', 'Lothar', 'Nolan', 'Osric', 'Soren', 'Ulric', 'Wendel'];
   const NOMES_F = ['Bruna', 'Dara', 'Fenna', 'Hilda', 'Jora', 'Liora', 'Nessa', 'Perla', 'Sabra', 'Ulda', 'Wilda', 'Yara', 'Cora', 'Elda', 'Greta', 'Isolde', 'Kira', 'Mira', 'Petra', 'Rhosyn', 'Tamsin', 'Vesna', 'Ysolt'];
   const POOL_MAGIA = {
-    mago: () => Object.keys(CC.MAGIAS).filter(k => CC.MAGIAS[k].tipo === 'arcana' && !/espelho|invisib/.test(k)),
-    elfo: () => Object.keys(CC.MAGIAS).filter(k => CC.MAGIAS[k].tipo === 'arcana' && !/espelho|invisib/.test(k)),
-    meioelfo: () => Object.keys(CC.MAGIAS).filter(k => CC.MAGIAS[k].tipo === 'arcana' && !/espelho|invisib/.test(k)),
-    gnomo: () => ['espelho_falso', 'invisibilidade'],
+    mago: () => Object.keys(CC.MAGIAS).filter(k => CC.MAGIAS[k].tipo === 'arcana'),
+    elfo: () => Object.keys(CC.MAGIAS).filter(k => CC.MAGIAS[k].tipo === 'arcana'),
+    meioelfo: () => Object.keys(CC.MAGIAS).filter(k => CC.MAGIAS[k].tipo === 'arcana'),
+    // Gnomo, Druida e Paladino escolhem de uma lista própria, a do texto da classe (o que saiu do jogo é filtrado em preparo.js)
+    gnomo: () => ['consertar', 'destrancar', 'disfarce_ilusorio', 'escuridao', 'espelho_falso', 'ilusao_menor', 'invisibilidade', 'luz', 'mao_invisivel', 'nevoa', 'silencio'],
     clerigo: () => Object.keys(CC.MAGIAS).filter(k => CC.MAGIAS[k].tipo === 'divina'),
-    druida: () => ['coluna_chamas', 'estrondo', 'neutralizar_veneno'],
-    paladino: () => ['bencao_braco', 'bencao_fortaleza']
+    druida: () => ['acalmar_a_tempestade', 'andar_sem_rastro', 'arma_espiritual', 'chamar_os_animais', 'coluna_chamas', 'criar_agua_e_alimento', 'estrondo', 'folego_de_boi', 'lar_provisorio', 'neutralizar_veneno', 'passo_do_peregrino', 'quebrar_a_febre', 'tempera', 'vinculo_animal'],
+    paladino: () => ['bencao_fortaleza', 'bencao_braco', 'consagrar_a_lamina', 'discernir', 'escudo_dos_justos', 'guarda', 'neutralizar_veneno', 'protecao', 'voto_de_ferro']
   };
   CC.POOL_MAGIA = POOL_MAGIA; CC.PRINC = PRINC; CC.ATR = ATR;
   let contR = 0;

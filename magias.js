@@ -143,17 +143,29 @@
   B.podeLer0 = function (u) { if (u.cond.polimorfo || this.naZona(u, 'silencio')) return false; return podeLerB.call(this, u); };
 
   /* ---------- dano: barreiras, resistências mágicas e Vida Extra ---------- */
+  const fontesB = B.fontesDano;
+  B.fontesDano = function (alvo, tipo) {
+    const f = fontesB.call(this, alvo, tipo), c = alvo.cond;
+    if (c.pelePedra && /Contusão|Cortante|Perfurante/.test(tipo)) f.res.push('Pele de Pedra');
+    if (c.resisteTipo && c.resisteTipo.tipo === tipo) f.res.push('Escudo dos Justos');
+    if (c.tempera && /Fogo|Frio/.test(tipo)) f.res.push('Têmpera');
+    return f;
+  };
   const danoB = B.dano;
   B.dano = function (alvo, n, tipo, fonte) {
     const c = alvo.cond;
     if (alvo.vivo && n > 0) {
       const rg = alvo.resguardo;
       if (rg && rg.tipo === tipo) { const g = Math.min(rg.pv, n); rg.pv -= g; n -= g; this.msg('  O Resguardo de ' + alvo.nome + ' absorve ' + g + '.', 'info'); if (rg.pv <= 0) alvo.resguardo = null; if (n <= 0) return false; }
-      const res = (c.pelePedra && /Contusão|Cortante|Perfurante/.test(tipo)) || (c.resisteTipo && c.resisteTipo.tipo === tipo) || (c.tempera && /Fogo|Frio/.test(tipo));
-      if (res && !this.ignoraRes) { n = Math.max(1, Math.floor(n / 2)); this.msg('  ' + alvo.nome + ' resiste ao dano (metade).', 'info'); }
     }
     if (c.fascinado) { delete c.fascinado; this.msg('  ' + alvo.nome + ' deixa de estar Fascinado.', 'info'); }
-    if (c.preso && c.preso.teiaMagica && tipo === 'Fogo') { delete c.preso; if (!c.encharcado) c.emChamas = true; this.msg('  A teia queima' + (c.encharcado ? '.' : ' e ' + alvo.nome + ' fica Em Chamas.'), 'erro'); }
+    if (tipo === 'Fogo' && (this.zonas || []).some(z => z.tipo === 'teia')) {   // o fogo queima a teia inteira e deixa Em Chamas quem estava preso nela
+      const z = this.naZona(alvo, 'teia');
+      if (z) {
+        this.removerZona(z); this.msg('  A teia inteira queima.', 'erro');
+        for (const x of this.unidades) if (this.naMesa(x) && x.cond.preso && x.cond.preso.teiaMagica && this.cels(x).some(k => hd(k, z.centro) <= z.raio)) { delete x.cond.preso; if (!x.cond.encharcado) { x.cond.emChamas = true; this.msg('  ' + x.nome + ' fica Em Chamas.', 'erro'); } this.ev({ tipo: 'estado', id: x.id }); }
+      }
+    }
     return danoB.call(this, alvo, n, tipo, fonte);
   };
   const danoBaseB = B.danoBase;
@@ -165,8 +177,8 @@
   const efeitosB = B.efeitosDoAcerto;
   B.efeitosDoAcerto = function (u, alvo, atq, r) {
     if (efeitosB) efeitosB.call(this, u, alvo, atq, r);
-    if (u.cond.chama && alvo.vivo) { const n = d(u.cond.chama.f); this.msg('  A Chama Perpétua queima ' + alvo.nome + ': ' + n + '.', 'acerto'); this.dano(alvo, n, 'Fogo', u); }
-    if (alvo.cond.vestes && u.vivo && atq.modo === 'corpo' && this.dist(u, alvo) <= 1) {
+    if (u.cond.chama && alvo.vivo && (u.ajudante || (atq.arma && atq.arma.id !== 'desarmado')) && atq.nome !== 'Arma Espiritual') { const n = d(u.cond.chama.f) * (r.crit ? 2 : 1); this.msg('  A Chama Perpétua queima ' + alvo.nome + ': ' + n + '.', 'acerto'); this.dano(alvo, n, 'Fogo', u); }
+    if (alvo.cond.vestes && u.vivo && r.acertou && this.dist(u, alvo) <= 1) {
       if (!u.cond.encharcado) u.cond.emChamas = true; this.msg('  As Vestes de Chamas incendeiam ' + u.nome + '.', 'erro');
       if (alvo.cond.vestes.dano) this.dano(u, d(6), 'Fogo', alvo);
     }
@@ -201,8 +213,8 @@
   const alvosExtra = (b, u, alvo, n, raio, alc) => [alvo].concat(b.unidades.filter(x => x !== alvo && x.lado === alvo.lado && b.ativo(x) && b.dist(alvo, x) <= raio && b.dist(u, x) <= alc && b.veAlvo(u, x)).sort((p, q) => b.dist(alvo, p) - b.dist(alvo, q))).slice(0, n);
   // teste de resistência de um alvo; devolve true se o efeito pega
   B.pega = function (x, res, mod, nome) {
-    if (x.cond.menteLivre && /Pavor|mente/.test(nome || '')) mod = (mod || 0) + 20;
-    const t = this.salvar(x, res, mod || 0, /Pavor/.test(nome || ''));
+    this.ctxMente = nome === 'mente'; let t;   // Libertar a Mente soma 20 contra medo, encanto, fascínio e confusão (em B.salvar)
+    try { t = this.salvar(x, res, mod || 0, /Pavor/.test(nome || '')); } finally { this.ctxMente = false; }
     this.msg('  ' + x.nome + (t.ok ? ' resiste (' + t.r + '≤' + t.v + ').' : ' não resiste (' + t.r + '>' + t.v + ').'), t.ok ? 'info' : 'acerto');
     return !t.ok;
   };
@@ -282,7 +294,7 @@
     if (/Constructo/.test(x.tipoTxt || '')) return semEfeito(this, x);
     if (!this.pega(x, 'fort')) return;
     if (s === 1) { x.cond.lento = { rodadas: 3 }; this.msg('  ' + x.nome + ' fica Lento por 3 rodadas.', 'acerto'); }
-    else { x.cond.petrificado = true; x.acao = false; x.mov = 0; delete x.cond.oculto; this.msg('  ' + x.nome + ' vira pedra' + (s === 2 ? ' por 1 minuto.' : ' até receber Restauração.'), 'morte'); }
+    else { x.cond.petrificado = s === 2 ? { rodadas: 6 } : true; x.acao = false; x.mov = 0; delete x.cond.oculto; this.msg('  ' + x.nome + ' vira pedra' + (s === 2 ? ' por 1 minuto.' : ' até receber Restauração.'), 'morte'); }
     this.ev({ tipo: 'estado', id: x.id });
   };
   EF.confundir = function (u, x, s) {
@@ -301,6 +313,7 @@
   };
   EF.enfeiticar = function (u, x, s) {
     if (imuneMente(x)) return semEfeito(this, x, 'sem mente');
+    if (this.semEncanto(x, u)) return;
     if (!this.pega(x, 'von', por(s, 0, -10, -20), 'mente')) return;
     x.cond.enfeiticado = { por: u.id }; this.sustentarF(u, 'enfeiticar', function () { if (x.cond.enfeiticado && x.cond.enfeiticado.por === u.id) delete x.cond.enfeiticado; });
     this.msg('  ' + x.nome + ' passa a tratar ' + u.nome + ' como amigo.', 'cura'); this.ev({ tipo: 'estado', id: x.id });
@@ -317,7 +330,7 @@
     });
   };
   EF.grilhoes_etereos = function (u, x, s) {
-    varios(this, u, 'grilhoes_etereos', x, s >= 3 ? alvosExtra(this, u, x, 99, 99, 10) : [x], s >= 3 ? 3 : 1, y => { if (this.pega(y, 'fort')) { y.cond.preso = { res: 'fort', rodadas: 3 }; this.ev({ tipo: 'estado', id: y.id }); this.msg('  Grilhões prendem ' + y.nome + ' por 3 rodadas.', 'acerto'); } });
+    varios(this, u, 'grilhoes_etereos', x, s >= 3 ? alvosExtra(this, u, x, 99, 99, 10) : [x], s >= 3 ? 3 : 1, y => { if (this.pega(y, 'fort')) { y.cond.preso = { res: 'fort', rodadas: 3, grilhao: true }; this.ev({ tipo: 'estado', id: y.id }); this.msg('  Grilhões prendem ' + y.nome + ' por 3 rodadas.', 'acerto'); } });
   };
   EF.imobilizar = function (u, x, s) {
     const mod = por(s, 0, -10, -20), n = Math.min(3, s);
@@ -344,8 +357,8 @@
     if (s < 3) { this.msg('  A mão invisível não tem força para manobras com menos de 3 sucessos.', 'info'); return; }
     const a = d(20) + u.atqBase + CC.mod(u.attr.int), b2 = d(20) + this.bonusManobra(x);
     if (a <= b2) { this.msg('  ' + x.nome + ' resiste ao empurrão (' + a + ' contra ' + b2 + ').', 'info'); return; }
-    const dest = this.destinoEmpurrao(u, x); if (!dest) { this.msg('  Não há para onde empurrar ' + x.nome + '.', 'info'); return; }
-    const ant = { q: x.pos.q, r: x.pos.r }, h = this.nivel(x); x.pos = { q: dest.q, r: dest.r }; this.ev({ tipo: 'mover', id: x.id, caminho: [ant, x.pos] }); this.msg('  A mão invisível empurra ' + x.nome + ' (' + a + ' contra ' + b2 + ').', 'acerto'); this.queda(x, h); this.verificarAgarrar();
+    if (!this.destinoEmpurrao(u, x)) { this.msg('  Não há para onde empurrar ' + x.nome + '.', 'info'); return; }
+    this.msg('  A mão invisível empurra ' + x.nome + ' (' + a + ' contra ' + b2 + ').', 'acerto'); this.empurrarPara(u, x, 2); this.verificarAgarrar();
   };
   EF.marionete = function (u, x, s) {
     if (/Constructo/.test(x.tipoTxt || '')) return semEfeito(this, x);
@@ -406,7 +419,7 @@
   EF.pavor = function (u, x, s) {
     for (const y of s >= 3 ? this.unidades.filter(y => y !== u && this.ativo(y) && this.dist(x, y) <= 4) : [x]) {
       if (imuneMente(y)) { semEfeito(this, y); continue; }
-      if (this.pega(y, 'von', 0, 'Pavor')) this.apavorarPor(y, u, s >= 3 ? 'apavorado' : 'assustado', s === 2 ? 10 : 3);
+      if (this.pega(y, 'von', 0, 'Pavor')) this.apavorarPor(y, u, s >= 3 ? 'apavorado' : 'assustado', s === 2 ? 6 : 3);   // 1 minuto: 6 rodadas
     }
   };
   EF.pele_de_pedra = function (u, x, s) {
@@ -414,7 +427,7 @@
   };
   EF.piso_escorregadio = function (u, p, s) {
     const criar = piche => {
-      const z = this.criarZona({ tipo: 'piso', centro: p, raio: 4, terreno: 'lama', piche, rod: 100 });
+      const z = this.criarZona({ tipo: 'piso', centro: p, raio: 4, terreno: 'lama', piche, rod: 60 });
       this.msg('  O chão fica ' + (z.piche ? 'pegajoso como piche.' : 'escorregadio.'), 'cura');
       for (const x of raioDe(this, p, 4)) this.entrarZona(x, z);
     };
@@ -428,13 +441,14 @@
   };
   EF.polimorfia = function (u, x, s) {
     if (!this.pega(x, 'fort', por(s, 0, -10, -20))) return;
-    this.durar(x, 'polimorfo', por(s, 3, 10, 100)); delete x.cond.emboscada; this.msg('  ' + x.nome + ' se transforma num animal inofensivo.', 'acerto');
+    this.durar(x, 'polimorfo', por(s, 3, 6, 60)); delete x.cond.emboscada; this.msg('  ' + x.nome + ' se transforma num animal inofensivo.', 'acerto');
   };
   EF.raio_fulminante = function (u, p, s) {
     const cels = this.celulasLinha(u.pos, p, 20), dano = rol(por(s, 2, 4, 6), 8); this.msg('  Dano da magia: ' + dano + ' de elétrico.', 'info');
     const fim = cels[cels.length - 1]; if (fim) this.fx('onda', null, null, '#bfe8ff', { ponto: fim, raio: 1 });
     for (const x of naArea(this, cels).filter(x => x !== u)) {
-      const metal = x.pj ? (['camisao', 'cota', 'brigantina', 'meia', 'completa', 'placas'].includes(x.equip.arm) || x.equip.esc !== 'nenhum' || x.equip.arma !== 'desarmado') : /armadura|cota|espada|machado|maça|lança|adaga/i.test(x.posses || '');
+      const metal = x.pj ? (['camisao', 'cota', 'brigantina', 'meia', 'completa', 'placas'].includes((CC.ARMADURAS[x.equip.arm] || {}).base || x.equip.arm) || x.equip.esc !== 'nenhum' || [x.equip.arma, x.equip.arma2].some(k => k && k !== 'desarmado' && !/^(bordao|funda|arco_curto|arco_longo)$/.test((CC.ARMAS[k] || {}).base || k)))   // o bordão, a funda e os arcos não são de metal
+        : /armadura|cota|espada|machado|maça|lança|adaga/i.test(x.posses || '');
       const mod = metal && s >= 2 ? (s === 2 ? -10 : -20) : 0;
       x.res.ref += mod; CC.danoRes(this, u, x, dano, 'Elétrico', ['ref', 'metade']); x.res.ref -= mod;
     }
@@ -466,7 +480,7 @@
     this.durar(x, 'sugestao', 3); this.msg('  ' + x.nome + ' aceita a sugestão e deixa o combate de lado por 3 rodadas.', 'acerto');
   };
   EF.teia = function (u, p, s) {
-    const z = this.criarZona({ tipo: 'teia', centro: p, raio: s === 1 ? 2 : 4, acido: s >= 3, rod: 100 });
+    const z = this.criarZona({ tipo: 'teia', centro: p, raio: s === 1 ? 2 : 4, acido: s >= 3, rod: 60 });
     this.msg('  Fios grossos tomam a área.', 'cura'); for (const x of raioDe(this, p, z.raio)) this.entrarZona(x, z);
   };
   EF.teleporte = function (u, p) {
@@ -490,7 +504,7 @@
     const lim = por(s, 8, 16, 24); this.fx('onda', null, null, '#fff0a0', { ponto: u.pos, raio: 6 });
     const l = this.inimigos(u).filter(x => this.ativo(x) && morto(x) && this.dist(u, x) <= 6 && this.veAlvo(u, x));
     if (!l.length) this.msg('  Não há mortos-vivos ao alcance.', 'info');
-    for (const x of l) { if (x.pv > lim) { semEfeito(this, x, 'PV demais'); continue; } if (this.pega(x, 'von')) this.apavorarPor(x, u, 'apavorado', 10); }
+    for (const x of l) { if (x.pv > lim) { semEfeito(this, x, 'PV demais'); continue; } if (this.pega(x, 'von', 0, 'Pavor')) this.apavorarPor(x, u, 'apavorado', 6); }   // 1 minuto: 6 rodadas
   };
   EF.andar_sobre_as_aguas = function (u, x, s) { for (const y of s >= 3 ? this.aliadosDe(u, x, 2) : [x]) { this.durar(y, 'ignoraTerreno', s === 1 ? 10 : 999); this.durar(y, 'sobreAguas', s === 1 ? 10 : 999); this.msg('  ' + y.nome + ' caminha sobre água e lama.', 'cura'); } };
   EF.aquietar_os_mortos = function (u, x, s) {
@@ -522,11 +536,11 @@
   };
   EF.bencao_braco = function (u, x, s) {
     const val = s >= 3 ? 2 : 1;
-    varios(this, u, 'bencao_braco', x, [x].concat(this.aliados(u).filter(y => y !== x && this.dist(u, y) <= 6)), por(s, 1, 3, 6), y => { y.cond.bencaoBraco = { valor: val, rodadas: 10 }; this.fx('aura', y, null, '#ffd86b'); this.msg('  ' + y.nome + ' recebe +' + val + ' nos ataques.', 'cura'); });
+    varios(this, u, 'bencao_braco', x, [x].concat(this.aliados(u).filter(y => y !== x && this.dist(u, y) <= 6)), por(s, 1, 3, 6), y => { y.cond.bencaoBraco = { valor: Math.max(val, (y.cond.bencaoBraco || {}).valor || 0), rodadas: 10 }; this.fx('aura', y, null, '#ffd86b'); this.msg('  ' + y.nome + ' recebe +' + val + ' nos ataques.', 'cura'); });
   };
   EF.bencao_fortaleza = function (u, x, s) {
     const val = s >= 3 ? 2 : 1;
-    varios(this, u, 'bencao_fortaleza', x, [x].concat(this.aliados(u).filter(y => y !== x && this.dist(u, y) <= 6)), por(s, 1, 3, 6), y => { y.cond.bencaoFort = { valor: val, rodadas: 10 }; this.fx('aura', y, null, '#a8c8ff'); this.msg('  ' + y.nome + ' recebe +' + val + ' de CA.', 'cura'); });
+    varios(this, u, 'bencao_fortaleza', x, [x].concat(this.aliados(u).filter(y => y !== x && this.dist(u, y) <= 6)), por(s, 1, 3, 6), y => { y.cond.bencaoFort = { valor: Math.max(val, (y.cond.bencaoFort || {}).valor || 0), rodadas: 10 }; this.fx('aura', y, null, '#a8c8ff'); this.msg('  ' + y.nome + ' recebe +' + val + ' de CA.', 'cura'); });
   };
   EF.oracao_cura = function (u, x, s) {
     const f = por(s, 4, 6, 8);
@@ -668,6 +682,7 @@
     }
     for (const k of ['aumentado', 'reduzido']) if (c[k] && --c[k].rodadas <= 0) this.desfazerTamanho(u);
     if (c.paralisado && c.paralisado.resave) { const rs = c.paralisado.resave, t = this.salvar(u, rs.res, rs.mod); if (t.ok) { delete c.paralisado; this.msg(u.nome + ' se liberta da paralisia.', 'info'); this.ev({ tipo: 'estado', id: u.id }); } }
+    if (c.petrificado && c.petrificado.rodadas && --c.petrificado.rodadas <= 0) { delete c.petrificado; this.msg(u.nome + ' volta a ser de carne.', 'info'); this.ev({ tipo: 'estado', id: u.id }); }
     if (c.preso && c.preso.rodadas && --c.preso.rodadas <= 0) { delete c.preso; this.msg(u.nome + ' deixa de estar Preso.', 'info'); }
     if (c.preso && c.preso.acido && !u.inconsciente) { const n = d(6); this.msg(u.nome + ' sofre o ácido da teia: ' + n + '.', 'erro'); this.dano(u, n, 'Ácido', null); }
   };
@@ -767,7 +782,9 @@
   B.sucessosReacao = function (h, op) {
     h.reacao = false; const id = op.magia;
     if (op.perg) { this.guardarMaos(h); const k = h.elenco.inv.indexOf(op.perg.id); if (k >= 0) h.elenco.inv.splice(k, 1); this.msg(h.nome + ' lê o pergaminho de ' + CC.MAGIAS[id].nome + ' (' + op.perg.s + ').', 'magia'); return op.perg.s; }
-    const c = CC.conjuracao(h.dados, 5); this.msg(h.nome + ' conjura ' + CC.MAGIAS[id].nome + ' (' + h.dados + 'd6: ' + c.rolls.join(',') + ' → ' + c.sucessos + ').', 'magia');
+    let lim = 5; if (h.poderAtivo && h.usos.poder > 0) { h.usos.poder--; h.poderAtivo = false; lim = 4; }   // o Poder Arcano vale também em Contramagia e Refletir
+    const c = CC.conjuracao(h.dados, lim); this.msg(h.nome + ' conjura ' + CC.MAGIAS[id].nome + ' (' + h.dados + 'd6: ' + c.rolls.join(',') + ' → ' + c.sucessos + ').', 'magia');
+    this.ev({ tipo: 'magia', de: h.id, magia: id, alvo: h.id, falha: !c.sucessos });
     if (!c.sucessos) { h.bloqueadas.add(id); this.msg(CC.MAGIAS[id].nome + ' falha e fica bloqueada até o descanso longo.', 'erro'); }
     return c.sucessos;
   };
@@ -777,10 +794,11 @@
     const e = this.escolherMagiaIA(u); if (!e) return false;
     const id = e.id, m = CC.MAGIAS[id], inata = !!u.usosInatos;
     u.acao = false; this.revelar(u, 'conjura');
+    if (m.alvo === 'inimigo' && e.alvo.id && this.santuarioBloqueia(u, e.alvo)) return true;   // Santuário vale também contra magia
     const c = inata ? { rolls: [], sucessos: 1 } : CC.conjuracao(u.dados, 5), s = c.sucessos;
     if (inata) u.usosInatos[id]--;
     this.msg(u.nome + ' conjura ' + m.nome + (inata ? ' (magia inata).' : ' (' + u.dados + 'd6: ' + c.rolls.join(',') + ' → ' + s + ' sucesso' + (s === 1 ? '' : 's') + ').'), 'magia');
-    this.ev({ tipo: 'magia', de: u.id, magia: id, alvo: e.alvo.q !== undefined ? e.alvo : e.alvo.id });
+    this.ev({ tipo: 'magia', de: u.id, magia: id, alvo: e.alvo.q !== undefined ? e.alvo : e.alvo.id, falha: s === 0 });
     if (s === 0) { u.bloqueadas.add(id); this.msg(m.nome + ' falha.', 'info'); return true; }
     for (const h of this.unidades.filter(x => x.pj && x.lado !== u.lado)) {
       const op = this.opcoesContra(h, 'contramagia'); if (!op.length || !this.veAlvo(h, u)) continue;
@@ -807,6 +825,18 @@
       }
     }
     this.palavraOrdem = ['largue', 'caia', 'pare'][d(3) - 1]; this.escolha = null;
+    if (u.hab && u.hab.flauta) {   // Flauta mágica: a melodia alcança todos os inimigos a até 18 m, cada um com o seu teste de Vontade
+      for (const x of this.inimigos(u).filter(x => this.ativo(x) && this.dist(u, x) <= 12)) {
+        if (imuneMente(x)) { semEfeito(this, x); continue; }
+        if (!this.pega(x, 'von', 0, id === 'pavor' ? 'Pavor' : id === 'enfeiticar' ? 'mente' : '')) continue;
+        if (id === 'pavor') this.apavorarPor(x, u, 'assustado', 3);
+        else if (id === 'enfeiticar') { x.cond.enfeiticado = { por: u.id }; this.msg('  ' + x.nome + ' passa a tratar ' + u.nome + ' como amigo.', 'erro'); }
+        else if (x.pv > 8) this.msg('  ' + x.nome + ' tem PV demais para adormecer.', 'info');
+        else { x.inconsciente = true; x.dormindo = true; this.msg('  ' + x.nome + ' adormece.', 'erro'); this.baixa(x); }
+        this.ev({ tipo: 'estado', id: x.id });
+      }
+      this.checarFim(); return true;
+    }
     this.efeitoMagia(u, id, alvo, s);
     return true;
   };
@@ -816,7 +846,7 @@
     if (u.pj && !this.emReacao) {
       for (const x of this.unidades.filter(x => !x.pj && x.lado !== u.lado && this.ativo(x) && x.reacao !== false && (x.magias || []).includes('contramagia') && !x.bloqueadas.has('contramagia') && this.veAlvo(x, u))) {
         const inata = !!x.usosInatos; if (inata && !(x.usosInatos.contramagia > 0)) continue;
-        x.reacao = false; const sc = inata ? 3 : CC.conjuracao(x.dados, 5).sucessos; if (inata) x.usosInatos.contramagia--;
+        x.reacao = false; const sc = inata ? 3 : CC.conjuracao(x.dados, 5).sucessos; if (inata) x.usosInatos.contramagia--; else if (!sc) x.bloqueadas.add('contramagia');
         this.msg(x.nome + ' usa Contramagia (' + sc + ' sucesso' + (sc === 1 ? '' : 's') + ').', 'magia');
         if (sc > s) { this.msg('A magia de ' + u.nome + ' é desfeita.', 'erro'); return; }
         break;
@@ -875,7 +905,7 @@
     const c = CC.custoConjurarCidade(id, m); if ((e.ouro || 0) < c) return 'faltam ' + c + ' mo para os ingredientes';
     if (m === 'ler_as_estrelas' && CC.efeitosDia.estrelasUsada > 0) return 'só uma vez por semana';
     if (m === 'ressurreicao') { if (e.xp - CC.XP_NIVEL[e.nivel - 1] < 5000) return 'exige 5.000 XP acima do mínimo do nível'; if (!CC.ELENCO.some(x => x.morto && !x.perdido && (x.mortoDias || 0) <= 2)) return 'ninguém morto há três dias ou menos'; }
-    if (alvo !== undefined && alvo !== null) { const a = elen(alvo); if (m === 'quebrar_a_febre' && !a.doente) return a.nome + ' não está Doente'; if (m === 'quebrar_a_maldicao' && !a.licantropia && !((a.equip || {}).maldito || []).length) return a.nome + ' não carrega maldição'; if (m === 'restauracao' && !a.doente) return a.nome + ' não tem lesão que a magia desfaça'; }
+    if (alvo !== undefined && alvo !== null) { const a = elen(alvo); if (m === 'quebrar_a_febre' && !a.doente) return a.nome + ' não está Doente'; if (m === 'quebrar_a_febre' && (CC.doencaDe(a) || {}).persistente) return 'a ' + a.doente.nome + ' só cede a Restauração ou Quebrar a Maldição'; if (m === 'quebrar_a_maldicao' && !(CC.doencaDe(a) || {}).persistente && !a.licantropia && !((a.equip || {}).maldito || []).length) return a.nome + ' não carrega maldição'; if (m === 'restauracao' && !a.doente) return a.nome + ' não tem lesão que a magia desfaça'; }
     return '';
   };
   const EF_CIDADE = {
@@ -883,7 +913,7 @@
     bendizer_as_aguas: (e, a, s) => { const n = por(s, 1, 2, 4); for (let i = 0; i < n; i++) e.inv.push('O:agua_benta'); return 'O templo recebe o rito: ' + n + ' frasco(s) de água benta.'; },
     criar_agua_e_alimento: (e, a, s) => { const n = por(s, 2, 6, 12), g = grupo(); for (let i = 0; i < n; i++) CC.darRacoes(g[i % g.length], 1); return 'Surgem água e pão: ' + n + ' dia(s) de ração, divididos entre o grupo.'; },
     quebrar_a_febre: (e, a) => { const n = a.doente.nome; a.doente = null; return a.nome + ' deixa de estar Doente (' + n + ').'; },
-    quebrar_a_maldicao: (e, a, s) => { const itens = (a.equip || {}).maldito || []; if (itens.length) { const forca = Math.max(...itens.map(k => ({ incomum: 1, raro: 2, lendario: 3 })[CC.ENC[k].rar])); if (s <= forca) return 'A maldição do item carrega ' + forca + ' sucesso(s) e resiste: é preciso obter mais que isso.'; const l = CC.quebrarMaldicaoItens(a); return 'A maldição de ' + a.nome + ' é desfeita: ' + l.join(', ') + ' já pode ser removido. O item continua amaldiçoado.'; } if (s < 2) return 'A maldição carrega 1 sucesso e resiste: é preciso obter mais que ela.'; a.licantropia = null; return 'A maldição de ' + a.nome + ' é desfeita.'; },
+    quebrar_a_maldicao: (e, a, s) => { const itens = (a.equip || {}).maldito || []; if (itens.length) { const forca = Math.max(...itens.map(k => ({ incomum: 1, raro: 2, lendario: 3 })[CC.ENC[k].rar])); if (s <= forca) return 'A maldição do item carrega ' + forca + ' sucesso(s) e resiste: é preciso obter mais que isso.'; const l = CC.quebrarMaldicaoItens(a); return 'A maldição de ' + a.nome + ' é desfeita: ' + l.join(', ') + ' já pode ser removido. O item continua amaldiçoado.'; } if (s < 3) return 'A maldição carrega 2 sucessos e resiste: é preciso obter mais que isso.'; if ((CC.doencaDe(a) || {}).persistente) a.doente = null; a.licantropia = null; return 'A maldição de ' + a.nome + ' é desfeita.'; },
     restauracao: (e, a) => { const n = a.doente.nome; a.doente = null; return 'A lesão de ' + a.nome + ' é desfeita (' + n + ').'; },
     ressurreicao: (e, a) => { a.morto = false; a.perdido = false; a.mortoDias = null; a.pvAtual = 1; a.doente = null; a.licantropia = null; return a.nome + ' volta à vida com 1 PV e espera na Taverna.'; },
     ler_as_estrelas: (e, a, s, esc) => { const l = String(esc).split('|'), per = l[0]; const lista = s >= 3 ? [...new Set(l.concat(CC.periciasTodas().filter(p => CC.treinada(CC.criarDoElenco(e.id, 0), p))))].slice(0, 3) : [per]; e.estrelas = lista; CC.efeitosDia.estrelasUsada = 7; return e.nome + ' soma 4 a um teste de ' + lista.join(', ') + ' nos próximos sete dias.'; },

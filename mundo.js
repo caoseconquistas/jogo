@@ -144,9 +144,9 @@
     return r;
   };
   // Ajudante morre a 0 PV, sem teste de resistência.
-  const danoB = B.dano;
-  B.dano = function (alvo, n, tipo, fonte) {
-    if (alvo.ajudante && alvo.vivo && alvo.pv - n <= 0 && n > 0 && !alvo.vidaExtra && !alvo.resguardo) { this.msg(alvo.nome + ' sofre ' + n + ' de ' + (tipo || 'dano') + '.', 'acerto'); this.ev({ tipo: 'dano', id: alvo.id, n }); this.morrer(alvo, 'morre'); this.baixa(alvo); this.checarFim(); return true; }
+  const danoB = B.danoBase;
+  B.danoBase = function (alvo, n, tipo, fonte) {
+    if (alvo.ajudante && alvo.vivo && alvo.pv - n <= 0 && n > 0) { this.msg(alvo.nome + ' sofre ' + n + ' de ' + (tipo || 'dano') + '.', 'acerto'); this.ev({ tipo: 'dano', id: alvo.id, n }); this.morrer(alvo, 'morre'); this.checarFim(); return true; }
     return danoB.apply(this, arguments);
   };
   // O combate acaba em derrota quando não resta aventureiro de pé, mesmo que um ajudante continue.
@@ -423,11 +423,12 @@
     comer(); const rel = [];
     for (const e of grupo()) {
       const u = CC.criarDoElenco(e.id, 0), l = [];
-      if (e.doente) { l.push('Doente: o descanso não devolve PV'); } else { const g = Math.min(u.pvMax - u.pv, u.nivel); e.pvAtual = u.pv + g; l.push('recupera ' + g + ' PV'); }
+      if (e.doente) l.push('Doente: o descanso não devolve PV', ...CC.diaDoente(e)); else { const g = Math.min(u.pvMax - u.pv, u.nivel); e.pvAtual = u.pv + g; l.push('recupera ' + g + ' PV'); }
       e.usos = null; e.bloqueadas = []; e.precePronta = true; delete e.vidaExtra; l.push('magias e usos diários renovados');
       rel.push(e.nome + ': ' + l.join(', ') + '.');
     }
     delete E.lar; secar();
+    CC.contarMortos().forEach(x => rel.push(x.nome + ' ' + x.txt));
     rel.push(...CC.pagarSalarios(1)); CC.dia++; CC.passarDia();
     CC.salvar();   // o jogo grava depois de um descanso longo
     return { ok: true, txt: (protegido ? 'Nada cruza a linha de sal. ' : '') + rel.join(' ') };

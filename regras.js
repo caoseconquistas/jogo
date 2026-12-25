@@ -45,7 +45,7 @@
     azagaia: { nome: 'Azagaia', dano: '1d6', tipo: 'Perfurante', mao: 1, cat: 'corpo', arr: 15, preco: 3 },
     espada_longa: { nome: 'Espada longa', dano: '1d8', tipo: 'Cortante', mao: 1, cat: 'corpo', espada: true, preco: 15 },
     mangual: { nome: 'Mangual', dano: '1d8', tipo: 'Contusão', mao: 1, cat: 'corpo', preco: 12 },
-    espada_bastarda: { nome: 'Espada bastarda', dano: '1d8', tipo: 'Cortante', mao: 1, cat: 'corpo', espada: true, preco: 30 },
+    espada_bastarda: { nome: 'Espada bastarda', dano: '1d8', dano2: '1d10', tipo: 'Cortante', mao: 1, cat: 'corpo', espada: true, preco: 30 },
     bordao: { nome: 'Bordão', dano: '1d6', tipo: 'Contusão', mao: 2, cat: 'corpo', preco: 0 },
     pique: { nome: 'Pique', dano: '1d8', tipo: 'Perfurante', mao: 2, cat: 'corpo', alc: 3, preco: 5 },
     machado_batalha: { nome: 'Machado de batalha', dano: '1d10', tipo: 'Cortante', mao: 2, cat: 'corpo', machado: true, preco: 20 },
@@ -129,6 +129,12 @@
     const e = u.equip, a = CC.ARMAS[e.arma], b = e.arma2 && CC.ARMAS[e.arma2];
     return !!(a && b && e.arma !== 'desarmado' && a.cat === 'corpo' && a.mao === 1 && b.cat === 'corpo' && b.mao === 1 && e.esc === 'nenhum');
   };
+  // Espada bastarda: 1d10 com as duas mãos, quando a outra mão está livre. Preso ou Agarrado, só se luta com uma mão.
+  CC.duasMaos = u => {
+    const e = u.equip, a = CC.ARMAS[e.arma], c = u.cond || {};
+    return !!(a && a.dano2 && !e.arma2 && (!e.esc || e.esc === 'nenhum') && !c.preso && !c.agarrado);
+  };
+  CC.danoTexto = a => a.dano + (a.dano2 ? ' (' + a.dano2 + ' com as duas mãos)' : a.base === 'azagaia' && !a.magica ? ' (1d4 corpo a corpo)' : '');
   CC.armaPermitida = (classe, armaId) => CC.CLASSES[classe].armas(CC.ARMAS[armaId]);
 
   /* ---------- magias (Livro do Jogador, cap. Magia) ---------- */
@@ -327,8 +333,8 @@
     if (modo === 'corpo') {
       if (c === 'guerreiro') b += (n >= 2 ? 1 : 0) + (n >= 6 ? 1 : 0) + (n >= 9 ? 1 : 0);
       if (c === 'meioorc') b += (n >= 2 ? 1 : 0) + (n >= 5 ? 1 : 0) + (n >= 9 ? 1 : 0);
-      if (c === 'anao' && (arma.machado || arma.martelo)) b += (n >= 2 ? 1 : 0) + (n >= 6 ? 1 : 0) + (n >= 8 ? 1 : 0);
     }
+    if (c === 'anao' && (arma.machado || arma.martelo)) b += (n >= 2 ? 1 : 0) + (n >= 6 ? 1 : 0) + (n >= 8 ? 1 : 0);   // Mão de Anão: vale também para a machadinha arremessada
     return b;
   };
 

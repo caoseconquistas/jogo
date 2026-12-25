@@ -159,7 +159,7 @@
     const comum = { nome: x.nome, preco: x.preco, kg: x.kg, enc: x.k, desc: x.desc };
     if (x.tipo === 'arma' || x.tipo === 'cajado') {
       const b = CC.ARMAS[x.base || 'bordao'], a = Object.assign({}, b, comum, { base: x.base || 'bordao', id: x.base || 'bordao', magica: true, atq: x.atq || 0, sup: false, prata: !!b.prata });
-      if (x.dano) a.dano = x.dano;
+      if (x.dano) { a.dano = x.dano; if (a.dano2) a.dano2 = x.k === 'ealdwin' ? '2d10' : a.dano2; }
       if (x.tipo === 'cajado') { a.mao = 1; a.cajado = true; a.preco = x.preco; }
       if (x.arr) a.arr = x.arr;
       if (x.alc) a.alc = x.alc;
@@ -336,7 +336,7 @@
       const arma = a.arma; if (!arma || !arma.enc) continue;
       const x = ENC[arma.enc];
       if (a.modo === 'arremesso' && x.danoArr) { const dn = CC.lerDano(x.danoArr); dn.tipo = arma.tipo; a.dano = dn; }
-      if (x.k === 'ealdwin' && u.equip.esc === 'nenhum' && !u.equip.arma2) { const dn = CC.lerDano('2d10'); dn.tipo = arma.tipo; a.dano = dn; }
+      if (x.k === 'ealdwin' && CC.duasMaos(u)) { const dn = CC.lerDano('2d10'); dn.tipo = arma.tipo; a.dano = dn; }
     }
     return l;
   };
@@ -373,22 +373,33 @@
   B.largarArremessada = function (u, alvo, atq) { if (atq.arma && atq.arma.enc && ENC[atq.arma.enc].volta) return; return largar.call(this, u, alvo, atq); };
 
   /* ---------- dano, resistências, imunidades ---------- */
+  const fontesDanoB = B.fontesDano;
+  B.fontesDano = function (alvo, tipo) {
+    const f = fontesDanoB.call(this, alvo, tipo);
+    if (alvo.pj && !alvo.ajudante) {
+      for (const x of usa(alvo, 'vuln')) if (x.vuln.includes(tipo)) f.vul.push(x.nome);
+      for (const x of usa(alvo, 'meio')) if (x.meio.includes(tipo)) f.res.push(x.nome);
+      if (alvo.cond.diamante) f.res.push('Diamante');
+    }
+    if (alvo.meioFisico && /Contus|Cortante|Perfurante/i.test(tipo || '')) f.res.push('estatueta');
+    return f;
+  };
+  const danoBaseB = B.danoBase;
+  B.danoBase = function (alvo, n, tipo, fonte) {   // Teimosia: fica com 1 PV no lugar de 0
+    if (alvo.pj && !alvo.ajudante && n >= alvo.pv && alvo.pv > 0 && usa(alvo, 'teimosia').length && !alvo.usos.it_teimosia) {
+      alvo.usos.it_teimosia = 1; this.msg('Teimosia: ' + alvo.nome + ' se recusa a cair e fica com 1 PV.', 'cura'); n = alvo.pv - 1;
+      if (n <= 0) return false;
+    }
+    return danoBaseB.call(this, alvo, n, tipo, fonte);
+  };
   const danoB = B.dano;
   B.dano = function (alvo, n, tipo, fonte) {
     if (alvo.pj && !alvo.ajudante && n > 0) {
       const c = alvo.cond;
       if (c.nevoa && /Contus|Cortante|Perfurante/i.test(tipo || '')) { this.msg('  O golpe atravessa a névoa: ' + alvo.nome + ' não sofre dano.', 'info'); return false; }
-      if (usa(alvo, 'vuln').some(x => x.vuln.includes(tipo))) { n *= 2; this.msg('  ' + alvo.nome + ' é vulnerável a ' + tipo.toLowerCase() + ': o dobro.', 'erro'); }
-      if (usa(alvo, 'meio').some(x => x.meio.includes(tipo)) || c.diamante) { n = Math.floor(n / 2); this.msg('  ' + alvo.nome + ' resiste ao dano' + (tipo ? ' de ' + tipo.toLowerCase() : '') + ': ' + n + '.', 'info'); }
       if (tipo === 'Fogo' || tipo === 'Ácido') alvo.trollSuspenso = true;
       for (const x of usa(alvo, 'grito')) if (!alvo.gritou) { alvo.gritou = true; this.msg('O ' + x.nome + ' de ' + alvo.nome + ' solta um grito que se ouve a 90 m.', 'erro'); }
-      // Teimosia: fica com 1 PV no lugar de 0
-      if (n >= alvo.pv + (alvo.vidaExtra || 0) && alvo.pv > 0 && usa(alvo, 'teimosia').length && !(alvo.usos.it_teimosia)) {
-        alvo.usos.it_teimosia = 1; this.msg('Teimosia: ' + alvo.nome + ' se recusa a cair e fica com 1 PV.', 'cura'); n = alvo.pv - 1 + (alvo.vidaExtra || 0);
-        if (n <= 0) return false;
-      }
     }
-    if (alvo.meioFisico && /Contus|Cortante|Perfurante/i.test(tipo || '')) n = Math.floor(n / 2);
     return danoB.call(this, alvo, n, tipo, fonte);
   };
   const MENTAIS = /enfeiticar|sugestao|marionete|confundir|fascinar|pavor|ordem|detectar_pensamentos|palavra_dolorosa|nome_verdadeiro/;
@@ -396,7 +407,7 @@
   B.salvar = function (alvo, tipo, mod, medo) {
     let m = mod || 0;
     if (alvo.pj && !alvo.ajudante) {
-      if (tipo === 'ref' && this.emArea && usa(alvo, 'cobertura').length) m += 10;   // Baluarte: Meia Cobertura
+      if (tipo === 'ref' && this.emArea && usa(alvo, 'cobertura').length) m += 15;   // Baluarte: Meia Cobertura (+15 em Reflexos contra área)
       if (medo) m += soma(alvo, 'resMedo') + (alvo.cond.brio || 0) + (alvo.cond.tambor ? 10 : 0);
       if (this.magiaAtual && MENTAIS.test(this.magiaAtual)) m += soma(alvo, 'resMente');
       if (this.ctxDoenca) m += soma(alvo, 'resDoenca');
@@ -528,7 +539,7 @@
       let s = p.s, rolagem = '';
       if (!s) { const c = CC.conjuracao(Math.max(1, u.dados), 5); s = c.sucessos; rolagem = ' (' + Math.max(1, u.dados) + 'd6: ' + c.rolls.join(',') + ' → ' + s + ')'; }
       this.msg(u.nome + ' usa ' + x.nome + ': ' + m.nome + (p.s ? ' (' + s + ' sucesso' + (s === 1 ? '' : 's') + ')' : rolagem) + '.', 'magia');
-      this.revelar(u, 'conjura'); this.ev({ tipo: 'magia', de: u.id, magia: magiaId, alvo: alvo.q !== undefined ? alvo : alvo.id });
+      this.revelar(u, 'conjura'); this.ev({ tipo: 'magia', de: u.id, magia: magiaId, alvo: alvo.q !== undefined ? alvo : alvo.id, falha: !s || s < (p.s ? 1 : (m.min || 1)) });
       if (!s || s < (p.s ? 1 : (m.min || 1))) { this.msg(m.nome + ' falha; o uso é gasto.', 'erro'); return true; }
       this.efeitoMagia(u, magiaId, alvo, s);
       return true;
@@ -564,7 +575,7 @@
       case 'pifaro': for (const y of this.inimigos(u).filter(y => this.ativo(y) && /Animal/.test(y.tipoTxt || '') && y.pv <= 8 && this.dist(u, y) <= 6)) { const t = this.salvar(y, 'von', 0); if (!t.ok) { y.cond.fascinado = { rodadas: 10 }; this.msg('  ' + y.nome + ' fica Fascinado.', 'acerto'); } else this.msg('  ' + y.nome + ' resiste.', 'info'); } break;
       case 'afiar': u.cond.afiada = true; this.msg('  A arma ganha +1d4 de dano em cada acerto por 1 hora.', 'info'); break;
       case 'calice': delete u.cond.envenenado; delete u.cond.doente; delete u.cond.fatigado; this.curar(u, rol(2, 4)); break;
-      case 'tambor': for (const y of aliados(12)) y.cond.tambor = 10; this.msg('  Aliados a até 18 m: +1 no ataque e +10 contra medo por 1 minuto.', 'info'); for (const y of aliados(12)) if (y.pj) CC.recalcular(y); break;
+      case 'tambor': for (const y of aliados(12)) y.cond.tambor = 6; this.msg('  Aliados a até 18 m: +1 no ataque e +10 contra medo por 1 minuto.', 'info'); for (const y of aliados(12)) if (y.pj) CC.recalcular(y); break;
       case 'tapete': u.alto = true; u.deslVoo = 9; u.mov = Math.max(u.mov, 6); this.msg('  ' + u.nome + ' flutua sobre o tapete.', 'info'); break;
       case 'voar': u.alto = true; u.deslVoo = 9; u.mov = Math.max(u.mov, 6); this.msg('  ' + u.nome + ' voa.', 'info'); break;
       case 'estatua': if (!chamar(this, u, null, P.a.est)) this.msg('  Não há espaço.', 'erro'); break;

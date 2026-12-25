@@ -49,6 +49,8 @@
     CC.limparObjetosRemovidos();
     for (const e of CC.ELENCO) {
       if (e.magias) { const n = e.magias.length; e.magias = e.magias.filter(existe); if (e.magias.length < n) e.magiasPerdidas = (e.magiasPerdidas || 0) + n - e.magias.length; }
+      // quem conhece menos magias do que a tabela da classe permite (o Druida e o Gnomo tinham listas incompletas) escolhe as que faltam
+      if (CC.CLASSES[e.classe] && CC.CLASSES[e.classe].conj && CC.POOL_MAGIA[e.classe]) { const falta = CC.limiteMagias(e.classe, e.nivel) - (e.magias || []).length; if (falta > (e.magiasPerdidas || 0)) { e.magias = e.magias || []; e.magiasPerdidas = falta; } }
       e.bloqueadas = (e.bloqueadas || []).filter(existe);
       e.inv = (e.inv || []).filter(i => {
         const p = i.split(':'); if ((p[0] !== 'S' && p[0] !== 'W') || (existe(p[1]) && !CC.SO_ANTES.includes(p[1]))) return true;

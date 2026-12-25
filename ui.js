@@ -82,7 +82,7 @@
         som(e.acertou ? (e.crit ? 'critico' : 'acerto') : 'erro');
         if (e.acertou) { if (t.pos) UI.animar(t.id, 'f', 260); if (e.crit) { UI.tremor = { t: performance.now(), dur: 280, f: 7 }; } }
         else if (e.modo === 'corpo' || true) { if (!t.inconsciente) { const d = { x: pt.x + dir * 9 * K1, y: pt.y }; tween(t, pt, d, 80, false).then(() => tween(t, d, pt, 120, false)).then(() => { delete UI.rx[t.id]; }); } }
-        if (e.acertou) { UI.flash[t.id] = 1; setTimeout(() => delete UI.flash[t.id], 120); } else flut(t, e.espelho ? 'cópia!' : e.imune ? 'só prata!' : 'errou', e.espelho ? '#d0b8ff' : e.imune ? '#9fb4d8' : '#c8c0aa');
+        if (e.acertou) { UI.flash[t.id] = 1; setTimeout(() => delete UI.flash[t.id], 120); } else flut(t, e.espelho ? 'cópia!' : e.imune ? 'imune!' : 'errou', e.espelho ? '#d0b8ff' : e.imune ? '#9fb4d8' : '#c8c0aa');
         await esp(150); delete UI.rx[a.id]; continue;
       }
       if (e.tipo === 'magia') {
@@ -91,6 +91,9 @@
         if (typeof e.alvo === 'string') pt = b.escondido(b.u(e.alvo)) ? pa : pos2(b.u(e.alvo)); else pt = cel2px(e.alvo.q, e.alvo.r);
         const mg = CC.MAGIAS[e.magia], fm = FXM[e.magia] || {}, cor = fm.proj || fm.raio || fm.aura || (mg.tipo === 'divina' ? '#ffe9a0' : '#c59aff');
         const eu = typeof e.alvo === 'string' && e.alvo === e.de;
+        if (e.falha) {   // a magia se desfaz na mão do conjurador: som próprio, sem brilho nem projétil
+          UI.animar(a.id, 'c', 500); som('falha'); fxAdd({ k: 'burst', dur: 420, x: pa.x, y: pa.y - 26, cor: '#6b6474' }); flut(a, 'A magia falhou', '#b9a9c4'); await esp(620); continue;
+        }
         if (!eu) UI.olhar(a, pt); UI.animar(a.id, 'c', 900); som(/fogo|chama|ardente|sopro/.test(e.magia) ? 'fogo' : /raio|faisca|relamp/.test(e.magia) ? 'raio' : mg.tipo === 'divina' ? 'divina' : 'magia');
         fxAdd({ k: 'aura', dur: 900, x: pa.x, y: pa.y, cor }); await esp(340);   // o conjurador brilha
         if (!eu) {
@@ -297,7 +300,7 @@
   /* Cada ação vira um botão com ícone. O detalhe (e o motivo de estar bloqueada) aparece ao passar o ponteiro. */
   const ACOES = [   // [texto do botão, ícone, grupo: 1 atacar, 2 mover, 3 magias e itens, 4 táticas]
     [/^Mover/, 'a_mover', 2], [/^Atacar/, 'a_atacar', 1], [/^Investida/, 'a_investida', 1], [/^Atq\. concentrado/, 'a_concentrado', 1], [/^Manobra/, 'a_manobra', 1], [/^Fugir/, 'a_fugir', 4], [/^Correr/, 'a_correr', 2], [/^Esconder/, 'a_esconder', 2], [/^(Subir|Descer)/, 'a_subir', 2],
-    [/^Livrar/, 'a_livrar', 4], [/^Soltar/, 'a_soltar', 4], [/^Apanhar/, 'a_apanhar', 4], [/^Recarregar/, 'a_recarregar', 1], [/^Escapar/, 'a_escapar', 4], [/^(Encarar|Desviar o olhar)/, 'a_olhar', 4], [/^Defesa/, 'a_defesa', 4], [/^Estancar/, 'a_estancar', 4], [/^Rolar ao chão/, 'a_fogo', 4],
+    [/^Livrar/, 'a_livrar', 4], [/^Soltar/, 'a_soltar', 4], [/^Apanhar/, 'a_apanhar', 4], [/^Recarregar/, 'a_recarregar', 1], [/^(Escapar|Arrancar)/, 'a_escapar', 4], [/^(Encarar|Desviar o olhar)/, 'a_olhar', 4], [/^Defesa/, 'a_defesa', 4], [/^Estancar/, 'a_estancar', 4], [/^Rolar ao chão/, 'a_fogo', 4],
     [/^Grimório/, 'a_grimorio', 3], [/Poder (Divino|Arcano)|^Desistir do poder/, 'a_poder', 3], [/Fúria/, 'a_furia', 3], [/^Cura pelas/, 'a_cura', 3], [/^(Metamorfose|Forma normal)/, 'a_forma', 3], [/^(Beber|Dar poção)/, 'a_beber', 3], [/^Ler/, 'a_ler', 3], [/^Arremessar/, 'a_arremessar', 1], [/^Soprar/, 'a_sopro', 3],
     [/^(Apagar luz|Acender)/, 'a_luz', 4], [/^Procurar/, 'a_procurar', 4], [/^Desarmar/, 'a_desarmar', 4], [/^Equipamento/, 'a_equip', 4], [/^Empunhar/, 'a_empunhar', 4], [/Dado de Osvald/, 'a_dado', 4], [/Estrela de Sigrun/, 'a_estrela', 4],
     [/^Terminar vez/, 'a_fim', 9], [/^Encerrar rodada/, 'a_rodada', 9], [/^Role a iniciativa/, 'a_dado', 9], [/^Turno dos inimigos/, 'a_rodada', 9]
@@ -338,7 +341,7 @@
       el.appendChild(btn('Atacar', u.atqAj.nome, () => { UI.modo = 'atacar'; UI.atqIdx = 0; dica('Clique num inimigo marcado em vermelho.'); atualizar(); }, { on: UI.modo === 'atacar', off: !tem }));
       el.appendChild(btn('Defesa total', 'ataques c/ desvantagem', () => executar(() => b.defesaTotal(u)), { off: !tem }));
       el.appendChild(btn('Correr', b.motivoNaoCorrer(u) || 'troca a ação por +' + b.deslHex(u) + ' hex', () => executar(() => b.correr(u)).then(() => { UI.modo = 'mover'; atualizar(); }), { off: !!b.motivoNaoCorrer(u) }));
-      if (u.cond.preso) el.appendChild(btn('Escapar', 'CD 12', () => executar(() => b.escapar(u)).then(() => proximoOuFim()), { off: !tem }));
+      if (u.cond.preso) el.appendChild(btn('Escapar', u.cond.preso.res ? 'repete o teste de Fortitude' : 'Atletismo ou Acrobacia CD ' + (u.cond.preso.cd || 12), () => executar(() => b.escapar(u)).then(() => proximoOuFim()), { off: !tem }));
       el.appendChild(btn('Terminar vez', '', () => passarVez(u), { cls: 'fim' }));
     } else if (u && u.pj && !u.inconsciente && !u.cond.petrificado) {
       const aqs = b.ataquesDe(u), tem = u.acao;
@@ -353,12 +356,13 @@
       el.appendChild(btn('Atq. concentrado', 'crítico 18–20', () => { UI.atqIdx = 0; UI.modo = 'conc'; dica('Sem mover. Escolha o alvo.'); atualizar(); }, { on: UI.modo === 'conc', off: !tem || u.moveu }));
       { const pode = b.podeEsconder(u); el.appendChild(btn('Esconder-se', u.cond.oculto ? 'Oculto' : (pode ? 'Furtividade vs Percepção' : b.motivoNaoEsconder(u)), () => executar(() => b.esconder(u)).then(() => proximoOuFim()), { off: !pode })); }
       if (u.recarregando) el.appendChild(btn('Recarregar', 'a besta', () => executar(() => b.recarregar(u)).then(() => proximoOuFim()), { off: !tem }));
-      if (u.cond.preso) el.appendChild(btn('Escapar', 'CD 12', () => executar(() => b.escapar(u)).then(() => proximoOuFim()), { off: !tem }));
+      if (u.cond.preso) el.appendChild(btn('Escapar', u.cond.preso.res ? 'repete o teste de Fortitude' : 'Atletismo ou Acrobacia CD ' + (u.cond.preso.cd || 12), () => executar(() => b.escapar(u)).then(() => proximoOuFim()), { off: !tem }));
       if (b.unidades.some(x => x.lado !== u.lado && x.hab && x.hab.olhar && b.naMesa(x) && !b.escondido(x))) el.appendChild(btn(u.cond.desviaOlhar ? 'Encarar' : 'Desviar o olhar', u.cond.desviaOlhar ? 'volta a ver o inimigo' : 'imune ao olhar; ataca c/ desv.', () => executar(() => b.desviarOlhar(u, !u.cond.desviaOlhar)), { on: !!u.cond.desviaOlhar }));
       el.appendChild(btn('Defesa total', 'ataques c/ desvantagem', () => executar(() => b.defesaTotal(u)), { off: !tem }));
       el.appendChild(btn('Correr', b.motivoNaoCorrer(u) || 'troca a ação por +' + b.deslHex(u) + ' hex', () => executar(() => b.correr(u)).then(() => { UI.modo = 'mover'; atualizar(); }), { off: !!b.motivoNaoCorrer(u) }));
       if (u.hab && u.hab.voo && !(u.hab.sucubo && u.aparencia === 'humana')) el.appendChild(u.alto ? btn('Descer', 'pousa; gasta todo o movimento', () => executar(() => b.descer(u)), { off: u.mov <= 0 }) : btn('Subir', 'só voadores o atingem em corpo a corpo; gasta todo o movimento', () => executar(() => b.subir(u)), { off: u.mov <= 0 }));
       if (u.pj && !u.forma && b.unidades.some(x => x.vivo && x.lado === u.lado && x.cond.sangrando && (x === u || b.dist(u, x) <= 1))) el.appendChild(btn('Estancar', 'Medicina CD 12 · você ou adjacente', () => { UI.modo = 'magia'; UI.magia = 'estancar'; UI.perg = null; dica('Estancar o sangramento: uma ação, Medicina CD 12 (sem maleta, com Desvantagem).'); atualizar(); }, { on: UI.modo === 'magia' && UI.magia === 'estancar', off: !tem }));
+      if (u.cond.lento && u.cond.lento.lanca) el.appendChild(btn('Arrancar a lança', 'deixa de estar Lento', () => executar(() => b.arrancarLanca(u)).then(() => { UI.modo = 'mover'; atualizar(); }), { off: !tem }));
       if (u.cond.emChamas) el.appendChild(btn('Rolar ao chão', 'apaga o fogo', () => executar(() => b.rolarAoChao(u)), { off: !tem }));
       if (CC.CLASSES[u.classe].conj) {
         const lista = u.magias.filter(m => CC.MAGIAS[m] && !CC.MAGIAS[m].longa && !CC.SO_ANTES.includes(m));
@@ -394,7 +398,7 @@
         el.appendChild(btn('Procurar armadilhas', 'Investigação · área de 6 m', () => executar(() => b.procurarArmadilhas(u)).then(() => proximoOuFim()), { off: !u.acao }));
         for (const a of b.desarmaveis(u)) { const pode = CC.treinada(u, 'Ladinagem'); el.appendChild(btn('Desarmar ' + CC.ARMADILHAS[a.tipo].nome.toLowerCase(), pode ? 'Ladinagem CD ' + a.cd : 'só treinado em Ladinagem', () => executar(() => b.desarmarArmadilha(u, a.id)).then(() => proximoOuFim()), { off: !u.acao || !pode })); }
       }
-      if (u.pj && u.elenco) el.appendChild(btn('Equipamento', 'guardar: sem ação · empunhar: gasta a ação', () => abrirEquip(u), {}));
+      if (u.pj && u.elenco) el.appendChild(btn('Equipamento', u.sacou ? 'escudo ou outra arma: gasta a ação' : 'sacar uma arma: sem ação · escudo: gasta a ação', () => abrirEquip(u), {}));
       if (u.guardado && b.maosLivres(u)) el.appendChild(btn('Empunhar', 'volta às armas e ao escudo; sem gastar ação', () => executar(() => b.empunhar(u)), {}));
       el.appendChild(btn('Terminar vez', '', () => passarVez(u), { cls: 'fim' }));
     }
@@ -462,6 +466,7 @@
     atualizar();
   }
   function fimBatalha() {
+    UI.b.recolherArmas();
     const b = UI.b, v = b.fim === 'vitoria', fuga = b.fim === 'fuga';
     som(v ? 'vitoria' : 'derrota'); $('fimT').textContent = v ? 'Vitória' : fuga ? 'Fuga' : 'Derrota';
     const pjs = b.unidades.filter(u => u.pj && !u.ajudante), vivos = pjs.filter(u => u.vivo);
@@ -596,7 +601,7 @@
     if (u.aspecto) add('', 'Forma ' + ({ humana: 'humana', hibrida: 'híbrida', rato: 'de rato' }[u.aspecto]), 'Mudança de forma é uma ação. A Mordida só existe nas formas híbrida e de rato; a arma, nas três.');
     if (u.convocando) add('', 'Convocando', u.convocando.n + ' ratos chegam no início da próxima vez dele, a até 9 m.');
     else if (u.hab && u.hab.convocacao) add('', 'Convocação', u.usosConv > 0 ? '1 uso por dia disponível.' : 'o uso do dia já foi gasto.');
-    if (c.preso) add('🕸', 'Preso', 'deslocamento zero, ataca com Desvantagem e os ataques contra ele têm Vantagem. Tenta se soltar no início da vez (Fortitude) ou gasta a ação para escapar.');
+    if (c.preso) add('🕸', 'Preso', 'deslocamento zero, só usa armas de uma mão, ataca com Desvantagem e os ataques contra ele têm Vantagem. Gasta a ação para escapar' + (c.preso.teia ? ' ou se solta no fim da vez, se passar em Fortitude.' : '.'));
     if (c.agarrado) add('', 'Agarrado', 'efeitos de Preso; só se livra com a ação Livrar-se.');
     if (c.petrificado) add('🗿', 'Petrificado', 'virou pedra: não age nem se move.');
     if (c.paralisado) add('', 'Paralisado', 'não age nem se move; ataques corpo a corpo contra ele acertam e são críticos.');
@@ -619,12 +624,12 @@
     if (c.desviaOlhar) add('🙈', 'Desvia o olhar', 'ataca com Desvantagem, mas não é afetado pelo Olhar petrificante.');
     if (c.defesaTotal) add('🛡', 'Defesa total', 'os ataques contra ele têm Desvantagem até a próxima vez dele.');
     if (c.investida) add('', 'Investida', 'CA −2 até a próxima vez dele.');
-    if (c.furia) add('', 'Fúria', 'soma um dado extra ao dano corpo a corpo e a CA cai 2.');
+    if (c.furia) add('', 'Fúria', 'soma um dado extra ao dano corpo a corpo e a CA cai 2. Termina em ' + (u.furiaRod || 6) + ' rodada(s).');
     if (c.bencaoBraco) add('✦', 'Bênção do Braço', '+' + c.bencaoBraco.valor + ' nos ataques (' + c.bencaoBraco.rodadas + ' rodada(s)).');
     if (c.bencaoFort) add('', 'Bênção da Fortaleza', '+' + c.bencaoFort.valor + ' de CA (' + c.bencaoFort.rodadas + ' rodada(s)).');
     if (c.peleDura) add('', 'Pele Dura', '+' + c.peleDura + ' de CA.');
     if (c.espelho) add('', 'Espelho Falso', c.espelho + ' cópia(s): cada acerto contra ele destrói uma cópia em vez de feri-lo.');
-    if (c.atordoado) add('', 'Atordoado', 'não age nem usa reações.');
+    if (c.atordoado) add('', 'Atordoado', 'não age nem usa reações, e o Deslocamento cai pela metade.');
     if (c.fedor) add('', 'Nauseado', 'ataca com Desvantagem por causa do fedor.');
     if (c.engolido) add('', 'Engolido', 'está dentro da criatura e sofre dano a cada rodada; só ataca quem o engoliu.');
     if (c.esporos) add('', 'Esporos', 'sofre os efeitos dos esporos.');
@@ -690,7 +695,7 @@
     if (UI.modo === 'invest') {
       if (!alvoU || alvoU.lado === u.lado) return;
       const ops = b.investidaPara(u, alvoU); if (!ops.length) { dica('Sem trajeto reto de 4 hexágonos até esse alvo.'); return; }
-      const a = b.ataquesDe(u)[0], esc = ops.sort((x, y) => x.custo - y.custo)[0];
+      const a = b.ataquesDe(u)[0], esc = ops.sort((x, y) => (y.dist - x.dist) || x.custo - y.custo)[0];   // com arma de 3 m, para a 3 m do alvo
       executar(() => b.investir(u, alvoU, a, esc)).then(() => { UI.modo = 'mover'; proximoOuFim(); }); return;
     }
     if (UI.modo === 'halito') { const mira = miraCone(u, p); if (mira) executar(() => b.soprarHalito(u, mira)).then(() => { UI.modo = 'mover'; proximoOuFim(); }); return; }
@@ -706,7 +711,7 @@
   cv.addEventListener('contextmenu', e => { e.preventDefault(); UI.modo = 'mover'; UI.magia = null; dica(''); atualizar(); });
   addEventListener('keydown', e => { if (e.key === 'Escape') { UI.modo = 'mover'; UI.magia = null; dica(''); atualizar(); } if (e.key === 'Enter' && !UI.trava) encerrar(); });
 
-  const MANOBRAS = [['empurrar', 'Empurrar', 'O alvo recua 3 m, na direção oposta à sua.'], ['derrubar', 'Derrubar', 'O alvo fica Caído.'], ['agarrar', 'Agarrar', 'O alvo fica Agarrado (Deslocamento zero) e você pode arrastá-lo. Exige uma mão livre.'], ['desarmar', 'Desarmar', 'A arma do alvo cai no espaço dele. Apanhá-la custa metade do Deslocamento.']];
+  const MANOBRAS = [['empurrar', 'Empurrar', 'O alvo recua 3 m (2 hexágonos), na direção oposta à sua.'], ['derrubar', 'Derrubar', 'O alvo fica Caído.'], ['agarrar', 'Agarrar', 'O alvo fica Agarrado (Deslocamento zero) e você pode arrastá-lo. Exige uma mão livre.'], ['desarmar', 'Desarmar', 'A arma do alvo cai no espaço dele. Apanhá-la custa metade do Deslocamento.']];
   function abrirFuga() {
     $('fug').style.display = 'flex';
   }
@@ -715,7 +720,7 @@
   function abrirManobra(u) {
     const b = UI.b;
     $('manL').innerHTML = MANOBRAS.map(m => { const pode = b.unidades.some(x => x.lado !== u.lado && b.naMesa(x) && !b.escondido(x) && !b.podeManobra(u, x, m[0])); return '<div class="f' + (pode ? '' : ' off') + '" data-t="' + m[0] + '"><span><b>' + m[1] + '</b><br><small>' + m[2] + '</small></span><span><small>' + (pode ? 'há alvo ao alcance' : 'sem alvo possível') + '</small></span></div>'; }).join('');
-    $('manL').querySelectorAll('.f').forEach(f => f.onclick = () => { if (f.classList.contains('off')) return; $('man').style.display = 'none'; UI.modo = 'manobra'; UI.manTipo = f.dataset.t; dica('Escolha o inimigo adjacente marcado em laranja. Ataque contra ataque: se vencer, o efeito acontece; empate vale para o alvo.'); atualizar(); });
+    $('manL').querySelectorAll('.f').forEach(f => f.onclick = () => { if (f.classList.contains('off')) return; $('man').style.display = 'none'; UI.modo = 'manobra'; UI.manTipo = f.dataset.t; dica('Escolha o inimigo adjacente marcado em laranja. Ataque contra ataque: se vencer, o efeito acontece; empate vale para o alvo. Vantagem, Desvantagem e flanco contam.'); atualizar(); });
     $('man').style.display = 'flex';
   }
   $('manX').onclick = () => { $('man').style.display = 'none'; };
@@ -731,11 +736,11 @@
     const slot = (rot, txt, espaco, tem) => '<div class="f"><span>' + rot + ': ' + txt + '</span>' + (tem ? '<button class="bt mini" data-g="' + espaco + '"' + (u.guardado ? ' disabled' : '') + '>Guardar (sem ação)</button>' : '') + '</div>';
     let h = slot('Mão direita', q.arma === 'desarmado' ? 'desarmado' : CC.ARMAS[q.arma].nome + (dois ? ' (duas mãos)' : ''), 'D', q.arma !== 'desarmado');
     h += slot('Mão esquerda', dois ? 'ocupada' : q.arma2 ? CC.ARMAS[q.arma2].nome : q.esc !== 'nenhum' ? CC.ESCUDOS[q.esc].nome : 'livre', 'E', !dois && (q.arma2 || q.esc !== 'nenhum'));
-    h += '<div style="margin:10px 0 4px;color:#bda97f">Mochila (empunhar gasta a ação' + (u.acao ? '' : '; sem ação disponível') + ')</div>';
+    h += '<div style="margin:10px 0 4px;color:#bda97f">Mochila (' + (u.sacou ? 'já sacou uma arma nesta rodada: a próxima gasta a ação' : 'sacar uma arma é livre, uma vez por rodada; o escudo gasta a ação') + (u.acao ? '' : '; sem ação disponível') + ')</div>';
     const itens = e.inv.map((id, i) => ({ id, i, it: CC.itemInfo(id) })).filter(x => x.it.tipo === 'arma' || x.it.tipo === 'escudo');
     h += itens.length ? itens.map(x => {
-      const er = CC.podeUsar(u.classe, x.id), off = (!u.acao || er || u.guardado) ? ' disabled title="' + (er || (u.guardado ? 'Empunhe de novo antes' : 'Sem ação')) + '"' : '', d = x.it.d;
-      const info = x.it.oculto ? '' : x.it.tipo === 'arma' ? d.dano + (d.mao === 2 ? ' · 2 mãos' : '') : x.it.k === 'espelho' ? 'barra olhares' : '+' + d.ca + ' CA';
+      const er = CC.podeUsar(u.classe, x.id), off = (!(u.acao || b.saqueLivre(u, x.id)) || er || u.guardado) ? ' disabled title="' + (er || (u.guardado ? 'Empunhe de novo antes' : 'Sem ação')) + '"' : '', d = x.it.d;
+      const info = x.it.oculto ? '' : x.it.tipo === 'arma' ? CC.danoTexto(d) + (d.mao === 2 ? ' · 2 mãos' : '') : x.it.k === 'espelho' ? 'barra olhares' : '+' + d.ca + ' CA';
       const bts = x.it.tipo === 'arma' && d.mao === 1 ? '<button class="bt mini" data-e="' + x.id + '" data-l="D"' + off + '>Mão D</button><button class="bt mini" data-e="' + x.id + '" data-l="E"' + off + '>Mão E</button>' : '<button class="bt mini" data-e="' + x.id + '"' + off + '>Empunhar</button>';
       return '<div class="f"><span>' + d.nome + ' <small>' + info + (er ? ' · classe não usa' : '') + '</small></span><span>' + bts + '</span></div>';
     }).join('') : '<div style="color:#7a6a52;padding:6px">Nenhuma arma ou escudo na mochila.</div>';
@@ -826,11 +831,11 @@
     anao: 'Visão no Escuro; Duro de Matar (1×/dia); Mão de Anão com machados e martelos.',
     elfo: 'Visão no Escuro; Magia Arcana com armadura leve; Treino Élfico com espadas e arcos.',
     halfling: 'Difícil de Acertar (+2 CA contra criaturas grandes); Sorte do Halfling; Furtividade Natural (+1) e Esconder-se; Arremesso Certeiro (+1 no ataque com arremesso e funda; +2 no 3º nível; +3 no 6º). Começa com a funda.',
-    paladino: 'Cura pelas Mãos; Golpe Divino contra Malignos (automático); magia divina (Bênção do Braço, Bênção da Fortaleza); Armadura Sagrada. Só armas corpo a corpo.',
-    druida: 'Magia divina (Coluna de Chamas, Estrondo, Neutralizar Veneno); Metamorfose em animal Pequeno ou Médio (1×/dia). Gibão e couro, bordão, funda e azagaia.',
+    paladino: 'Cura pelas Mãos; Golpe Divino contra Malignos (automático); magia divina (duas magias da lista da classe, no nível 2); Armadura Sagrada. Só armas corpo a corpo.',
+    druida: 'Magia divina (lista própria: natureza, fogo, viagem e cura de doença); Metamorfose em animal Pequeno ou Médio a partir do nível 3 (1×/dia). Gibão e couro, bordão, funda e azagaia.',
     meioelfo: 'Visão no Escuro; magia arcana (2 magias); conjura com armadura se tiver uma mão livre; lê pergaminhos (3º nível), mas não os escreve.',
     meioorc: 'Visão no Escuro; Fúria (+1d4 de dano corpo a corpo, CA −2, 1×/dia, sem gastar ação); Golpe Brutal; Pele Dura. Armadura leve, sem escudo.',
-    gnomo: 'Difícil de Acertar; besta e adaga; Experimentos: fabrica poções (Incomuns no nível 3, Raros no 6) pela metade do preço nas Poções da Enell. No combate, conjura Espelho Falso e Invisibilidade.'
+    gnomo: 'Difícil de Acertar; besta e adaga; Experimentos: fabrica poções (Incomuns no nível 3, Raros no 6) pela metade do preço nas Poções da Enell. Magia arcana de uma lista própria, de ilusões, luz e sombra.'
   };
   let tvSel = null;
   const POS = [[35, 64], [44, 47], [55, 70], [66, 52], [77, 72], [87, 55], [50, 58]];
@@ -1110,7 +1115,7 @@
   function detalhes(id) {
     const it = CC.itemInfo(id), d = it.d, l = [];
     if (it.tipo === 'arma') {
-      l.push(['Dano', d.dano], ['Tipo', d.tipo], ['Mãos', d.mao === 2 ? 'Duas' : 'Uma']);
+      l.push(['Dano', CC.danoTexto(d)], ['Tipo', d.tipo], ['Mãos', d.mao === 2 ? 'Duas' : d.dano2 ? 'Uma ou duas' : 'Uma']);
       if (d.cat === 'disparo') l.push(['Alcance', d.alc + ' m']); else if (d.alc === 3) l.push(['Alcance', '3 m']);
       if (d.arr) l.push(['Arremesso', d.arr + ' m']);
       if (d.recarga) l.push(['Recarga', 'uma ação para recarregar']);
@@ -1222,7 +1227,7 @@
       else if (frAba === 'V') { const ep = espDe(frSelI); if (ep) CC.desequipar(q, ep); const k = q.inv.lastIndexOf(frSel); if (k < 0) return; const v = venda(frSel); q.inv.splice(k, 1); q.ouro += v; som('moeda'); frMsg = nomeItem(frSel) + ' vendido por ' + v + ' mo.'; frSel = null; }
       else if (frSel[0] === 'W') {
         if (q.ouro < 100 || bloqueio) return; q.ouro -= 100; CC.gastarCarga(q, 'papel_tinta');
-        const p = CC.criarDoElenco(q.id, 0), c = CC.conjuracao(p.dados), m = frSel.slice(2);
+        const p = CC.criarDoElenco(q.id, 0), c = CC.conjuracao(p.dados), m = frSel.slice(2); som(c.sucessos > 0 ? 'magia' : 'falha');
         if (c.sucessos > 0) { q.inv.push('S:' + m + ':' + c.sucessos); frMsg = q.nome + ' rola ' + p.dados + 'd6 (' + c.rolls.join(', ') + '): ' + c.sucessos + ' sucesso(s). Pergaminho de ' + CC.MAGIAS[m].nome + ' escrito, com ' + c.sucessos + ' sucesso(s) gravado(s).'; }
         else frMsg = q.nome + ' rola ' + p.dados + 'd6 (' + c.rolls.join(', ') + '): nenhum sucesso. A tinta e o pergaminho se perdem (−100 mo).';
       }
@@ -1294,7 +1299,7 @@
     else E = '<span class="nome" style="color:#7a6a52">livre</span>';
     const slots = '<h4>Equipamento</h4>' +
       '<div class="esp"><span class="rot">Armadura</span>' + (q.arm !== 'nenhuma' ? '<span class="nome">' + CC.ARMADURAS[q.arm].nome + ' <small>CA ' + CC.ARMADURAS[q.arm].ca + '</small></span><button class="mini" data-r="arm"' + livre + '>Remover</button>' : '<span class="nome" style="color:#7a6a52">nenhuma</span>') + '</div>' +
-      '<div class="esp"><span class="rot">Mão direita</span>' + (maoDir ? '<span class="nome">' + CC.ARMAS[maoDir].nome + ' <small>' + CC.ARMAS[maoDir].dano + (dois ? ' · duas mãos' : '') + '</small></span><button class="mini" data-r="D"' + livre + '>Remover</button>' : '<span class="nome" style="color:#7a6a52">desarmado (1d3)</span>') + '</div>' +
+      '<div class="esp"><span class="rot">Mão direita</span>' + (maoDir ? '<span class="nome">' + CC.ARMAS[maoDir].nome + ' <small>' + (CC.duasMaos({ equip: q }) ? CC.ARMAS[maoDir].dano2 + ' · nas duas mãos' : CC.ARMAS[maoDir].dano) + (dois ? ' · duas mãos' : '') + '</small></span><button class="mini" data-r="D"' + livre + '>Remover</button>' : '<span class="nome" style="color:#7a6a52">desarmado (1d3)</span>') + '</div>' +
       '<div class="esp' + (dois ? ' bloq' : '') + '"><span class="rot">Mão esquerda</span>' + E + '</div>' +
       (q.mag || []).map(k => { const x = CC.ENC[k]; return '<div class="esp"><span class="rot">' + (x.tipo === 'anel' ? 'Anel' : x.tipo === 'varinha' ? 'Varinha' : 'Item') + '</span><span class="nome" title="' + x.desc + '">' + x.nome + ((q.maldito || []).includes(k) ? ' <small style="color:#ff8a6a">amaldiçoado</small>' : '') + '</span><button class="mini" data-r="M:' + k + '"' + livre + '>Remover</button></div>'; }).join('') +
       CC.emUso(p).map(x => '<div style="font-size:12.5px;color:#c9b4ef;padding:2px 6px"><b>' + x.nome + '.</b> ' + (x.desc || (CC.POCOES[x.k] || {}).desc || '') + (x.ni ? ' <span style="color:#ff8a6a">Sem efeito no jogo.</span>' : '') + '</div>').join('');
@@ -1302,7 +1307,7 @@
     const enviar = (id, i) => !CC.podeEnviar(id) || emBatalha() || !outros.length ? '' :
       '<div class="env">Enviar para ' + outros.map(x => '<button class="mini" data-env="' + i + '" data-para="' + x + '">' + elenco(x).nome + '</button>').join('') + '</div>';
     const mochila = e.inv.length ? e.inv.map((id, i) => {
-      const it = CC.itemInfo(id), d = it.d, er = CC.podeUsar(e.classe, id), info = it.tipo === 'arma' ? d.dano + (d.mao === 2 ? ' · 2 mãos' : '') : it.tipo === 'armadura' ? 'CA ' + d.ca : it.tipo === 'escudo' ? '+' + d.ca + ' CA' : d.desc;
+      const it = CC.itemInfo(id), d = it.d, er = CC.podeUsar(e.classe, id), info = it.tipo === 'arma' ? CC.danoTexto(d) + (d.mao === 2 ? ' · 2 mãos' : '') : it.tipo === 'armadura' ? 'CA ' + d.ca : it.tipo === 'escudo' ? '+' + d.ca + ' CA' : d.desc;
       const off = (emBatalha() || er) ? ' disabled title="' + (er || 'Sem trocas durante o combate') + '"' : '';
       let bts;
       if (it.oculto) return emBatalha() ? '<div class="mi2"><span class="n">' + d.nome + ' <small>' + kgTxt(d.kg || 0) + '</small></span></div>' : '<div class="mi2"><span class="n">' + d.nome + ' <small>' + kgTxt(d.kg || 0) + (er ? ' · classe não usa' : '') + '</small></span><button class="mini" data-i="' + i + '">Identificar</button>' + (er ? '' : '<button class="mini" data-e="' + i + '">Usar sem identificar</button>') + '</div>' + enviar(id, i);

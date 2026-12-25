@@ -54,7 +54,7 @@
   /* ================= o mar ================= */
   // Hexágono 'mar': água funda. No começo da vez, quem está nele testa Atletismo (Nadar). Falhando, afunda e perde o movimento.
   // Depois de seis rodadas sem respirar, há teste de Fortitude ao fim de cada vez, com dano crescente (Livro do Jogador, Quedas e Afogamento).
-  const naoRespira = u => /morto-vivo|constructo/i.test(u.tipoCriatura || u.tipo || '');
+  const naoRespira = u => /morto-vivo|constructo/i.test(u.tipoTxt || '');
   B.dispensaNado = function (u) { return !!(u.alto || (u.hab && u.hab.nada) || (u.cond && (u.cond.respiraAgua || u.cond.sobreAguas)) || naoRespira(u)); };
   B.noMar = function (u) { return !!u.pos && this.cels(u).every(c => this.tipoCel(c.q, c.r) === 'mar'); };
   const emerge = u => { u.submerso = false; u.semAr = 0; u.falhasAr = 0; if (u.cond) delete u.cond.submerso; };
@@ -107,8 +107,9 @@
     if (!u.paragon) return;
     for (let i = 1; i < u.paragon.restam && !this.fim && this.ativo(u); i++) {
       this.fimVez(u); if (this.fim || !this.ativo(u)) return;
-      u.mov = this.deslHex(u); u.acao = !u.cond.paralisado && !u.cond.petrificado; u.reacao = !u.cond.paralisado;
-      u.moveu = false; u.corrida = false; u.furtivoUsado = false; u.cadeiaUsada = false; delete u.cond.caido;
+      u.mov = this.deslHex(u); u.acao = !u.cond.paralisado && !u.cond.petrificado && !u.cond.atordoado; u.reacao = !u.cond.paralisado;
+      u.moveu = false; u.corrida = false; u.furtivoUsado = false; u.cadeiaUsada = false; u.golpes = {};
+      if (u.cond.caido) { delete u.cond.caido; u.mov = Math.floor(u.mov / 2); }
       this.msg(u.nome + ' age de novo (Paragon).', 'erro');
       yield* turnoB.call(this, u);
     }

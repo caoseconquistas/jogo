@@ -116,9 +116,7 @@
     return longe.length > 0 && rende(longe) >= rende(atqs.filter(q => q.modo === 'corpo'));
   };
   B.iaFlanca = function (u, pos, alvo) {
-    if (this.cels(u).length !== 1 || this.cels(alvo).length !== 1 || hd(pos, alvo.pos) !== 1) return false;
-    const op = this.quemOcupa(2 * alvo.pos.q - pos.q, 2 * alvo.pos.r - pos.r);
-    return !!(op && op !== u && op.lado === u.lado && this.ativo(op));
+    return this.flancoDe(u, pos, alvo);
   };
   B.iaDano = function (u, alvo, atqs) {   // dano esperado de uma ação de ataque contra o alvo
     const ca = this.ca(alvo, u); let t = 0;
@@ -404,6 +402,7 @@
       if (melhor && melhor.custo > 0) this.mover(u, melhor.pos);
     }
     u.mov += reserva;
+    if (!this.ativo(u) || !alvo.pos) return;
     atqs = this.ataquesDe(u).filter(a => u.ordemAtual !== 'largue' || !ARMA_RX.test(a.nome)); if (!atqs.length) return;   // o que de fato pode usar de onde parou
     reach = Math.max(...atqs.map(a => a.alcHex));
     if (u.hab && u.hab.teia && u.acao && this.dist(u, alvo) > reach) {
@@ -412,7 +411,8 @@
     }
     { const aoAlcance = candidatos.filter(x => (this.ativo(x) || (x.inconsciente && x.vivo)) && atqs.some(q => q.alcHex >= this.dist(u, x) && !this.podeAtacar(u, x, q)));
       if (aoAlcance.length) alvo = melhorDe(aoAlcance); }
-    if (this.iaSopro(u, true)) return;
+    if (!this.ativo(u) || !alvo.pos) return;   // caiu numa armadilha, ou o alvo era uma ilusão que se desfez
+    if (this.iaSopro(u, true) || !alvo.pos) return;
     if (this.dist(u, alvo) <= reach && u.acao) {
       if (u.alto && !alvo.alto && atqs.some(q => q.modo === 'corpo')) this.descer(u);   // mergulha para atacar de perto
       if (!atqs.some(a => a.alcHex >= this.dist(u, alvo) && !this.podeAtacar(u, alvo, a))) return;   // fora de altura ou de visão: não ataca

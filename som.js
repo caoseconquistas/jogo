@@ -28,6 +28,8 @@
     divina: () => [0, 7, 12, 16, 19].forEach((n, i) => tom('sine', 392 * Math.pow(2, n / 12), 392 * Math.pow(2, n / 12), .9, .09, { em: i * .06, a: .05, eco: 1 })),
     fogo: () => { sopro('lowpass', 300, 1600, .22, .5, { a: .08 }); sopro('lowpass', 1500, 80, .8, .7, { em: .2, eco: 1 }); tom('sine', 110, 32, .6, .7, { em: .2 }); },
     raio: () => { sopro('highpass', 1200, 4200, .10, .55); sopro('bandpass', 3200, 240, .5, .45, { em: .05, eco: 1 }); tom('sawtooth', 140, 45, .3, .18); },
+    // magia que não acontece: a melodia começa a subir, desafina e cai
+    falha: () => { tom('triangle', 440, 466, .12, .10); tom('triangle', 554, 392, .26, .10, { em: .10 }); tom('sawtooth', 311, 104, .55, .09, { em: .24, eco: 1 }); tom('sine', 330, 98, .55, .10, { em: .24 }); sopro('bandpass', 2400, 260, .5, .22, { em: .22, q: 1.4 }); },
     cura: () => [0, 4, 7, 12].forEach((n, i) => tom('sine', 523 * Math.pow(2, n / 12), 523 * Math.pow(2, n / 12), .6, .10, { em: i * .09, a: .03, eco: 1 })),
     morte: () => { tom('sawtooth', 190, 50, .55, .16, { eco: 1 }); sopro('lowpass', 700, 90, .5, .45, { em: .18 }); tom('sine', 90, 38, .3, .5, { em: .25 }); },
     moeda: () => [0, .06, .13].forEach((e, i) => { tom('triangle', 2100 + i * 420, 2050 + i * 420, .18, .10, { em: e, eco: 1 }); }),
@@ -38,6 +40,10 @@
   };
   let ult = {};
   UI.som = n => { if (!ac || modo === 2 || !FX[n]) return; const t = performance.now(); if (t - (ult[n] || 0) < 45) return; ult[n] = t; try { FX[n](); } catch (e) { } };
+
+  /* magias conjuradas fora do combate: o mesmo som de sucesso ou de falha */
+  const CC = window.CC, foraB = CC.conjurarFora;
+  CC.conjurarFora = function (id, m) { const x = foraB.apply(this, arguments); if (x.ok) UI.som(x.falhou ? 'falha' : (CC.MAGIAS[m] || {}).tipo === 'divina' ? 'divina' : 'magia'); return x; };
 
   /* ---------- música: alaúde, cordas, flauta e tambor sobre um modo menor ---------- */
   const cordas = {};

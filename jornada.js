@@ -212,11 +212,12 @@
     CC.comerRacoes(); const rel = [];
     for (const e of grupo()) {
       const u = CC.criarDoElenco(e.id, 0), l = [];
-      if (e.doente) { l.push('Doente: o descanso não devolve PV'); } else { const g = Math.min(u.pvMax - u.pv, u.nivel); e.pvAtual = u.pv + g; l.push('recupera ' + g + ' PV'); }
+      if (e.doente) l.push('Doente: o descanso não devolve PV', ...CC.diaDoente(e)); else { const g = Math.min(u.pvMax - u.pv, u.nivel); e.pvAtual = u.pv + g; l.push('recupera ' + g + ' PV'); }
       e.usos = null; e.bloqueadas = []; e.precePronta = true; delete e.vidaExtra; l.push('magias e usos diários renovados');
       rel.push(e.nome + ': ' + l.join(', ') + '.');
     }
     delete E.lar; secar();
+    CC.contarMortos().forEach(x => rel.push(x.nome + ' ' + x.txt));
     rel.push(...CC.pagarSalarios(1)); CC.dia++; CC.passarDia();
     CC.salvar();
     return { ok: true, txt: (protegido ? 'Nada cruza a linha de sal. ' : '') + rel.join(' ') };
