@@ -494,8 +494,10 @@
     else if (fuga) $('fimX').innerHTML = 'O grupo fugiu. Não há XP nem tesouro, e a batalha continua por vencer.<br><br>' + pjs.map(u => u.nome + ': ' + (u.vivo ? u.pv + '/' + u.pvMax + ' PV' + (u.inconsciente ? ' (inconsciente)' : '') : 'morto')).join('<br>');
     else $('fimX').innerHTML = b.log.slice(-1)[0] ? b.log.slice(-1)[0].txt : 'O grupo caiu.';
     // Derrota fora do teste do Bestiário é Game Over: o jogo salvo é apagado e só resta voltar ao título.
-    const gameOver = !v && !fuga && !(UI.aventura && UI.aventura.teste);
-    $('fimB').style.display = gameOver ? 'none' : '';
+    if (b.defesa && !v) $('fimX').innerHTML = b.defesa.comGrupo ? 'O grupo e os defensores caíram.' : 'Os defensores caíram e o domínio está perdido.';
+    if (b.defesa && v && !vivos.some(x => x.elenco)) $('fimX').innerHTML = 'Os ajudantes e a guarnição defenderam o domínio. Nenhum aventureiro lutou, e o XP não é distribuído.';
+    const gameOver = !v && !fuga && !(UI.aventura && UI.aventura.teste) && !(b.defesa && !b.defesa.comGrupo);
+    $('fimB').style.display = gameOver || (UI.aventura && UI.aventura.encontro) ? 'none' : '';
     $('fimM').textContent = gameOver ? 'Voltar ao título' : 'Voltar ao mapa';
     if (gameOver) { CC.apagarSalvo(); $('fimT').textContent = 'Game Over'; $('fimX').innerHTML += '<br><br>Nenhum aventureiro ficou de pé. O jogo salvo foi apagado.'; }
     UI.gameOver = gameOver;
@@ -513,7 +515,8 @@
   }
   // Consequências da vitória: os mortos saem do grupo e, se o principal morreu, o jogador escolhe o novo.
   function aplicarResultado() {
-    const b = UI.b; if (!b || (b.fim !== 'vitoria' && b.fim !== 'fuga') || b.aplicado) return; b.aplicado = true;
+    const b = UI.b; if (b && b.defesa && b.fim === 'derrota' && !b.aplicado) { b.aplicado = true; return CC.fimDaDefesa(b); }
+    if (!b || (b.fim !== 'vitoria' && b.fim !== 'fuga') || b.aplicado) return; b.aplicado = true;
     CC.guardarAjudantes(b);
     if (b.fim === 'vitoria') { // XP das criaturas e, na última batalha da aventura, o tesouro rolado (moedas e gemas valem ouro e XP); tudo dividido em partes iguais entre os sobreviventes
       const vivos = b.unidades.filter(u => u.pj && u.vivo && u.elenco).map(u => u.elenco), rec = b.rec || { xp: b.xpGanho(), tesouro: null };
@@ -523,12 +526,13 @@
     }
     b.gastarLuzes();
     b.unidades.filter(u => u.pj && u.vivo && u.elenco).forEach(u => CC.guardarEstado(u));
-    b.unidades.filter(u => u.pj && !u.vivo && u.elenco).forEach(u => { u.elenco.mortoDias = 0; u.elenco.perdido = false; u.elenco.morto = true; u.elenco.principal = false; CC.grupoIds = CC.grupoIds.filter(id => id !== u.elenco.id); });
+    b.unidades.filter(u => u.pj && !u.vivo && u.elenco).forEach(u => { const era = !!u.elenco.principal; u.elenco.mortoDias = 0; u.elenco.perdido = false; u.elenco.morto = true; u.elenco.principal = false; CC.registrarMorte(u.elenco, era); CC.grupoIds = CC.grupoIds.filter(id => id !== u.elenco.id); });
     if (UI.novoPrincipal) {
       CC.ELENCO.forEach(e => { e.principal = false; });
       const n = CC.ELENCO.find(e => e.id === UI.novoPrincipal); n.principal = true;
       CC.grupoIds = [n.id].concat(CC.grupoIds.filter(id => id !== n.id)); tvSel = null; fgSel = n.id;
     }
+    if (b.defesa) CC.fimDaDefesa(b);
     if (b.fim === 'vitoria' && CC.recrutasLiberados) CC.gerarRecrutas(4);   // depois da primeira aventura concluída, a cada volta de batalha quatro aventureiros novos aparecem na Taverna
   }
   UI.fimBatalha = fimBatalha;   // gancho para testes
@@ -579,7 +583,7 @@
   });
   cv.addEventListener('mouseleave', () => { $('tip').style.display = 'none'; UI.hover = null; UI.ponteiro = null; });
   function chanceAcerto(u, x, atq, o) {
-    const b = UI.b, v = b.vantagens(u, x, atq), alt = b.modAltura(u, x); const bonus = atq.bonus + (atq.modo === 'corpo' && b.flanqueado(u, x) ? 2 : 0) + alt;
+    const b = UI.b, v = b.vantagens(u, x, atq), alt = b.modAltura(u, x); const bonus = atq.bonus + (atq.modo === 'corpo' && b.flanqueado(u, x) ? 2 : 0) + alt + b.modRelacao(u);
     const need = b.ca(x, u) - bonus; let p = Math.min(1, Math.max(.05, (21 - need) / 20));
     const adv = v.adv.length && !v.dis.length, dis = v.dis.length && !v.adv.length;
     if (adv) p = 1 - (1 - p) * (1 - p); if (dis) p = p * p;
@@ -590,6 +594,7 @@
   function condicoes(u) {
     const c = u.cond || {}, b = UI.b, L = [], add = (mk, nome, ef) => L.push((mk ? mk + ' ' : '') + '<b>' + nome + '</b>: ' + ef);
     if (u.inconsciente) add('💤', 'Inconsciente', 'com 0 PV, não age. Novo dano exige teste de Fortitude para não morrer.');
+    { const m = b.modRelacao(u); if (m > 0) add('', 'Lado a lado', '+1 no ataque e +5% nas resistências enquanto o par estiver a até 3 m.'); if (m < 0) add('', 'Luto', '−2 no ataque e −10% nas resistências pela morte do par.'); }
     if (u.alto) add('', 'No ar', 'só criaturas que também voam o atingem em corpo a corpo, e ele só ataca em corpo a corpo quem está à mesma altura.');
     if (c.invisivel) add('👁', 'Invisível', 'os inimigos não o veem. A invisibilidade termina quando ele ataca, conjura ou fala' + (c.invisivel.s >= 3 ? ' (com 3 ou mais sucessos, só até o fim da vez dele).' : '.'));
     else if (c.oculto) add('👁', 'Oculto', 'os inimigos não o veem. Deixa de estar oculto ao atacar ou ao ser descoberto. No começo da vez dos inimigos, quem estiver à vista deles e fora da cobertura é visto, e quem estiver em cobertura passa por um teste de Percepção; ataca com Vantagem enquanto oculto.');
@@ -771,8 +776,8 @@
   /* ---------- mapa de Edrath ---------- */
   const mundo = $('mundo'); let pontoSel = null;
   function desenharPinos() {
-    $('pinos').innerHTML = (UI.trilhas ? UI.trilhas() : '') + CC.PONTOS.map(p => { const feito = !!(CC.concluidas || {})[p.id], fech = !!CC.bloqueioDeViagem(p.id), nv = String(p.nivel || '').split(' ')[0];
-      return '<g class="pino av' + (pontoSel === p ? ' sel' : '') + (feito ? ' feito' : fech ? ' fech' : '') + '" data-id="' + p.id + '" transform="translate(' + p.x + ' ' + p.y + ')"><title>' + p.nome + (p.nivel ? ' — nível ' + p.nivel : '') + (feito ? ' (concluída)' : fech ? ' (fechada)' : '') + '</title><g class="esc"><path class="sombraP" d="M-9 2a9 3.5 0 0 0 18 0a9 3.5 0 0 0 -18 0z"/><path class="escd" d="M-13 -34h26v15q0 13 -13 19q-13 -6 -13 -19z"/><path class="fil" d="M-10 -31h20v12q0 10 -10 15.4q-10 -5.4 -10 -15.4z"/><text class="nv" x="0" y="-15">' + (feito ? '✓' : nv) + '</text><text class="nom" x="17" y="-13">' + p.nome + '</text></g></g>'; }).join('');
+    $('pinos').innerHTML = (UI.trilhas ? UI.trilhas() : '') + CC.PONTOS.map(p => { const dom = CC.dominioDe(p.id), feito = !!(CC.concluidas || {})[p.id], fech = !!CC.bloqueioDeViagem(p.id), nv = String(p.nivel || '').split(' ')[0];
+      return '<g class="pino av' + (pontoSel === p ? ' sel' : '') + (dom ? ' feito dom' : feito ? ' feito' : fech ? ' fech' : '') + '" data-id="' + p.id + '" transform="translate(' + p.x + ' ' + p.y + ')"><title>' + (dom ? 'Domínio: ' + dom.nome : p.nome) + (!dom && p.nivel ? ' — nível ' + p.nivel : '') + (dom ? '' : feito ? ' (concluída)' : fech ? ' (fechada)' : '') + '</title><g class="esc"><path class="sombraP" d="M-9 2a9 3.5 0 0 0 18 0a9 3.5 0 0 0 -18 0z"/><path class="escd" d="M-13 -34h26v15q0 13 -13 19q-13 -6 -13 -19z"/><path class="fil" d="M-10 -31h20v12q0 10 -10 15.4q-10 -5.4 -10 -15.4z"/>' + (dom ? UI.torrePino(dom) : '<text class="nv" x="0" y="-15">' + (feito ? '✓' : nv) + '</text>') + '<text class="nom" x="17" y="-13">' + (dom ? dom.nome : p.nome) + '</text></g></g>'; }).join('');
     if (UI.mapa) UI.mapa.atualizar();
     $('pinos').querySelectorAll('.pino[data-id]').forEach(g => g.onclick = () => { pontoSel = CC.PONTOS.find(p => p.id === g.dataset.id); UI.ponto = pontoSel; UI.aventura = null; UI.etapa = null; $('viajar').disabled = true; desenharPinos(); listaAventuras(); });
   }
@@ -786,6 +791,7 @@
     $('avens').innerHTML = ''; $('listaT').textContent = pontoSel ? pontoSel.nome : 'Aventuras Disponíveis';
     $('listaSub').textContent = pontoSel ? (pontoSel.nivel ? 'Para o nível ' + pontoSel.nivel + '. ' : '') + (CC.bloqueioDeViagem(pontoSel.id) ? CC.bloqueioDeViagem(pontoSel.id) + ' ' : CC.diasAte(pontoSel.id) ? 'A ' + CC.diasAte(pontoSel.id) + ' dia(s) de trilha daqui. ' : '') + pontoSel.resumo : 'Selecione um ponto no mapa.';
     if (!pontoSel) return;
+    if (UI.painelDominio(pontoSel, $('avens'), $('listaT'), $('listaSub'))) return;
     pontoSel.batalhas.forEach((a, i) => {
       const lib = CC.batalhaLiberada(pontoSel, i), venc = CC.batalhaVencida(pontoSel, i);
       const d = document.createElement('div'); d.className = 'aven' + (UI.aventura === a ? ' sel' : '') + (lib ? '' : ' trav');
@@ -897,9 +903,9 @@
       const p = CC.criarDoElenco(e.id, 0), pl = esPlano[e.id] === undefined ? Math.min(1, (e.ouro || 0) >= 1 ? 1 : 0) : esPlano[e.id], falta = p.pvMax - p.pv;
       const tags = (e.doente ? '<span class="tag">Doente: ' + e.doente.nome + '</span>' : '') + (e.licantropia ? '<span class="tag">Licantropia</span>' : '');
       return '<div class="pc"><div class="rosto">' + CC.VIS.retratoE(e) + '</div><h4>' + e.nome + '</h4><small>' + NOMES_CL[e.classe] + ' · Nível ' + e.nivel + ' · ' + (e.ouro || 0) + ' mo</small><div class="pvb"><i style="width:' + Math.round(100 * p.pv / p.pvMax) + '%"></i></div>PV ' + p.pv + '/' + p.pvMax + (p.vidaExtra ? ' · +' + p.vidaExtra + ' de Vida Extra' : '') + tags +
-        '<div class="mo" data-id="' + e.id + '">' + [0, 1, 2, 3].map(m => '<button data-m="' + m + '"' + (pl === m ? ' class="on"' : '') + ((e.ouro || 0) < m ? ' disabled' : '') + '>' + (m ? m + ' mo · +' + Math.min(falta, m * e.nivel) + ' PV' : 'Não descansa') + '</button>').join('') + (e.sexo === 'M' && CC.local === 'vila' ? '<button data-m="merey"' + (pl === 'merey' ? ' class="on"' : '') + ((e.ouro || 0) < CC.PRECO_MEREY ? ' disabled' : '') + '>Visitar Casa de Merey · ' + CC.PRECO_MEREY + ' mo · todos os PV</button>' : '') + '</div>' + (CC.podeVisitar(e.id) ? '<button class="srv visitar" data-id="' + e.id + '">Visitar</button>' : '') + prece(e) + trabalhoHtml(e) + '</div>';
+        '<div class="mo" data-id="' + e.id + '">' + [0, 1, 2, 3].map(m => '<button data-m="' + m + '"' + (pl === m ? ' class="on"' : '') + ((e.ouro || 0) < m ? ' disabled' : '') + '>' + (m ? m + ' mo · +' + Math.min(falta, m * e.nivel) + ' PV' : 'Não descansa') + '</button>').join('') + (e.sexo === 'M' && CC.local === 'vila' ? '<button data-m="merey"' + (pl === 'merey' ? ' class="on"' : '') + ((e.ouro || 0) < CC.PRECO_MEREY ? ' disabled' : '') + '>Visitar Casa de Merey · ' + CC.PRECO_MEREY + ' mo · todos os PV</button>' : '') + '</div>' + (CC.podeVisitar(e.id) ? '<button class="srv visitar" data-id="' + e.id + '">' + UI.rotuloVisita(e.id) + '</button>' : '') + prece(e) + trabalhoHtml(e) + '</div>';
     }).join('') || '<div class="pc">Nenhum aventureiro no grupo.</div>';
-    $('esL').querySelectorAll('.visitar').forEach(b => b.onclick = () => { $('visitaT').textContent = CC.visitar(b.dataset.id); $('visita').style.display = 'flex'; });
+    $('esL').querySelectorAll('.visitar').forEach(b => b.onclick = () => UI.telaVisita(b.dataset.id));
     $('esL').querySelectorAll('.prece button').forEach(b => b.onclick = () => { const w = b.parentNode, r = CC.trocarMagia(b.dataset.id, w.querySelector('.pv').value, w.querySelector('.pn').value); $('esMsg').textContent = r.txt; estalagem(); });
     $('esL').querySelectorAll('.trab button').forEach(b => b.onclick = () => { const r = CC.trabalhar(b.closest('.trab').dataset.id, b.dataset.p); $('esMsg').textContent = r.txt; estalagem(); });
     $('esL').querySelectorAll('.mo[data-id]').forEach(d => d.querySelectorAll('button').forEach(b => b.onclick = () => { esPlano[d.dataset.id] = b.dataset.m === 'merey' ? 'merey' : +b.dataset.m; estalagem(); }));
@@ -911,12 +917,11 @@
     $('esMsg').innerHTML = rel.length ? rel.map(r => '<b>' + r.nome + '</b>' + (r.pagou ? ' (' + r.pagou + ' mo)' : '') + ': ' + r.txt).join('<br>') : 'Ninguém descansou.';
     esPlano = {}; estalagem();
   };
-  $('visitaSair').onclick = () => { $('visita').style.display = 'none'; estalagem(); };
   $('esSair').onclick = () => { mostrar('cidade'); cidade(); };
   /* ---------- Templo ---------- */
   let tmQuem = null;
   function templo() {
-    const g = CC.grupoIds.map(elenco).filter(e => e && !e.morto), mortos = CC.ELENCO.filter(e => e.morto);
+    const g = CC.grupoIds.map(elenco).filter(e => e && !e.morto), mortos = CC.ELENCO.filter(e => e.morto && (!e.tumulo || e.tumulo === CC.local));
     const pagam = g;
     if (!tmQuem || !pagam.includes(elenco(tmQuem))) tmQuem = pagam[0] && pagam[0].id;
     let h = '';
@@ -1288,7 +1293,8 @@
     $('fgAbas').querySelectorAll('button').forEach(b => b.onclick = () => { fgSel = b.dataset.id; fgMsg = ''; fichaG(); });
     const A = [['FOR', 'for'], ['DES', 'des'], ['CON', 'con'], ['INT', 'int'], ['SAB', 'sab'], ['CAR', 'car']];
     const a0 = CC.ARMAS[q.arma], atq = CC.bonusAtaque(p, a0, a0.cat === 'disparo' ? 'disparo' : 'corpo'), sg = x => (x >= 0 ? '+' : '') + x;
-    $('fgE').innerHTML = '<div class="rosto">' + CC.VIS.retratoE(e) + '</div><h2>' + e.nome + '</h2><div style="color:#bda97f">' + cl.nome + ' · Nível ' + e.nivel + (e.principal ? ' · principal' : '') + '</div><div style="color:#bda97f;font-size:14px">XP ' + p.xp + (e.nivel < 10 ? ' / ' + CC.XP_NIVEL[e.nivel] : ' (nível máximo)') + '</div>' + (CC.nivelPendente(e) > 0 ? '<button class="bt verm" id="fgLvl" style="margin-top:8px;padding:8px 14px;font-size:17px"' + (emBatalha() ? ' disabled' : '') + '>Subir para o nível ' + (e.nivel + 1) + '</button>' : '') +
+    const rel = CC.txtRelacao(e), par = g.find(x => CC.podeTrocar(e.id, x));
+    $('fgE').innerHTML = '<div class="rosto">' + CC.VIS.retratoE(e) + '</div><h2>' + e.nome + '</h2><div style="color:#bda97f">' + cl.nome + ' · Nível ' + e.nivel + (e.principal ? ' · principal' : '') + '</div>' + (rel ? '<div style="font-size:13.5px;line-height:1.35;color:' + (CC.emLuto(e) ? '#ff8a6a' : '#f0b8b0') + '">' + rel + '</div>' : '') + '<div style="color:#bda97f;font-size:14px">XP ' + p.xp + (e.nivel < 10 ? ' / ' + CC.XP_NIVEL[e.nivel] : ' (nível máximo)') + '</div>' + (CC.nivelPendente(e) > 0 ? '<button class="bt verm" id="fgLvl" style="margin-top:8px;padding:8px 14px;font-size:17px"' + (emBatalha() ? ' disabled' : '') + '>Subir para o nível ' + (e.nivel + 1) + '</button>' : '') +
       '<h4>Atributos</h4><table>' + A.map(([n, k]) => '<tr><td>' + n + '</td><td>' + p.attr[k] + '</td><td>' + modTxt(p.attr[k]) + '</td></tr>').join('') + '</table>' + (CC.pontosDrenados(e) ? '<div style="font-size:13px;color:#ff8a6a">Drenado: ' + CC.txtDrenos(e) + '. Só a Restauração devolve.' + (CC.semAtributo(p) ? ' Está Inconsciente até recuperar 1 ponto.' : '') + '</div>' : '') +
       '<h4>Combate</h4><table><tr><td>PV</td><td>' + p.pv + '/' + p.pvMax + (p.vidaExtra ? ' (+' + p.vidaExtra + ' VE)' : '') + '</td></tr><tr><td>CA</td><td>' + p.caBase + '</td></tr><tr><td>Ataque</td><td>' + sg(atq) + '</td></tr><tr><td>Deslocamento</td><td>' + p.deslM + ' m</td></tr><tr><td>Carga</td><td style="color:' + (p.faixaCarga ? '#ff8a6a' : 'inherit') + '">' + kgTxt(p.peso) + ' / ' + kgTxt(p.carga) + '</td></tr></table>' + (p.faixaCarga ? '<div style="font-size:13px;color:#ff8a6a">' + (p.faixaCarga === 3 ? 'Carga excessiva: não consegue andar.' : 'Sobrecarregado: deslocamento reduzido.') + '</div>' : '') +
       '<h4>Resistências</h4><table><tr><td>Fortitude</td><td>' + p.res.fort + '%</td></tr><tr><td>Reflexos</td><td>' + p.res.ref + '%</td></tr><tr><td>Vontade</td><td>' + p.res.von + '%</td></tr></table>';
@@ -1306,8 +1312,9 @@
       (q.mag || []).map(k => { const x = CC.ENC[k]; return '<div class="esp"><span class="rot">' + (x.tipo === 'anel' ? 'Anel' : x.tipo === 'varinha' ? 'Varinha' : 'Item') + '</span><span class="nome" title="' + x.desc + '">' + x.nome + ((q.maldito || []).includes(k) ? ' <small style="color:#ff8a6a">amaldiçoado</small>' : '') + '</span><button class="mini" data-r="M:' + k + '"' + livre + '>Remover</button></div>'; }).join('') +
       CC.emUso(p).map(x => '<div style="font-size:12.5px;color:#c9b4ef;padding:2px 6px"><b>' + x.nome + '.</b> ' + (x.desc || (CC.POCOES[x.k] || {}).desc || '') + (x.ni ? ' <span style="color:#ff8a6a">Sem efeito no jogo.</span>' : '') + '</div>').join('');
     const outros = g.filter(x => x !== e.id && !elenco(x).morto);
-    const enviar = (id, i) => !CC.podeEnviar(id) || emBatalha() || !outros.length ? '' :
-      '<div class="env">Enviar para ' + outros.map(x => '<button class="mini" data-env="' + i + '" data-para="' + x + '">' + elenco(x).nome + '</button>').join('') + '</div>';
+    const destinos = id => CC.podeEnviar(id) ? outros : outros.filter(x => x === par);
+    const enviar = (id, i) => emBatalha() || !destinos(id).length ? '' :
+      '<div class="env">Enviar para ' + destinos(id).map(x => '<button class="mini" data-env="' + i + '" data-para="' + x + '">' + elenco(x).nome + '</button>').join('') + '</div>';
     const mochila = e.inv.length ? e.inv.map((id, i) => {
       const it = CC.itemInfo(id), d = it.d, er = CC.podeUsar(e.classe, id), info = it.tipo === 'arma' ? CC.danoTexto(d) + (d.mao === 2 ? ' · 2 mãos' : '') : it.tipo === 'armadura' ? 'CA ' + d.ca : it.tipo === 'escudo' ? '+' + d.ca + ' CA' : d.desc;
       const off = (emBatalha() || er) ? ' disabled title="' + (er || 'Sem trocas durante o combate') + '"' : '';
@@ -1324,7 +1331,8 @@
       else bts = '<button class="mini" data-e="' + i + '"' + off + '>Equipar</button>';
       return '<div class="mi2' + (er ? ' nao' : '') + '" title="' + (d.enc ? d.desc : '') + '"><span class="n">' + d.nome + ' <small>' + (info || '') + ' · ' + kgTxt(d.kg || 0) + (er ? ' · classe não usa' : '') + '</small></span>' + bts + '</div>' + enviar(id, i);
     }).join('') : '<div style="color:#7a6a52;padding:6px">Mochila vazia.</div>';
-    $('fgM').innerHTML = slots + '<h4>Mochila · ' + e.ouro + ' mo · ' + kgTxt(p.peso) + ' carregados</h4><div style="font-size:12.5px;color:#a89468;padding:0 6px 4px">A mochila pesa ' + kgTxt(CC.KG_MOCHILA) + ' e cada 100 moedas pesam 0,35 kg.</div>' + mochila;
+    $('fgM').innerHTML = slots + '<h4>Mochila · ' + e.ouro + ' mo · ' + kgTxt(p.peso) + ' carregados</h4><div style="font-size:12.5px;color:#a89468;padding:0 6px 4px">A mochila pesa ' + kgTxt(CC.KG_MOCHILA) + ' e cada 100 moedas pesam 0,35 kg.</div>' + (par && !emBatalha() ? '<div class="env">Passar dinheiro a ' + elenco(par).nome + ' <input id="fgMo" type="number" min="1" step="1" style="width:80px"> mo <button class="mini" id="fgMoB">Passar</button></div>' : '') + mochila;
+    if ($('fgMoB')) $('fgMoB').onclick = () => { fgMsg = CC.enviarOuro(e.id, par, $('fgMo').value); fichaG(); };
     $('fgM').querySelectorAll('[data-r]').forEach(b => b.onclick = () => { fgMsg = CC.desequipar(e, b.dataset.r) === false ? 'Item amaldiçoado: ' + e.nome + ' não consegue largá-lo. Só Quebrar a Maldição encerra.' : ''; fichaG(); });
     $('fgM').querySelectorAll('[data-u]').forEach(b => b.onclick = () => {
       const item = e.inv[+b.dataset.u], r = item[0] === 'P' ? CC.usarPocaoFora(e.id, item, b.dataset.a) : CC.usarPergaminhoFora(e.id, item, b.dataset.a || null);

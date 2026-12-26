@@ -84,7 +84,7 @@
       if (tot < c) return { ok: false, txt: 'O grupo tem ' + tot + ' mo e a contratação de ' + e.nome + ' custa ' + c + ' mo.' };
       let falta = c; for (const x of mem) { const t = Math.min(x.ouro || 0, falta); x.ouro -= t; falta -= t; }
     }
-    e.contratado = true; CC.grupoIds = CC.grupoIds.concat([id]);
+    e.contratado = true; delete e.esperando; CC.grupoIds = CC.grupoIds.concat([id]);
     return { ok: true, txt: e.nome + ' foi contratado' + (c ? ' por ' + c + ' mo, que ele leva na mochila' : '') + '.' };
   };
   CC.criarRecruta = function (o) {

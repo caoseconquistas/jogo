@@ -70,9 +70,10 @@
     $('pinos').querySelectorAll('[data-vila]').forEach(g => { g.onclick = () => irPara(g.dataset.vila); });
     const perto = maisPerto();
     $('btnTav').textContent = CC.cidadeAtual() ? 'Entrar em ' + CC.cidadeAtual().nome : 'Ir a ' + CC.ponto(perto).nome;
-    $('btnAcampar').style.display = CC.cidadeAtual() ? 'none' : 'block';
+    $('btnAcampar').style.display = CC.cidadeAtual() || CC.dominioPronto(CC.local) ? 'none' : 'block';
+    UI.botaoDominio();
     const aj = grupo().reduce((s, e) => s + (e.ajudantes || []).length, 0);
-    $('mundoOnde').innerHTML = 'Dia ' + CC.dia + ' · o grupo está em <b>' + CC.ponto(CC.local).nome + '</b><br>Rações: ' + CC.racoesDoGrupo() + ' · aventureiros: ' + grupo().length + (aj ? ' · ajudantes: ' + aj : '');
+    $('mundoOnde').innerHTML = 'Dia ' + CC.dia + ' · o grupo está em <b>' + (CC.dominioDe(CC.local) || CC.ponto(CC.local)).nome + '</b><br>Rações: ' + CC.racoesDoGrupo() + ' · aventureiros: ' + grupo().length + (aj ? ' · ajudantes: ' + aj : '');
   }
   const mundo = $('mundo');
   mundo.insertAdjacentHTML('beforeend', '<button id="btnBest">Bestiário</button><button id="btnAcampar">Acampar (descanso longo)</button><div id="mundoOnde"></div>');
@@ -113,6 +114,7 @@
       fechar(); trecho(r);
     });
   }
+  UI.viagem = viagem; UI.atualizarMapa = () => atualizarMapa();
   const irPara = id => viagem(id, () => { UI.mostrar('cidade'); UI.cidade(); });
   // o povoado em que o grupo está ou, fora deles, o de viagem mais curta
   const maisPerto = () => CC.cidadeAtual() ? CC.local : Object.keys(CC.CIDADES).map(id => [id, CC.diasAte(id)]).filter(x => x[1] !== null).sort((a, b) => a[1] - b[1]).map(x => x[0])[0] || 'vila';

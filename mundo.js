@@ -86,6 +86,7 @@
 
   /* ---------- ajudantes em combate ---------- */
   Object.defineProperty(CC.CLASSES, 'ajudante', { enumerable: false, value: { nome: 'Ajudante', tam: 'Médio', desl: 9, conj: false, dado: 6, arm: ['nenhuma'], esc: ['nenhum'], armas: () => false } });
+  CC.unidadeAjudante = (e, a, i) => unidadeAjudante(e, a, i);
   function unidadeAjudante(e, a, i) {
     const t = CC.AJUDANTES[a.tipo], dano = CC.lerDano(t.dano), alc = t.alc ? Math.floor(t.alc / 1.5) : 1;
     return {
@@ -153,6 +154,7 @@
   const fimB = B.checarFim;
   B.checarFim = function () {
     fimB.call(this);
+    if (this.defesa && !this.defesa.comGrupo) return;   // domínio defendido sem o grupo: ajudantes e guarnição lutam até o último
     if (!this.fim && !this.unidades.some(x => x.pj && !x.ajudante && this.ativo(x))) this.fim = 'derrota';
   };
   CC.guardarAjudantes = function (b) {
@@ -250,6 +252,7 @@
     }
     return dist[b] || 0;
   }
+  CC.diasEntre = diasEntre;
   /* Por um lugar com aventura só se passa depois de concluí-la uma vez. Até lá, o grupo chega e volta por onde veio. */
   const vizinhos = x => CC.CAMINHOS.map(([p, q, n]) => p === x ? { p, q, n } : q === x ? { p: q, q: p, n } : null).filter(Boolean);
   CC.concluida = id => id === 'vila' || !!CC.concluidas[id];

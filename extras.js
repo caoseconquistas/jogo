@@ -32,12 +32,11 @@
   /* ---------- hospedaria ---------- */
   CC.PRECO_MEREY = 20;
   const elen = id => CC.ELENCO.find(x => x.id === id);
-  // Visitar: aventureiros contratados do sexo oposto ao do personagem principal. Base para os relacionamentos.
+  // Visitar: aventureiros contratados do sexo oposto ao do personagem principal. As regras estão em relacoes.js.
   CC.podeVisitar = function (id) {
     const e = elen(id), p = CC.ELENCO.find(x => x.principal);
     return !!(e && p && !e.morto && e !== p && CC.grupoIds.includes(id) && e.sexo !== p.sexo);
   };
-  CC.visitar = id => 'Você e ' + elen(id).nome + ' tiveram uma conversa agradável e se tornaram mais próximos.';
 
   /* ---------- identificação paga (Poções da Enell) ---------- */
   CC.PRECO_IDENTIFICAR = { incomum: 200, raro: 400, lendario: 800 };

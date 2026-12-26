@@ -255,7 +255,7 @@
   };
   CC.gerarRecrutas = function (qtd, cidade) {
     cidade = cidade || 'vila';
-    const manter = CC.ELENCO.filter(e => !e.recruta || CC.grupoIds.includes(e.id) || e.morto || (e.cidade || 'vila') !== cidade);   // os que ninguém contratou vão embora
+    const manter = CC.ELENCO.filter(e => !e.recruta || CC.grupoIds.includes(e.id) || e.morto || (CC.ficaNoJogo && CC.ficaNoJogo(e)) || (e.cidade || 'vila') !== cidade);   // os que ninguém contratou vão embora
     CC.ELENCO.length = 0; manter.forEach(e => CC.ELENCO.push(e));
     const usados = new Set(CC.ELENCO.map(e => e.nome));
     for (let i = 0; i < (qtd || 4); i++) {
