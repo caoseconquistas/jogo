@@ -540,12 +540,48 @@
     for (const [w, al, c] of [[11, .25, cor], [4.5, .7, cor], [1.7, 1, '#ffffff']]) { cx.lineWidth = w * UI.off.k; cx.globalAlpha = a * al; cx.strokeStyle = c; cx.beginPath(); pts.forEach((p, i) => i ? cx.lineTo(p[0], p[1]) : cx.moveTo(p[0], p[1])); cx.stroke(); }
     return pts;
   }
+  // Efeito desenhado: folha de 8 quadros sobre fundo preto (arte/fx), somada à cena. Sem a folha pronta, vale o desenho feito em código.
+  const TOM = {};
+  function fxTom(n, cor) {   // folhas em cinza recebem a cor da magia
+    const V = CC.VIS; if (!V || !(V.A.fx || {})[n]) return null; const i = V.img('arte/fx/' + n + '.webp'); if (!i.pronta) return null;
+    if (V.A.fx[n] !== 'cinza') return i;
+    const h = n + cor; if (TOM[h]) return TOM[h];
+    const c = document.createElement('canvas'); c.width = i.naturalWidth; c.height = i.naturalHeight; const g = c.getContext('2d'); g.drawImage(i, 0, 0);
+    g.globalCompositeOperation = 'multiply'; g.fillStyle = cor; g.fillRect(0, 0, c.width, c.height); g.globalCompositeOperation = 'lighter'; g.globalAlpha = .35; g.drawImage(i, 0, 0);
+    return TOM[h] = c;
+  }
+  function fxTipo(f) {
+    const c = f.cor || '#ffffff', r = parseInt(c.slice(1, 3), 16), g = parseInt(c.slice(3, 5), 16), b = parseInt(c.slice(5, 7), 16), fogo = r > 220 && g > 60 && g < 190 && b < 90;
+    if (f.forma === 'coracao' || f.zzz) return null;
+    if (f.k === 'proj') return fogo ? 'fx_bola_de_fogo' : 'fx_projetil';
+    if (f.k === 'burst') return fogo ? 'fx_explosao_fogo' : b > 240 && g > 220 && r < 225 ? 'fx_gelo' : r > g * 1.5 && b > g * 1.3 ? 'fx_trevas' : 'fx_impacto';
+    if (f.k === 'onda') return fogo ? 'fx_explosao_fogo' : f.faixas && f.faixas.length > 1 ? null : 'fx_onda';
+    return { raio: 'fx_raio', golpe: 'fx_golpe', aura: g > r * 1.4 && g > b * 1.2 ? 'fx_cura' : 'fx_aura', coluna: fogo ? 'fx_coluna_chamas' : null }[f.k] || null;
+  }
+  function fxFolha(f, p, k) {
+    const n = f.tp !== undefined ? f.tp : f.tp = fxTipo(f), I = n && fxTom(n, f.cor || '#ffffff'); if (!I) return false;
+    const W = (I.naturalWidth || I.width) / 4, i = Math.min(7, Math.floor(p * 8)), put = (x, y, w, h) => cx.drawImage(I, i % 4 * W, (i >> 2) * W, W, W, x, y, w, h);
+    cx.globalCompositeOperation = 'lighter'; cx.imageSmoothingQuality = 'high';
+    if (f.k === 'proj') {
+      const em = z => [f.x0 + (f.x1 - f.x0) * z, f.y0 + (f.y1 - f.y0) * z - Math.sin(z * Math.PI) * 26 * k], [x, y] = em(p), [u, v] = em(Math.min(1, p + .03)), t = 76 * k;
+      cx.translate(x, y); cx.rotate(p < .97 ? Math.atan2(v - y, u - x) : Math.atan2(f.y1 - f.y0, f.x1 - f.x0)); put(-t * .7, -t / 2, t, t);
+    } else if (f.k === 'raio') { const L = Math.hypot(f.x1 - f.x0, f.y1 - f.y0), h = Math.min(130 * k, Math.max(60 * k, L * .45)); cx.translate(f.x0, f.y0); cx.rotate(Math.atan2(f.y1 - f.y0, f.x1 - f.x0)); put(0, -h / 2, L, h); }
+    else if (f.k === 'golpe') { const t = 92 * k; cx.translate(f.x, f.y); cx.scale(f.dir || 1, 1); if (!f.acertou) cx.globalAlpha = .55; put(-t / 2, -t / 2, t, t); }
+    else if (f.k === 'burst') { const t = (f.r || 34) * 3.4 * k; put(f.x - t / 2, f.y - t / 2, t, t); }
+    else if (f.k === 'aura') { const t = 128 * k; put(f.x - t / 2, f.y - t * .84, t, t); }
+    else if (f.k === 'onda') { const t = Math.max(.8, f.raio || 1) * hexPx() * 2.5; if (n === 'fx_onda') put(f.x - t / 2, f.y - t / 2, t, t); else put(f.x - t / 2, f.y - t * .66, t, t); }
+    else if (f.k === 'coluna') { const t = Math.max(1, f.raio || 1) * hexPx() * 2.2, h = Math.max(t, 260 * k); put(f.x - t / 2, f.y - h * .92, t, h); }
+    cx.globalCompositeOperation = 'source-over';
+    if (f.k === 'coluna') for (const z of f.faixas || []) { const r2 = z.r * hexPx() * 1.1; cx.save(); cx.translate(f.x, f.y); cx.scale(1, KY); cx.globalCompositeOperation = 'lighter'; cx.strokeStyle = z.cor; cx.lineWidth = 4 * k; cx.globalAlpha = 1 - p; cx.beginPath(); cx.arc(0, 0, r2, 0, 6.3); cx.stroke(); cx.restore(); }
+    return !(f.k === 'onda' && f.faixas && f.faixas.length > 1);   // os anéis de alcance continuam por cima da explosão
+  }
   function desenharFx(now) {
     UI.fxs = (UI.fxs || []).filter(f => now - f.t < f.dur);
     const k = UI.off.k;
     for (const f of UI.fxs) {
       const p = (now - f.t) / f.dur, q = 1 - p; if (p < 0) continue;
       cx.save();
+      if (fxFolha(f, p, k)) { cx.restore(); continue; }
       if (f.k === 'burst') {
         const R = (f.r || 34) * k;
         halo(f.x, f.y, R * (1 + 1.1 * p), f.cor, 1.1 * q); halo(f.x, f.y, R * .7, '#ffffff', q * q);
