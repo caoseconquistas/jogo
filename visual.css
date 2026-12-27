@@ -9,6 +9,7 @@
 /* título */
 #titulo { justify-content:flex-start !important; padding-top:5vh; }
 #titulo h1 { margin-top:0 !important; text-shadow:0 3px 0 #4a1a08, 0 0 34px #ff9a3c88, 0 8px 26px #000 !important; } #titulo h2 { margin:0 0 0 !important; font-size:30px !important; }
+#titulo { padding-top:1.5vh; } #titulo h1 { width:min(70vw,94vh); aspect-ratio:2095/705; background:url(arte/cenas/logotipo.webp) center/contain no-repeat; font-size:0 !important; text-shadow:none !important; } #titulo h2 { position:absolute; width:1px; height:1px; overflow:hidden; opacity:0; }   /* logotipo desenhado; o texto fica para leitores de tela */
 #tiMenu { position:absolute; left:50%; bottom:4.5vh; transform:translateX(-50%); display:flex; gap:16px; } #tiMenu .bt { width:240px !important; margin:0 !important; font-size:21px !important; padding:12px 8px !important; }
 #titulo small { bottom:8px !important; left:0; right:0; text-shadow:0 1px 3px #000; }
 
