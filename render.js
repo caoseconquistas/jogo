@@ -560,7 +560,7 @@
   }
   function fxFolha(f, p, k) {
     const n = f.tp !== undefined ? f.tp : f.tp = fxTipo(f), I = n && fxTom(n, f.cor || '#ffffff'); if (!I) return false;
-    const W = (I.naturalWidth || I.width) / 4, i = Math.min(7, Math.floor(p * 8)), put = (x, y, w, h) => cx.drawImage(I, i % 4 * W, (i >> 2) * W, W, W, x, y, w, h);
+    const W = (I.naturalWidth || I.width) / 4, i = f.k === 'proj' ? [1, 2, 3, 3, 4, 3, 4, 3][Math.min(7, Math.floor(p * 8))] : Math.min(7, Math.floor(p * 8)), put = (x, y, w, h) => cx.drawImage(I, i % 4 * W, (i >> 2) * W, W, W, x, y, w, h);
     cx.globalCompositeOperation = 'lighter'; cx.imageSmoothingQuality = 'high';
     if (f.k === 'proj') {
       const em = z => [f.x0 + (f.x1 - f.x0) * z, f.y0 + (f.y1 - f.y0) * z - Math.sin(z * Math.PI) * 26 * k], [x, y] = em(p), [u, v] = em(Math.min(1, p + .03)), t = 76 * k;
