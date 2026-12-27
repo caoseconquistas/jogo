@@ -33,6 +33,7 @@
   M.svirfneblin = ['gnomo_m', 'grayscale(.7)']; M.ciclope = 'gigante_colina'; M.mimico = 'mimico';
   const DRG = { vermelho: 'dragao_verm', azul: 'dragao_azul', verde: 'dragao_verde', negro: 'dragao_negro', branco: 'dragao_branco', dourado: 'dragao_ouro', bronze: 'dragao_bronze', prata: ['dragao_branco', 'grayscale(.8) brightness(.9)'], latao: ['dragao_bronze', 'hue-rotate(15deg) brightness(1.2)'], cobre: ['dragao_bronze', 'hue-rotate(-18deg) saturate(1.4)'] };
   // Sem modelo próprio, vale o do ícone que a criatura já usava.
+  const DINO = { tiranossauro: 'tiranos_sauro', velociraptor: 'veloci_raptor', triceratops: 'trice_ratops', estegossauro: 'estegos_sauro', elasmossauro: 'elasmos_sauro', pteranodonte: 'pterano_donte' };   // nome corrente -> id da ficha
   const POR_ICONE = { dragao: 'dragao_verm', cavaleiromorte: 'cavaleiro_morte', carnical: 'carnical', fantasma: 'poltergeist', lican: 'lobisomem', reptil: 'homem_lagarto', tritao: 'sahuagin', gigante: 'gigante_colina', fada: 'pixie', cavaloalado: 'pegaso', bandido: 'salteador', felino: 'leao', elefante: 'elefante', inseto: 'besouro', ave: 'ave', macaco: 'yeti', peixe: 'tubarao', serpentemar: 'serpente_mar', tentaculo: 'roper', cao: 'cao', monstro: 'demonio', ajudante: 'guarda', armadura: 'armadura' };
   const cacheM = {};
   const feito = v => Array.isArray(v) ? v : [v, ''];
@@ -41,7 +42,7 @@
     let v = null; const i = String(id || '');
     if (i && M[i]) v = M[i]; else if (i && A.spr[i]) v = i;
     if (!v) { const d = /drag[aã]o[ _]([a-z]+)/i.exec((i + ' ' + (nome || '')).replace(/latão/ig, 'latao')); if (d && DRG[d[1].toLowerCase()]) v = DRG[d[1].toLowerCase()]; }
-    if (!v && nome) { const n = nome.toLowerCase().replace(/\s*\d+$/, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z]+/g, '_'); v = M[n] || (A.spr[n] ? n : null); }
+    if (!v && nome) { const n0 = nome.toLowerCase().replace(/\s*\d+$/, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z]+/g, '_'); const n = DINO[n0] || n0; v = M[n] || (A.spr[n] ? n : null); }
     if (!v) { const ic = CC.iconeNome(nome || i, i || undefined).replace(/^m_/, ''); v = A.spr[ic] ? ic : POR_ICONE[ic] || 'goblin'; }
     v = feito(v); if (!A.spr[v[0]]) { const ic = CC.iconeNome(nome || i, i || undefined).replace(/^m_/, ''); v = [A.spr[ic] ? ic : A.spr[POR_ICONE[ic]] ? POR_ICONE[ic] : null, v[1]]; }
     return cacheM[k] = v;
