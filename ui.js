@@ -533,7 +533,7 @@
       CC.grupoIds = [n.id].concat(CC.grupoIds.filter(id => id !== n.id)); tvSel = null; fgSel = n.id;
     }
     if (b.defesa) CC.fimDaDefesa(b);
-    if (b.fim === 'vitoria' && CC.recrutasLiberados) CC.gerarRecrutas(4);   // depois da primeira aventura concluída, a cada volta de batalha quatro aventureiros novos aparecem na Taverna
+    if (b.fim === 'vitoria' && CC.recrutasLiberados) { CC.gerarRecrutas(4); if (CC.renovarOfertas) CC.renovarOfertas(); }   // depois da primeira aventura concluída, a cada volta de batalha quatro aventureiros novos aparecem na Taverna, e mudam os que procuram serviço nos domínios
   }
   UI.fimBatalha = fimBatalha;   // gancho para testes
   // Espera a pintura do campo e as criaturas antes de mostrar o combate; se algo falhar, o jogo segue com os desenhos simples.
@@ -843,6 +843,7 @@
     meioorc: 'Visão no Escuro; Fúria (+1d4 de dano corpo a corpo, CA −2, 1×/dia, sem gastar ação); Golpe Brutal; Pele Dura. Armadura leve, sem escudo.',
     gnomo: 'Difícil de Acertar; besta e adaga; Experimentos: fabrica poções (Incomuns no nível 3, Raros no 6) pela metade do preço nas Poções da Enell. Magia arcana de uma lista própria, de ilusões, luz e sombra.'
   };
+  UI.HAB = HAB;
   let tvSel = null;
   const POS = [[35, 64], [44, 47], [55, 70], [66, 52], [77, 72], [87, 55], [50, 58]];
   const modTxt = v => { const m = CC.mod(v); return (m >= 0 ? '+' : '') + m; };

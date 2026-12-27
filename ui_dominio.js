@@ -21,6 +21,10 @@
   #mdl .rol { max-height:38vh; overflow:auto; } #mdl .rs { width:44px; height:50px; overflow:hidden; border:1px solid #8a6a2f; flex:none; }
   #mdl[data-cena=dominio] { justify-content:center; } #mdl[data-cena=dominio] .cx { width:820px; max-height:88vh; margin:0; }
   #mdl input[type=text] { background:#1c120a; color:#f6e7bd; border:1px solid #8a6a2f; padding:5px; font:15px Georgia,serif; }
+  #mdl .patio { position:relative; height:min(236px,34vh); border:1px solid #8a6a2f; background:center 72%/cover no-repeat; overflow:hidden; }
+  #mdl .patio .of { position:absolute; bottom:44px; width:0; cursor:pointer; filter:brightness(.82); } #mdl .patio .of:hover { filter:brightness(1); } #mdl .patio .of.sel { filter:brightness(1.12) drop-shadow(0 0 7px #ffd76a); z-index:2; }
+  #mdl .patio .of .fg { position:absolute; bottom:0; left:0; transform:translateX(-50%); } #mdl .patio .of .nm { position:absolute; top:5px; left:0; transform:translateX(-50%); width:108px; text-align:center; font:700 14px 'Cinzel',Georgia,serif; line-height:1.15; color:#f6e7bd; text-shadow:0 1px 3px #000,0 0 6px #000; } #mdl .patio .of .nm small { display:block; font:12px Georgia,serif; color:#e0cfa4; }
+  #mdl .fo { display:flex; gap:14px; margin-top:10px; } #mdl .fo .rt { flex:none; width:96px; height:108px; border:2px solid #c9a44c; overflow:hidden; } #mdl .fo .tx { flex:1; font-size:14px; line-height:1.45; } #mdl .fo .tx b.n { font:700 18px 'Cinzel',Georgia,serif; color:#f2dfae; } #mdl .fo .bts { flex:none; width:200px; display:flex; flex-direction:column; gap:8px; } #mdl .fo .bts button { white-space:normal; } #mdl .fo .bts small { color:#ff9a7a; line-height:1.3; }
   @media (max-width:700px) { #mdl .cols { grid-template-columns:1fr; } }`;
   document.head.appendChild(st);
 
@@ -72,7 +76,7 @@
     sub.textContent = 'Domínio do grupo. ' + (aqui ? 'O grupo está aqui.' : CC.bloqueioDeViagem(p.id) || 'A ' + CC.diasAte(p.id) + ' dia(s) de trilha daqui.');
     const ln = (a, b) => '<div class="ln"><span>' + a + '</span><span>' + b + '</span></div>';
     dv.innerHTML = ln('Construção', nomeTipo(x)) + (x.obra ? '<div class="av" style="color:#e0b860">' + obraTxt(x) + '.</div>' : '') +
-      (x.tipo ? ln('Cofre', mo(x.cofre)) + ln('Habitantes', x.hab.toLocaleString('pt-BR')) + ln('Aventureiros', x.pessoas.length + ' de ' + CC.lugaresGente(p.id)) + ln('Ajudantes', x.ajud.length + ' de ' + CC.lugaresAjud(p.id)) : '') +
+      (x.tipo ? ln('Cofre', mo(x.cofre)) + ln('Habitantes', x.hab.toLocaleString('pt-BR')) + ln('Aventureiros', x.pessoas.length + ' de ' + CC.lugaresGente(p.id)) + ln('Ajudantes', x.ajud.length + ' de ' + CC.lugaresAjud(p.id)) + (CC.garantirOfertas(p.id), ln('À procura de serviço', genteDe(p.id, x).length || 'ninguém')) : '') +
       (x.divida ? '<div class="av">Dívida de ' + mo(x.divida) + '. O domínio se perde em ' + (CC.DOM.diasDivida - x.diasDivida) + ' dia(s).</div>' : '') +
       '<button class="bt verm" data-ir' + (CC.bloqueioDeViagem(p.id) ? ' disabled' : '') + '>' + (aqui ? (x.tipo ? 'Entrar no domínio' : 'Ver a obra') : 'Viajar até o domínio') + '</button>';
     dv.querySelector('[data-ir]').onclick = () => UI.viagem(p.id, () => { UI.atualizarMapa(); UI.listaAventuras(); UI.telaDominio(p.id); });
@@ -92,8 +96,8 @@
   $('btnDom').onclick = () => UI.telaDominio(CC.local);
 
   /* ================= administração ================= */
-  let aba = 'geral', quem = null, msg = '';
-  const ABAS = [['geral', 'Administração'], ['cofre', 'Cofre'], ['deposito', 'Equipamento'], ['gente', 'Aventureiros'], ['ajud', 'Ajudantes']];
+  let aba = 'geral', quem = null, msg = '', ofSel = null;
+  const ABAS = [['geral', 'Administração'], ['ofertas', 'Recrutar'], ['cofre', 'Cofre'], ['deposito', 'Equipamento'], ['gente', 'Aventureiros'], ['ajud', 'Ajudantes']];
   const PINT = { planicie: 'campo', floresta: 'floresta', montanha: 'montanha', pantano: 'pantano', litoral: 'praia', deserto: 'deserto', estepe: 'estepe', neve: 'neve', vulcao: 'vulcao' };
   UI.telaDominio = function (id) {
     const x = CC.dominioDe(id); if (!x) return fechar();
@@ -103,6 +107,7 @@
     const x = CC.dominioDe(id); if (!x) { fechar(); UI.atualizarMapa(); UI.listaAventuras(); return; }
     const g = grupo(); if (!g.some(e => e.id === quem)) quem = g[0].id;
     if (!x.tipo) aba = 'cofre';   // em obras, só o cofre funciona
+    CC.garantirOfertas(id);
     const e = elen(quem), k = CC.CONSTRUCOES[x.tipo], rola = cx.querySelector('.rol') ? cx.querySelector('.rol').scrollTop : 0;
     mdl.dataset.cena = 'dominio'; mdl.style.backgroundImage = 'linear-gradient(#0006,#0009),url(arte/cenas/bat_' + (PINT[CC.terrenoDe(id).t] || 'campo') + '.webp)';
     const sel = () => '<div style="margin:6px 0">Quem do grupo: <select id="dmQ">' + g.map(y => '<option value="' + y.id + '"' + (y.id === quem ? ' selected' : '') + '>' + y.nome + ' (' + (y.ouro || 0) + ' mo)</option>').join('') + '</select></div>';
@@ -117,6 +122,8 @@
         (x.obra ? ln('<b>' + obraTxt(x) + '</b>', '') : prox ? '<div class="ln"><span><b>Ampliar para ' + CC.CONSTRUCOES[prox].nome + '</b><br><small>' + mo(CC.custoObra(id)) + ', ' + CC.prazoObra(id) + ' dias. Gasta ' + CC.despesaBase(id, prox) + ' mo por dia e abriga ' + CC.CONSTRUCOES[prox].gente + ' aventureiros e ' + CC.CONSTRUCOES[prox].ajud + ' ajudantes. O cofre paga primeiro, e o grupo completa.' + (imp ? '<br><span style="color:#ff9a7a">' + imp + '</span>' : '') + '</small></span><button data-a' + (imp ? ' disabled' : '') + '>Ampliar</button></div>' : '') +
         '<div class="ln"><span>Nome <input type="text" id="dmN" maxlength="40" value="' + esc(x.nome) + '"></span><button data-n>Renomear</button></div>' +
         '<div class="ln"><span><small>Abandonar devolve a aventura ao lugar, sem reembolso.</small></span><button data-b>Abandonar</button></div>';
+    } else if (aba === 'ofertas') {
+      h = telaOfertas(id, x, e, sel);
     } else if (aba === 'cofre') {
       h = (x.tipo ? '' : '<div class="av" style="color:#e0b860">' + obraTxt(x) + '. Até lá, só o cofre funciona. A despesa diária começa quando ela terminar.</div>') + ln('No cofre', mo(x.cofre)) + (x.divida ? '<div class="av">O depósito paga primeiro a dívida de ' + mo(x.divida) + '.</div>' : '') + g.map(y => '<div class="ln conta"><div class="rt">' + CC.VIS.retratoE(y) + '</div><span class="cresce"><b>' + y.nome + '</b><br><small>Na bolsa: ' + mo(y.ouro || 0) + '</small></span><span style="white-space:nowrap"><input type="number" min="0" step="1" data-v="' + y.id + '" placeholder="tudo" style="width:80px"> <button data-g="' + y.id + '"' + ((y.ouro || 0) < 1 ? ' disabled' : '') + '>Guardar</button> <button data-r="' + y.id + '"' + (x.cofre < 1 ? ' disabled' : '') + '>Retirar</button></span></div>').join('') + vazio('O cofre é comum: qualquer um do grupo retira. Deixe o campo vazio para movimentar tudo.');
     } else if (aba === 'deposito') {
@@ -132,6 +139,7 @@
     }
     M.abrir('<h3>' + esc(x.nome) + ' <small style="font-size:15px">' + nomeTipo(x) + '</small></h3><div class="abas">' + ABAS.filter(([a]) => x.tipo || a === 'cofre').map(([a, n]) => '<button data-aba="' + a + '" class="' + (a === aba ? 'on' : '') + '">' + n + '</button>').join('') + '</div>' + h + '<div class="msg">' + msg + '</div><div class="rod"><button data-x>Sair</button></div>');
     const faz = t => { msg = typeof t === 'string' ? t : t.txt; tela(id); };
+    if (aba === 'ofertas') ligarOfertas(id, faz);
     const campo = (y, tudo) => { const v = cx.querySelector('[data-v="' + y + '"]').value.trim(); return v === '' ? tudo : v; };
     if ($('dmQ')) $('dmQ').onchange = () => { quem = $('dmQ').value; msg = ''; tela(id); };
     cx.querySelectorAll('.rol').forEach(r => { r.scrollTop = rola; });
@@ -151,6 +159,39 @@
     M.liga('[data-bx]', b => faz(CC.buscarNoDominio(id, b.dataset.bx)));
     M.liga('[data-ga]', b => faz(CC.guardarAjudanteDominio(id, quem, b.dataset.ga)));
     M.liga('[data-ra]', b => faz(CC.retirarAjudanteDominio(id, quem, b.dataset.ra)));
+  }
+
+  /* ---------- aba Recrutar: quem oferece serviço fica de pé no pátio ---------- */
+  const cenaPatio = id => 'arte/cenas/bat_' + (PINT[CC.terrenoDe(id).t] || 'campo') + '.webp';
+  const genteDe = (id, x) => CC.ofertasDe(id).map(o => ({ k: o.id, e: o })).concat((x.ofertas || []).map(c => ({ k: c.id, c })));
+  function telaOfertas(id, x, e, sel) {
+    const l = genteDe(id, x), k = CC.CONSTRUCOES[x.tipo], nota = '<small>' + 'A cada batalha vencida, outras pessoas aparecem no lugar de quem não foi contratado. ' + k.nome + ': ' + k.ofG + ' aventureiros' + (k.ofA ? ' e ' + k.ofA + ' ajudante' + (k.ofA > 1 ? 's' : '') : '') + '.' + (k.ofA ? '' : ' Ajudantes só procuram serviço a partir da Torre de pedra.') + '</small>';
+    if (!l.length) return '<p style="font-size:16px">Ninguém mais procura serviço por enquanto.</p>' + nota;
+    if (!l.some(y => y.k === ofSel)) ofSel = l[0].k;
+    const s = l.find(y => y.k === ofSel), bt = (onde, rot, imp) => '<button data-of="' + onde + '"' + (imp ? ' disabled' : '') + '>' + rot + '</button>' + (imp ? '<small>' + imp + '</small>' : '');
+    let f;
+    if (s.e) {
+      const u = CC.criarDoElenco(s.e.id, 0), c = CC.custoContratacao(s.e), a = CC.ARMAS[u.equip.arma], atq = CC.bonusAtaque(u, a, a.cat === 'disparo' ? 'disparo' : 'corpo'), pr = c ? ' (' + c + ' mo)' : ' (grátis)';
+      f = '<div class="rt">' + CC.VIS.retratoE(s.e) + '</div><div class="tx"><b class="n">' + s.e.nome + '</b> · ' + CC.CLASSES[s.e.classe].nome + ' · nível ' + s.e.nivel + '<br>' + CC.ATR.map(z => z.toUpperCase() + ' ' + u.attr[z]).join(' · ') +
+        '<br>PV ' + u.pvMax + ' · CA ' + u.caBase + ' · Ataque ' + sinal(atq) + ', ' + a.nome + ' ' + a.dano + '<br>' + UI.HAB[s.e.classe] + '</div><div class="bts">' + bt('grupo', 'Levar no grupo' + pr, CC.impedeRecrutar(id, s.k, 'grupo')) + bt('dominio', 'Deixar no domínio' + pr, CC.impedeRecrutar(id, s.k, 'dominio')) + '</div>';
+    } else {
+      const t = CC.AJUDANTES[s.c.tipo], bn = CC.bonusPericia(CC.criarDoElenco(e.id, 0), 'Persuasão'), pr = ' (' + t.salario + ' mo por dia)';
+      f = '<div class="rt">' + CC.VIS.ret(CC.VIS.ajudante(s.c.tipo, s.c.nome)[0]) + '</div><div class="tx"><b class="n">' + s.c.nome + '</b> · ' + t.nome + '<br>PV ' + t.pv + ' · CA ' + t.ca + ' · Ataque ' + sinal(t.atq) + ', ' + t.arma + ' ' + t.dano + '<br>' + t.nota + '<br>Para aceitar, exige um teste de Persuasão (' + sinal(bn) + ') contra CD 10.' + sel() + '</div><div class="bts">' +
+        bt('grupo', 'A serviço de ' + e.nome + pr, CC.impedeAjudanteOferta(id, e.id, s.k, 'grupo')) + bt('dominio', 'No domínio' + pr, CC.impedeAjudanteOferta(id, e.id, s.k, 'dominio')) + '</div>';
+    }
+    return '<div class="patio"></div><div class="fo">' + f + '</div>' + nota;
+  }
+  function ligarOfertas(id, faz) {
+    const x = CC.dominioDe(id), l = genteDe(id, x), p = cx.querySelector('.patio'), s = l.find(y => y.k === ofSel); if (!p) return;
+    p.style.backgroundImage = 'linear-gradient(#0000 55%,#0008),url(' + cenaPatio(id) + ')'; const H = p.clientHeight || 230;
+    l.forEach((y, i) => {
+      const o = document.createElement('div'), m = y.e ? CC.VIS.heroiE(y.e) : CC.VIS.ajudante(y.c.tipo, y.c.nome)[0], fg = document.createElement('div');
+      o.className = 'of' + (y.k === ofSel ? ' sel' : ''); o.style.left = (100 * (i + .5) / l.length) + '%'; o.style.bottom = '10px'; o.style.height = (H - 14) + 'px'; o.dataset.k = y.k;
+      fg.className = 'fg'; fg.appendChild(CC.VIS.figura(m, H * .74 * Math.min(1.12, (CC.VIS.alturaM(m) || 1.75) / 1.85), { dir: i < l.length / 2 ? 1 : -1 })); o.appendChild(fg);
+      o.insertAdjacentHTML('beforeend', '<div class="nm">' + (y.e || y.c).nome + '<small>' + (y.e ? CC.CLASSES[y.e.classe].nome + ' · nív. ' + y.e.nivel : CC.AJUDANTES[y.c.tipo].nome) + '</small></div>');
+      o.onclick = () => { ofSel = y.k; faz(''); }; p.appendChild(o);
+    });
+    M.liga('[data-of]', b => { const r = s.e ? CC.recrutarNoDominio(id, s.k, b.dataset.of) : CC.contratarOferta(id, quem, s.k, b.dataset.of); som(r.ok ? 'moeda' : 'erro'); faz(r); });
   }
 
   /* ================= avisos e invasões ================= */

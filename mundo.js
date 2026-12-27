@@ -31,14 +31,20 @@
   // Quem procura trabalho na guilda. Edrath é uma vila: carregadores, guias e soldados (Livro do Jogador, Custo de Ajudantes).
   // A lista é renovada depois de cada combate.
   CC.candidatos = null;
+  // Candidatos com nome livre: nem os ajudantes em serviço, nem os dos domínios, nem os que já se oferecem em outro lugar
+  CC.novosCandidatos = function (tipos) {
+    const usados = new Set(), marca = l => (l || []).forEach(a => usados.add(a.nome.split(' (')[0]));
+    for (const e of CC.ELENCO) marca(e.ajudantes);
+    marca(CC.candidatos); for (const x of Object.values(CC.dominios || {})) { marca(x.ajud); marca(x.ofertas); }
+    let livres = NOMES.filter(n => !usados.has(n));
+    return tipos.map(tipo => { if (!livres.length) livres = NOMES.slice(); return { id: 'c' + (++seq) + '_' + Math.floor(Math.random() * 1e6), tipo, nome: livres.splice(Math.floor(Math.random() * livres.length), 1)[0], recusou: [] }; });
+  };
   CC.listaCandidatos = function () {
     if (CC.candidatos) return CC.candidatos;
-    const usados = new Set(); for (const e of CC.ELENCO) for (const a of (e.ajudantes || [])) usados.add(a.nome.split(' (')[0]);
-    const livres = NOMES.filter(n => !usados.has(n)), tira = () => livres.splice(Math.floor(Math.random() * livres.length), 1)[0] || 'Sem nome';
     const l = [];
     for (const [tipo, n] of [['carregador', 1 + (d(6) > 3 ? 1 : 0)], ['guia', 1 + (d(6) > 4 ? 1 : 0)], ['soldado', 1 + (d(6) > 2 ? 1 : 0)], ['besteiro', 1 + (d(6) > 4 ? 1 : 0)]])
-      for (let i = 0; i < n; i++) l.push({ id: 'c' + (++seq) + '_' + Math.floor(Math.random() * 1e6), tipo, nome: tira(), recusou: [] });
-    return (CC.candidatos = l);
+      for (let i = 0; i < n; i++) l.push(tipo);
+    return (CC.candidatos = CC.novosCandidatos(l));
   };
   // escolha: id de um candidato da guilda, ou 'cao' (cão de guerra, comprado).
   CC.impedeContratar = function (id, escolha) {

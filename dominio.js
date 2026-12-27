@@ -1,5 +1,5 @@
 /* Domínios (Livro do Mestre, Domínios e Fortalezas), na versão do jogo: um ponto de aventura concluído pode ser convertido em domínio do grupo.
-   CC.dominios[idDoPonto] = { nome, tipo, obra: { para, ate }, cofre, itens, pessoas, ajud, hab, frac, divida, diasDivida } */
+   CC.dominios[idDoPonto] = { nome, tipo, obra: { para, ate }, cofre, itens, pessoas, ajud, ofertas, hab, frac, divida, diasDivida } */
 (function (root) {
   'use strict';
   const CC = root.CC, B = CC.Batalha.prototype, d = CC.d;
@@ -9,11 +9,12 @@
 
   // Custo e guarnição mínima do livro. O prazo encurta os do livro: 2 meses viram 7 dias e 2 anos viram 30 (6 meses e 1 ano ficam em 14 e 21).
   // gente e ajud: quantos aventureiros e ajudantes cabem. campo: soldados da guarnição que entram na batalha de defesa.
+  // ofG e ofA: quantos aventureiros e ajudantes aparecem oferecendo serviço.
   CC.CONSTRUCOES = {
-    casaforte: { nome: 'Casa-forte', custo: 2000, dias: 7, guarnicao: 2, gente: 2, ajud: 2, campo: 2 },
-    torre: { nome: 'Torre de pedra', custo: 10000, dias: 14, guarnicao: 8, gente: 4, ajud: 4, campo: 4 },
-    fortaleza: { nome: 'Fortaleza', custo: 50000, dias: 21, guarnicao: 40, gente: 6, ajud: 6, campo: 6 },
-    castelo: { nome: 'Castelo', custo: 150000, dias: 30, guarnicao: 120, gente: 8, ajud: 8, campo: 8 }
+    casaforte: { nome: 'Casa-forte', custo: 2000, dias: 7, guarnicao: 2, gente: 2, ajud: 2, campo: 2, ofG: 2, ofA: 0 },
+    torre: { nome: 'Torre de pedra', custo: 10000, dias: 14, guarnicao: 8, gente: 4, ajud: 4, campo: 4, ofG: 3, ofA: 1 },
+    fortaleza: { nome: 'Fortaleza', custo: 50000, dias: 21, guarnicao: 40, gente: 6, ajud: 6, campo: 6, ofG: 4, ofA: 2 },
+    castelo: { nome: 'Castelo', custo: 150000, dias: 30, guarnicao: 120, gente: 8, ajud: 8, campo: 8, ofG: 4, ofA: 3 }
   };
   const ORDEM = Object.keys(CC.CONSTRUCOES);
   CC.DOM = { diasDivida: 30, avisoDivida: 20, crescimento: .01, chanceInvasao: 60, tributoAno: 4 };
@@ -92,7 +93,7 @@
   };
   CC.abandonarDominio = function (id) {
     const imp = CC.impedeAbandonar(id); if (imp) return { ok: false, txt: imp };
-    const n = CC.dominios[id].nome; delete CC.dominios[id]; CC.invasoes = CC.invasoes.filter(x => x !== id);
+    const n = CC.dominios[id].nome; semOfertas(id); delete CC.dominios[id]; CC.invasoes = CC.invasoes.filter(x => x !== id);
     return { ok: true, txt: 'O grupo abandona ' + n + '. A aventura volta ao lugar.' };
   };
 
@@ -150,6 +151,54 @@
   const tavB = CC.naTaverna;
   CC.naTaverna = e => !CC.dominioOnde(e.id) && tavB(e);
 
+  /* ---------- quem procura serviço no domínio ----------
+     Como na taverna de Allfrendfell, a lista muda a cada batalha vencida, com a mesma tabela de níveis e de preços. Muda também quando uma construção fica pronta.
+     Enquanto ninguém os contrata, os aventureiros têm e.cidade = id do domínio. Os ajudantes à procura de serviço ficam em x.ofertas. */
+  CC.ofertasDe = id => CC.ELENCO.filter(e => e.recruta && !e.contratado && e.cidade === id && !e.morto);
+  function semOfertas(id) { const vai = CC.ofertasDe(id); for (let i = CC.ELENCO.length - 1; i >= 0; i--) if (vai.includes(CC.ELENCO[i])) CC.ELENCO.splice(i, 1); }
+  const TIPOS_OF = ['carregador', 'guia', 'soldado', 'besteiro'];
+  CC.renovarOfertas = function (so) {
+    for (const id of so ? [so] : Object.keys(CC.dominios)) {
+      const x = CC.dominios[id], k = CC.CONSTRUCOES[x.tipo]; if (!k) continue;
+      CC.gerarRecrutas(k.ofG, id);
+      x.ofertas = []; x.ofertas = CC.novosCandidatos(Array.from({ length: k.ofA }, () => TIPOS_OF[d(TIPOS_OF.length) - 1]));
+    }
+  };
+  CC.garantirOfertas = id => { const x = CC.dominios[id]; if (x && x.tipo && !x.ofertas) CC.renovarOfertas(id); };   // jogos salvos antes desta regra
+  // onde: 'grupo' ou 'dominio'
+  CC.impedeRecrutar = function (id, eid, onde) {
+    const f = fora(id); if (f) return f; if (!CC.ofertasDe(id).some(e => e.id === eid)) return 'Essa pessoa já não está disponível.';
+    if (onde === 'dominio' ? CC.dominios[id].pessoas.length >= CC.lugaresGente(id) : CC.grupoIds.length >= 4) return onde === 'dominio' ? 'Não há lugar para mais aventureiros no domínio.' : 'O grupo já tem quatro aventureiros.';
+    const c = CC.custoContratacao(elen(eid)), o = CC.ouroDoGrupo(); return o < c ? 'O grupo tem ' + o + ' mo, e a contratação custa ' + c + ' mo.' : '';
+  };
+  CC.recrutarNoDominio = function (id, eid, onde) {
+    const imp = CC.impedeRecrutar(id, eid, onde); if (imp) return { ok: false, txt: imp };
+    const e = elen(eid), c = CC.custoContratacao(e), r = CC.contratar(eid); if (!r.ok) return r;
+    const t = CC.povoadoPerto(id, Object.keys(CC.CIDADES)); if (t === 'vila') delete e.cidade; else e.cidade = t;   // se for dispensado, espera na taverna do povoado mais próximo
+    if (onde === 'dominio') { CC.grupoIds = CC.grupoIds.filter(y => y !== eid); CC.dominios[id].pessoas.push(eid); }
+    return { ok: true, txt: e.nome + ' aceita o serviço' + (c ? ' por ' + c + ' mo, que leva na mochila,' : '') + (onde === 'dominio' ? ' e fica no domínio.' : ' e entra no grupo.') };
+  };
+  // Ajudantes: o mesmo teste da guilda, Persuasão CD 10 de quem contrata. No serviço do domínio, o cofre paga o primeiro dia.
+  CC.impedeAjudanteOferta = function (id, eid, cid, onde) {
+    const f = fora(id); if (f) return f; const x = CC.dominios[id], e = doGrupo(eid), c = (x.ofertas || []).find(y => y.id === cid);
+    if (!e || !c) return 'Essa pessoa já não está disponível.';
+    if (c.recusou.includes(eid)) return c.nome + ' já recusou o serviço de ' + e.nome + '.';
+    const s = CC.AJUDANTES[c.tipo].salario;
+    if (onde === 'dominio') return x.ajud.length >= CC.lugaresAjud(id) ? 'Não há lugar para mais ajudantes no domínio.' : x.cofre < s ? 'O cofre não tem o primeiro dia de salário (' + s + ' mo).' : '';
+    if ((e.ajudantes || []).length >= CC.maxAjudantes(e)) return e.nome + ' já mantém o número máximo de ajudantes (' + CC.maxAjudantes(e) + ').';
+    return (e.ouro || 0) < s ? e.nome + ' não tem o primeiro dia de salário (' + s + ' mo).' : '';
+  };
+  CC.contratarOferta = function (id, eid, cid, onde) {
+    const imp = CC.impedeAjudanteOferta(id, eid, cid, onde); if (imp) return { ok: false, txt: imp };
+    const x = CC.dominios[id], e = elen(eid), c = x.ofertas.find(y => y.id === cid), t = CC.AJUDANTES[c.tipo], bn = CC.bonusPericia(CC.criarDoElenco(eid, 0), 'Persuasão'), r = d(6) + d(6) + d(6), tot = r + bn;
+    const conta = 'Persuasão ' + r + (bn >= 0 ? '+' : '') + bn + ' = ' + tot + ' contra CD 10';
+    if (tot < 10) { c.recusou.push(eid); return { ok: false, txt: c.nome + ' recusa o serviço de ' + e.nome + ' (' + conta + ').' }; }
+    x.ofertas = x.ofertas.filter(y => y !== c);
+    const a = { id: 'aj' + c.id, tipo: c.tipo, nome: c.nome + ' (' + t.nome.toLowerCase() + ')', pv: t.pv, devendo: 0 };
+    if (onde === 'dominio') { x.cofre -= t.salario; x.ajud.push(a); } else { e.ouro -= t.salario; (e.ajudantes = e.ajudantes || []).push(a); }
+    return { ok: true, txt: a.nome + ' aceita servir ' + (onde === 'dominio' ? 'no domínio' : 'a ' + e.nome) + ' por ' + t.salario + ' mo por dia (' + conta + ').' };
+  };
+
   /* Descanso longo no domínio: de graça, sem rações e sem encontros, com 1 PV por nível. */
   CC.descansarNoDominio = function (id) {
     const f = fora(id); if (f) return { ok: false, txt: f };
@@ -172,7 +221,7 @@
   const avisar = t => CC.avisosDominio.push(t);
   function diaDoDominio(id) {
     const x = CC.dominios[id];
-    if (x.obra && CC.dia >= x.obra.ate) { x.tipo = x.obra.para; x.obra = null; avisar(x.nome + ': a construção está pronta (' + CC.CONSTRUCOES[x.tipo].nome + ').'); return; }
+    if (x.obra && CC.dia >= x.obra.ate) { x.tipo = x.obra.para; x.obra = null; CC.renovarOfertas(id); avisar(x.nome + ': a construção está pronta (' + CC.CONSTRUCOES[x.tipo].nome + '), e já há gente à procura de serviço.'); return; }
     if (!x.tipo) return;
     x.frac += CC.tributoDia(id); const trib = Math.floor(x.frac); x.frac -= trib;
     let saldo = x.cofre + trib - CC.despesaBase(id, x.tipo) - CC.salariosDominio(id) - x.divida;
@@ -194,7 +243,7 @@
   const COM_TEMPLO = ['vila', 'porto'];
   CC.povoadoPerto = (id, lista) => lista.slice().sort((a, b) => CC.diasEntre(id, a) - CC.diasEntre(id, b))[0];
   CC.perderDominio = function (id, motivo) {
-    const x = CC.dominios[id]; if (!x) return; delete CC.dominios[id]; CC.invasoes = CC.invasoes.filter(y => y !== id);
+    const x = CC.dominios[id]; if (!x) return; semOfertas(id); delete CC.dominios[id]; CC.invasoes = CC.invasoes.filter(y => y !== id);
     const g = x.pessoas.map(elen).filter(Boolean), nomes = g.map(e => e.nome).join(', ').replace(/, ([^,]*)$/, ' e $1');
     if (motivo === 'invasao') {
       const t = CC.povoadoPerto(id, COM_TEMPLO);
