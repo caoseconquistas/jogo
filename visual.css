@@ -133,3 +133,8 @@ body[data-tela=titulo] #btnSom, body:not([data-tela]) #btnSom { right:16px; } bo
 #frPrev .comprador { display:flex; justify-content:center; align-items:flex-end; margin-top:14px; } #frPrev .comprador .figura { filter:drop-shadow(0 6px 5px #000a); }
 
 @media (max-height:760px) { #cidPred .rotulo[data-id=templo] { top:20.5% !important; } }
+/* ficha: habilidades, magias e perícias */
+#fgD { width:350px !important; } #fgE { width:270px !important; } .fhab { font-size:14.5px; line-height:1.35; color:#d8c8a0; margin:0 0 5px; } .fhab b, .fmag b { color:#f4e4b6; } .fnota { font-size:13px; color:#bda97f; margin-bottom:5px; }
+.fmag { border-bottom:1px solid #3a2a18; padding:4px 2px; font-size:14px; line-height:1.4; color:#d8c8a0; } .fmag summary { cursor:pointer; font-size:15.5px; } .fmag summary i { color:#ff8a6a; font-size:12.5px; } .fmag small { color:#c9a44c; } .fmag div { margin:3px 0; } .fper { font-size:15px !important; } .fper small { color:#c9a44c; }
+#btnMagias { top:auto !important; bottom:146px; font-family:'Cinzel',Georgia,serif !important; border-radius:2px !important; border-color:var(--ouro) !important; }
+#tvFicha #tvBtn { position:sticky; bottom:0; }

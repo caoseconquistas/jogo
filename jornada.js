@@ -103,6 +103,7 @@
   CC.viagemEmCurso = () => curso;
   CC.viajar = function (destino, modo, quem) {
     const imp = CC.impedeViajar(destino, modo); if (imp) return { ok: false, txt: imp };
+    CC.destinoRetorno();   // anota o templo do lugar de onde o grupo sai
     curso = { destino, modo, quem, i: 0, n: CC.diasAte(destino), dias: CC.diasDaViagem(destino), terrenos: CC.terrenosDaViagem(destino), porMar: noMar(destino) || noMar(CC.local) };
     return CC.seguirViagem();
   };
@@ -137,6 +138,17 @@
     return res;
   };
   CC.fimDaViagem = () => { curso = null; };
+
+  /* ---------- Palavra de Retorno ---------- */
+  // A última cidade visitada que tem templo. O jogo começa em Allfrendfell, que tem um.
+  let ultimoTemplo = 'vila';
+  CC.destinoRetorno = () => { if (CC.temTemplo(CC.local)) ultimoTemplo = CC.local; return ultimoTemplo; };
+  // Leva o grupo até lá: não passa dia, não gasta rações e encerra a viagem em curso.
+  CC.retornar = function () { const id = CC.destinoRetorno(); CC.local = id; CC.veioDe = null; CC.fimDaViagem(); return id; };
+  CC.EF_CIDADE.palavra_de_retorno = () => 'O grupo desaparece e reaparece em ' + CC.CIDADES[CC.retornar()].nome + '.';
+  const extraR = CC.estadoExtra, restR = CC.restaurarExtra;
+  CC.estadoExtra = () => Object.assign(extraR ? extraR() : {}, { ultimoTemplo: CC.destinoRetorno() });
+  CC.restaurarExtra = x => { if (restR) restR(x); ultimoTemplo = CC.temTemplo(x.ultimoTemplo) ? x.ultimoTemplo : 'vila'; };
   const juntar = l => l.length > 2 ? l.slice(0, -1).join(', ') + ' e ' + l[l.length - 1] : l.join(' e ');
   const secar = () => { for (const e of CC.ELENCO) e.encharcado = false; };
 

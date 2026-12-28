@@ -468,7 +468,7 @@
   function fimBatalha() {
     UI.b.recolherArmas();
     const b = UI.b, v = b.fim === 'vitoria', fuga = b.fim === 'fuga';
-    som(v ? 'vitoria' : 'derrota'); $('fimT').textContent = v ? 'Vitória' : fuga ? 'Fuga' : 'Derrota';
+    som(v ? 'vitoria' : 'derrota'); $('fimT').textContent = v ? 'Vitória' : b.retorno ? 'Retorno' : fuga ? 'Fuga' : 'Derrota';
     const pjs = b.unidades.filter(u => u.pj && !u.ajudante), vivos = pjs.filter(u => u.vivo);
     if (v) {
       const xp = b.xpGanho(), n = Math.max(1, vivos.filter(x => x.elenco).length), ponto = UI.ponto, et = UI.etapa;
@@ -491,13 +491,14 @@
       if (sobe.length) s += '<br><br><b>' + sobe.join('<br>') + '.</b> Escolha o avanço na Ficha.';
       $('fimX').innerHTML = s + '<br><br>' + pjs.map(u => u.nome + ': ' + (u.vivo ? u.pv + '/' + u.pvMax + ' PV' + (u.inconsciente ? ' (inconsciente)' : '') : 'morto')).join('<br>');
     }
-    else if (fuga) $('fimX').innerHTML = 'O grupo fugiu. Não há XP nem tesouro, e a batalha continua por vencer.<br><br>' + pjs.map(u => u.nome + ': ' + (u.vivo ? u.pv + '/' + u.pvMax + ' PV' + (u.inconsciente ? ' (inconsciente)' : '') : 'morto')).join('<br>');
+    else if (fuga) $('fimX').innerHTML = (b.retorno ? 'A Palavra de Retorno levou o grupo a ' + CC.CIDADES[b.retorno].nome + '.' : 'O grupo fugiu.') + ' Não há XP nem tesouro, e a batalha continua por vencer.<br><br>' + pjs.map(u => u.nome + ': ' + (u.vivo ? u.pv + '/' + u.pvMax + ' PV' + (u.inconsciente ? ' (inconsciente)' : '') : 'morto')).join('<br>');
     else $('fimX').innerHTML = b.log.slice(-1)[0] ? b.log.slice(-1)[0].txt : 'O grupo caiu.';
     // Derrota fora do teste do Bestiário é Game Over: o jogo salvo é apagado e só resta voltar ao título.
     if (b.defesa && !v) $('fimX').innerHTML = b.defesa.comGrupo ? 'O grupo e os defensores caíram.' : 'Os defensores caíram e o domínio está perdido.';
     if (b.defesa && v && !vivos.some(x => x.elenco)) $('fimX').innerHTML = 'Os ajudantes e a guarnição defenderam o domínio. Nenhum aventureiro lutou, e o XP não é distribuído.';
     const gameOver = !v && !fuga && !(UI.aventura && UI.aventura.teste) && !(b.defesa && !b.defesa.comGrupo);
     $('fimB').style.display = gameOver || (UI.aventura && UI.aventura.encontro) ? 'none' : '';
+    if (b.retorno) $('fimB').style.display = 'none';   // o grupo já não está no lugar da batalha
     $('fimM').textContent = gameOver ? 'Voltar ao título' : 'Voltar ao mapa';
     if (gameOver) { CC.apagarSalvo(); $('fimT').textContent = 'Game Over'; $('fimX').innerHTML += '<br><br>Nenhum aventureiro ficou de pé. O jogo salvo foi apagado.'; }
     UI.gameOver = gameOver;
@@ -533,6 +534,7 @@
       CC.grupoIds = [n.id].concat(CC.grupoIds.filter(id => id !== n.id)); tvSel = null; fgSel = n.id;
     }
     if (b.defesa) CC.fimDaDefesa(b);
+    if (b.retorno && !(UI.aventura && UI.aventura.teste)) { CC.retornar(); UI.pendente = null; }
     if (b.fim === 'vitoria' && CC.recrutasLiberados) { CC.gerarRecrutas(4); if (CC.renovarOfertas) CC.renovarOfertas(); }   // depois da primeira aventura concluída, a cada volta de batalha quatro aventureiros novos aparecem na Taverna, e mudam os que procuram serviço nos domínios
   }
   UI.fimBatalha = fimBatalha;   // gancho para testes
@@ -829,21 +831,10 @@
   /* ---------- Taverna ---------- */
   const NOMES_ATR = CC.NOMES_ATR;
   const NOMES_CL = { guerreiro: 'Guerreiro', clerigo: 'Clérigo', mago: 'Mago', ladrao: 'Ladrão', anao: 'Anão', elfo: 'Elfo', halfling: 'Halfling', gnomo: 'Gnomo', paladino: 'Paladino', druida: 'Druida', meioelfo: 'Meio-Elfo', meioorc: 'Meio-Orc' };
-  const HAB = {
-    guerreiro: 'Golpe Firme, +1 CA no nível 3. Usa qualquer arma e armadura.',
-    clerigo: 'Magia divina: cura, bênção, castigo, ordem, arma espiritual. Usa armadura pesada e maça.',
-    mago: 'Magia arcana: Dardo, Faísca, Sono, Cegar, Chuva de Lâminas, Bola de Fogo, Lança de Gelo. Frágil.',
-    ladrao: 'Ataque Furtivo com Vantagem; Esconder-se (Furtividade).',
-    anao: 'Visão no Escuro; Duro de Matar (1×/dia); Mão de Anão com machados e martelos.',
-    elfo: 'Visão no Escuro; Magia Arcana com armadura leve; Treino Élfico com espadas e arcos.',
-    halfling: 'Difícil de Acertar (+2 CA contra criaturas grandes); Sorte do Halfling; Furtividade Natural (+1) e Esconder-se; Arremesso Certeiro (+1 no ataque com arremesso e funda; +2 no 3º nível; +3 no 6º). Começa com a funda.',
-    paladino: 'Cura pelas Mãos; Golpe Divino contra Malignos (automático); magia divina (duas magias da lista da classe, no nível 2); Armadura Sagrada. Só armas corpo a corpo.',
-    druida: 'Magia divina (lista própria: natureza, fogo, viagem e cura de doença); Metamorfose em animal Pequeno ou Médio a partir do nível 3 (1×/dia). Gibão e couro, bordão, funda e azagaia.',
-    meioelfo: 'Visão no Escuro; magia arcana (2 magias); conjura com armadura se tiver uma mão livre; lê pergaminhos (3º nível), mas não os escreve.',
-    meioorc: 'Visão no Escuro; Fúria (+1d4 de dano corpo a corpo, CA −2, 1×/dia, sem gastar ação); Golpe Brutal; Pele Dura. Armadura leve, sem escudo.',
-    gnomo: 'Difícil de Acertar; besta e adaga; Experimentos: fabrica poções (Incomuns no nível 3, Raros no 6) pela metade do preço nas Poções da Enell. Magia arcana de uma lista própria, de ilusões, luz e sombra.'
-  };
-  UI.HAB = HAB;
+  // Resumo do que o aventureiro tem no nível dele: habilidades de classe e magias conhecidas. Vale para a taverna, os domínios e a criação.
+  const nomeMg = m => CC.MAGIAS[m].nome;
+  const resumoHab = e => CC.habilidadesDe(e.classe, e.nivel || 1).map(([n, t]) => '<b>' + n + '.</b> ' + t).join(' ') + ((e.magias || []).length ? '<br><b>Magias (' + e.magias.length + '):</b> ' + e.magias.filter(m => CC.MAGIAS[m]).map(nomeMg).join(', ') + '.' : '');
+  UI.resumoHab = resumoHab;
   let tvSel = null;
   const POS = [[35, 64], [44, 47], [55, 70], [66, 52], [77, 72], [87, 55], [50, 58]];
   const modTxt = v => { const m = CC.mod(v); return (m >= 0 ? '+' : '') + m; };
@@ -878,7 +869,7 @@
     $('tvFicha').innerHTML = '<div class="cab"><div class="ret">' + retrato(e) + '</div><div><h2>' + e.nome + '</h2><div class="cl">' + NOMES_CL[e.classe] + ' · ' + (e.sexo === 'F' ? 'Feminino' : 'Masculino') + ' · Nível ' + e.nivel + (e.principal ? '<br>personagem principal' : '') + '</div></div></div>' +
       '<table>' + A.map(([n, k]) => '<tr><td>' + n + '</td><td>' + p.attr[k] + '</td><td>(' + modTxt(p.attr[k]) + ')</td></tr>').join('') + '</table>' +
       '<div class="der"><span>PV</span><span>' + p.pv + '/' + p.pvMax + '</span></div><div class="der"><span>Ouro</span><span>' + (e.ouro || 0) + ' mo</span></div>' + (e.doente ? '<div class="der"><span>Doente</span><span>' + e.doente.nome + '</span></div>' : '') + (e.licantropia ? '<div class="der"><span>Maldição</span><span>Licantropia</span></div>' : '') + '<div class="der"><span>CA</span><span>' + p.caBase + '</span></div><div class="der"><span>Ataque</span><span>' + (atq >= 0 ? '+' : '') + atq + ' · ' + b0.nome + ' ' + b0.dano + '</span></div><div class="der"><span>Deslocamento</span><span>' + (p.deslM) + ' m</span></div>' +
-      '<div class="hab">' + HAB[e.classe] + '</div>' +
+      '<div class="hab">' + resumoHab(e) + '</div>' +
       '<button id="tvBtn">' + (e.principal ? 'Personagem principal' : dentro ? 'Dispensar' : 'Contratar' + (CC.custoContratacao(e) ? ' (' + CC.custoContratacao(e) + ' mo)' : ' (grátis)')) + '</button>';
     const bt = $('tvBtn'); bt.disabled = !!e.principal || (!dentro && g.length >= 4);
     bt.onclick = () => { if (dentro) CC.grupoIds = g.filter(x => x !== e.id); else { const r = CC.contratar(e.id); if (!r.ok) { bt.textContent = r.txt; return; } } taverna(); };
@@ -1000,7 +991,7 @@
     if (cl) {
       const arm = cl.arm.filter(k => k !== 'nenhuma').map(k => CC.ARMADURAS[k].nome).join(', ') || 'nenhuma', esc = cl.esc.filter(k => k !== 'nenhum').map(k => CC.ESCUDOS[k].nome).join(', ') || 'nenhum';
       const lin = CC.linhaClasse(clSel, 1);
-      $('crResumo').innerHTML = '<div class="gr">' + CC.VIS.ret(CC.VIS.heroi(clSel, sxSel) + (cr.ap2 ? '2' : ''), '', 'c_' + clSel) + '<button id="crApar" title="Troca o cabelo, a pele e a cor da roupa">Outra aparência</button></div><div class="tx"><b>' + cl.nome + '</b> · dado de vida d' + cl.dado + ' · deslocamento ' + cl.desl + ' m<br>Atributos recomendados: ' + RECOM[clSel].map(k => NOMES_ATR[k]).join(' e ') + '<br>Armaduras: ' + arm + '<br>Escudos: ' + esc + (lin.dados !== undefined ? '<br>Magia ' + (cl.conj === 'divina' ? 'divina' : 'arcana') + ' (' + NOMES_ATR[cl.atrConj] + ')' : '') + '<br>' + (HAB[clSel] || '') + '</div>';
+      $('crResumo').innerHTML = '<div class="gr">' + CC.VIS.ret(CC.VIS.heroi(clSel, sxSel) + (cr.ap2 ? '2' : ''), '', 'c_' + clSel) + '<button id="crApar" title="Troca o cabelo, a pele e a cor da roupa">Outra aparência</button></div><div class="tx"><b>' + cl.nome + '</b> · dado de vida d' + cl.dado + ' · deslocamento ' + cl.desl + ' m<br>Atributos recomendados: ' + RECOM[clSel].map(k => NOMES_ATR[k]).join(' e ') + '<br>Armaduras: ' + arm + '<br>Escudos: ' + esc + (lin.dados !== undefined ? '<br>Magia ' + (cl.conj === 'divina' ? 'divina' : 'arcana') + ' (' + NOMES_ATR[cl.atrConj] + ')' : '') + '<br>' + resumoHab({ classe: clSel, nivel: 1 }) + '</div>';
       $('crApar').onclick = () => { cr.ap2 = !cr.ap2; selecao(); };
     } else $('crResumo').innerHTML = '<span style="color:#a89574">Escolha a classe para ver o resumo dela.</span>';
     // perícias
@@ -1047,7 +1038,7 @@
     { id: 'banco', nome: 'Banco de Allfrendfell', placa: 'Banco', desc: 'Guarde o dinheiro de cada aventureiro. Taxa de 1% no depósito; o saque é livre. A conta só vale neste povoado.', x: 78, y: 27, w: 220, h: 150, cor: '#5c6258', tela: () => UI.abrirBanco() }
   ];
   let predSel = null;
-  /* Cada povoado tem os seus estabelecimentos. Allfrendfell tem todos. */
+  /* Nomes próprios dos estabelecimentos. Quais existem em cada povoado vem de CC.prediosDe (leste.js), pelo porte. */
   const POVOADOS = {
     oldtown: { taverna: ['Taverna do Poço', 'Poço'], estalagem: ['Estalagem da Praça', 'Praça'], mercado: ['Barracas dos Colonos', 'Barracas'], ferraria: ['Forja de Oldtown', 'Forja'], banco: ['Cofre de Oldtown', 'Cofre'] },
     porto: { taverna: ['Taverna da Âncora', 'A Âncora'], estalagem: ['Pousada do Farol', 'O Farol'], mercado: ['Mercado do Cais', 'Cais'], ferraria: ['Ferreiro do Porto', 'Ferreiro'], templo: ['Capela dos Afogados', 'Capela'], banco: ['Banco de Porto Alvar', 'Banco'] },
@@ -1056,9 +1047,10 @@
   const localCidade = () => CC.cidadeAtual ? (CC.cidadeAtual() || CC.VILA) : CC.VILA;
   const porte = () => localCidade().porte || 'cidade';
   function predios() {
-    const c = localCidade(), p = POVOADOS[c.id];
-    if (!p) return PREDIOS;
-    return PREDIOS.filter(b => p[b.id]).map(b => Object.assign({}, b, { nome: p[b.id][0], placa: p[b.id][1] }, b.id === 'mercado' ? { desc: porte() === 'aldeia' ? 'Provisões e coisas simples. Não há armas à venda.' : 'Objetos de uso comum.' } : {}));
+    const c = localCidade(), p = POVOADOS[c.id] || {}, tem = CC.prediosDe(c.id);
+    if (c.id === 'vila') return PREDIOS;
+    const TIPO = { taverna: 'Taverna', estalagem: 'Estalagem', mercado: 'Mercado', ferraria: 'Ferraria', templo: 'Templo', banco: 'Banco', emporio: 'Empório', guilda: 'Guilda' };
+    return PREDIOS.filter(b => tem.includes(b.id)).map(b => Object.assign({}, b, p[b.id] ? { nome: p[b.id][0], placa: p[b.id][1] } : { nome: TIPO[b.id] + ' de ' + c.nome, placa: TIPO[b.id] }, b.id === 'mercado' ? { desc: porte() === 'aldeia' ? 'Provisões e coisas simples. Não há armas à venda.' : 'Objetos de uso comum.' } : {}));
   }
   CC.prediosDaqui = predios;
   // Cada prédio é uma área da pintura: passar o ponteiro mostra o que há nele, clicar entra.
@@ -1285,7 +1277,7 @@
     };
     render(); $('lvl').style.display = 'flex';
   }
-  let fgSel = null, fgMsg = '';
+  let fgSel = null, fgMsg = ''; const fgAbertas = new Set();   // magias com o texto aberto na ficha
   const emBatalha = () => telaAtual === 'batalha';
   function fichaG() {
     const g = CC.grupoIds; if (!fgSel || !g.includes(fgSel)) fgSel = g[0];
@@ -1344,9 +1336,15 @@
     $('fgM').querySelectorAll('[data-env]').forEach(b => b.onclick = () => { fgMsg = CC.enviarItem(e, b.dataset.para, e.inv[+b.dataset.env]); fichaG(); });
     if ($('fgLvl')) $('fgLvl').onclick = () => abrirNivel(e);
     const ok2 = CC.duasArmasOk(p);
-    $('fgD').innerHTML = '<h4>Habilidades</h4><div style="font-size:14px;line-height:1.4;color:#d8c8a0">' + HAB[e.classe] + '</div>' +
+    const mags = (e.magias || []).filter(m => CC.MAGIAS[m]), viva = emBatalha() && UI.b && UI.b.unidades.find(x => x.elenco && x.elenco.id === e.id), presa = m => viva ? viva.bloqueadas.has(m) : (e.bloqueadas || []).includes(m), faltam = e.magiasPerdidas > 0 ? e.magiasPerdidas : 0;
+    const pers = CC.listaPericias(p).filter(x => x.treinada);
+    $('fgD').innerHTML = '<h4>Habilidades · nível ' + e.nivel + '</h4>' + CC.habilidadesDe(e.classe, e.nivel).map(([n, t]) => '<div class="fhab"><b>' + n + '.</b> ' + t + '</div>').join('') +
+      (mags.length || faltam ? '<h4>Magias conhecidas · ' + mags.length + '</h4><div class="fnota">' + p.dados + 'd6 de conjuração. Toque numa magia para ler o texto.' + (faltam ? ' Falta escolher ' + faltam + '.' : '') + '</div>' +
+        mags.map(m => { const [cab, ...resto] = CC.textoMagia(m).split('\n'); return '<details class="fmag" data-m="' + m + '"' + (fgAbertas.has(m) ? ' open' : '') + '><summary><b>' + nomeMg(m) + '</b>' + (presa(m) ? ' <i>bloqueada</i>' : '') + '</summary><small>' + cab + '</small>' + resto.map(x => '<div>' + x + '</div>').join('') + '</details>'; }).join('') : '') +
+      '<h4>Perícias treinadas</h4><table class="fper">' + pers.map(x => '<tr><td>' + x.nome + ((p.per.espec || []).includes(x.nome) ? ' <small>especialização</small>' : '') + '</td><td>' + sg(x.bonus) + '</td></tr>').join('') + '</table>' +
       '<h4>Ataque com duas armas</h4><div style="font-size:14px;line-height:1.4;color:' + (ok2 ? '#8fd18f' : '#bda97f') + '">' + (ok2 ? 'Disponível: uma arma de uma mão em cada mão. Dois ataques com a mesma ação, −2 em cada jogada; a segunda arma causa apenas o dado de dano da arma.' : 'Exige uma arma corpo a corpo de uma mão em cada mão, sem escudo.') + '</div>' +
       '<h4>Pode usar</h4><div style="font-size:13.5px;line-height:1.4;color:#bda97f">Armaduras: ' + cl.arm.filter(k => k !== 'nenhuma').map(k => CC.ARMADURAS[k].nome).join(', ') + '.<br>Escudos: ' + (cl.esc.filter(k => k !== 'nenhum').map(k => CC.ESCUDOS[k].nome).join(', ') || 'nenhum') + '.</div>';
+    $('fgD').querySelectorAll('.fmag').forEach(d => d.ontoggle = () => { if (d.open) fgAbertas.add(d.dataset.m); else fgAbertas.delete(d.dataset.m); });
     $('fgMsg').textContent = fgMsg || (emBatalha() ? 'Não é possível trocar equipamento durante o combate.' : '');
   }
   $('btnFicha').onclick = () => { $('fichaG').style.display = 'flex'; fichaG(); };

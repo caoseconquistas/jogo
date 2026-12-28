@@ -15,7 +15,7 @@
   #mdl button { font:700 14px Georgia,serif; color:#f4e4b6; background:linear-gradient(#4a3010,#2a1a08); border:2px solid #c9a44c; border-radius:4px; padding:7px 14px; cursor:pointer; white-space:nowrap; }
   #mdl button:disabled { opacity:.4; cursor:default; } #mdl .msg { margin:10px 0 0; color:#ffe39a; font-size:14px; min-height:18px; } #mdl .rod { display:flex; gap:10px; justify-content:flex-end; margin-top:14px; }
   #mdl select { background:#1c130d; color:#ecdcb6; border:1px solid #8a6a2f; padding:4px; font-family:Georgia,serif; }
-  #btnBest, #btnAcampar { position:absolute; right:14px; z-index:3; padding:10px 22px; font:700 17px Georgia,serif; color:#f2dfae; background:linear-gradient(#4a3010,#2a1a08); border:2px solid #c9a44c; border-radius:4px; cursor:pointer; }
+  #btnBest, #btnAcampar, #btnMagias { position:absolute; right:14px; z-index:3; padding:10px 22px; font:700 17px Georgia,serif; color:#f2dfae; background:linear-gradient(#4a3010,#2a1a08); border:2px solid #c9a44c; border-radius:4px; cursor:pointer; }
   #btnBest { top:66px; } #btnAcampar { top:118px; }
   #mundoOnde { position:absolute; right:14px; bottom:18px; padding:8px 14px; background:#1c130dee; border:2px solid #8a6a2f; border-radius:4px; color:#e9d9b4; font-size:14px; max-width:340px; z-index:3; }
   #mundo .pino.vila.outra text, #mundo.longe .pino.vila.outra text { display:block; text-anchor:start; transform:none; }
@@ -76,7 +76,7 @@
     $('mundoOnde').innerHTML = 'Dia ' + CC.dia + ' · o grupo está em <b>' + (CC.dominioDe(CC.local) || CC.ponto(CC.local)).nome + '</b><br>Rações: ' + CC.racoesDoGrupo() + ' · aventureiros: ' + grupo().length + (aj ? ' · ajudantes: ' + aj : '');
   }
   const mundo = $('mundo');
-  mundo.insertAdjacentHTML('beforeend', '<button id="btnBest">Bestiário</button><button id="btnAcampar">Acampar (descanso longo)</button><div id="mundoOnde"></div>');
+  mundo.insertAdjacentHTML('beforeend', '<button id="btnBest">Bestiário</button><button id="btnMagias">Conjurar magias</button><button id="btnAcampar">Acampar (descanso longo)</button><div id="mundoOnde"></div>');
 
   function encontrar(enc, noite, depois) {
     aviso(noite ? 'Ataque ao acampamento' : 'Encontro na trilha', enc.n + ' × ' + enc.def.nome + (noite ? ' atacam durante a noite.' : ' cruzam o caminho do grupo.'), () => {
@@ -235,9 +235,11 @@
       '<div class="msg">' + mgMsg + '</div><div class="rod"><button data-x>Fechar</button></div>');
     $('mgSel').onchange = () => { mgQuem = $('mgSel').value; mgMsg = ''; telaMagias(); };
     liga('[data-x]', fechar);
-    liga('[data-mg]', b => { const m = b.dataset.mg, sels = [...cx.querySelectorAll('[data-alvo="' + m + '"]')]; mgMsg = CC.conjurarFora(mgQuem, m, sels.length ? sels.map(x => x.value).join('|') : null).txt; telaMagias(); });
+    liga('[data-mg]', b => { const m = b.dataset.mg, sels = [...cx.querySelectorAll('[data-alvo="' + m + '"]')]; const antes = CC.local, r = CC.conjurarFora(mgQuem, m, sels.length ? sels.map(x => x.value).join('|') : null); mgMsg = r.txt;
+      if (CC.local !== antes) { mgMsg = ''; return aviso('Palavra de Retorno', r.txt, () => { UI.ponto = null; UI.aventura = null; UI.etapa = null; UI.mostrar('cidade'); UI.cidade(); }); }
+      telaMagias(); if (UI.telaAtual() === 'mundo') atualizarMapa(); });
   }
-  $('cidMag').onclick = () => { mgMsg = ''; telaMagias(); };
+  $('cidMag').onclick = $('btnMagias').onclick = () => { mgMsg = ''; telaMagias(); };
 
   /* ---------- Bestiário ---------- */
   let bi = 0, ordem = null, ultimoFiltro = '';

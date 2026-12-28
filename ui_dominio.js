@@ -173,7 +173,7 @@
     if (s.e) {
       const u = CC.criarDoElenco(s.e.id, 0), c = CC.custoContratacao(s.e), a = CC.ARMAS[u.equip.arma], atq = CC.bonusAtaque(u, a, a.cat === 'disparo' ? 'disparo' : 'corpo'), pr = c ? ' (' + c + ' mo)' : ' (grátis)';
       f = '<div class="rt">' + CC.VIS.retratoE(s.e) + '</div><div class="tx"><b class="n">' + s.e.nome + '</b> · ' + CC.CLASSES[s.e.classe].nome + ' · nível ' + s.e.nivel + '<br>' + CC.ATR.map(z => z.toUpperCase() + ' ' + u.attr[z]).join(' · ') +
-        '<br>PV ' + u.pvMax + ' · CA ' + u.caBase + ' · Ataque ' + sinal(atq) + ', ' + a.nome + ' ' + a.dano + '<br>' + UI.HAB[s.e.classe] + '</div><div class="bts">' + bt('grupo', 'Levar no grupo' + pr, CC.impedeRecrutar(id, s.k, 'grupo')) + bt('dominio', 'Deixar no domínio' + pr, CC.impedeRecrutar(id, s.k, 'dominio')) + '</div>';
+        '<br>PV ' + u.pvMax + ' · CA ' + u.caBase + ' · Ataque ' + sinal(atq) + ', ' + a.nome + ' ' + a.dano + '<br>' + UI.resumoHab(s.e) + '</div><div class="bts">' + bt('grupo', 'Levar no grupo' + pr, CC.impedeRecrutar(id, s.k, 'grupo')) + bt('dominio', 'Deixar no domínio' + pr, CC.impedeRecrutar(id, s.k, 'dominio')) + '</div>';
     } else {
       const t = CC.AJUDANTES[s.c.tipo], bn = CC.bonusPericia(CC.criarDoElenco(e.id, 0), 'Persuasão'), pr = ' (' + t.salario + ' mo por dia)';
       f = '<div class="rt">' + CC.VIS.ret(CC.VIS.ajudante(s.c.tipo, s.c.nome)[0]) + '</div><div class="tx"><b class="n">' + s.c.nome + '</b> · ' + t.nome + '<br>PV ' + t.pv + ' · CA ' + t.ca + ' · Ataque ' + sinal(t.atq) + ', ' + t.arma + ' ' + t.dano + '<br>' + t.nota + '<br>Para aceitar, exige um teste de Persuasão (' + sinal(bn) + ') contra CD 10.' + sel() + '</div><div class="bts">' +

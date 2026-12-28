@@ -574,8 +574,8 @@
   EF.luz_sagrada = function (u, a, s) { luzMagica(this, u, u, 'luz_sagrada', s === 1 ? 6 : 12, 100); if (s >= 3) u.cond.luzCega = true; const f = u.sust.fim; u.sust.fim = function () { delete u.cond.luzCega; f.call(this); }; this.msg('  Uma luz radiante emana do símbolo de ' + u.nome + '.', 'cura'); };
   EF.palavra_de_retorno = function (u) {
     const pjs = this.unidades.filter(x => x.pj && x.vivo && !x.fugiu && x.pos);
-    if (pjs.some(x => x !== u && this.dist(u, x) > 1)) { this.msg('  A magia leva quem está tocando o conjurador, e nem todos estão adjacentes a ele.', 'info'); return; }
-    this.msg('  O grupo desaparece e reaparece num lugar sagrado.', 'cura'); this.fim = 'fuga';
+    if (!pjs.includes(u)) return;
+    this.retorno = CC.destinoRetorno(); this.msg('  O grupo desaparece e reaparece em ' + CC.CIDADES[this.retorno].nome + '.', 'cura'); this.fim = 'fuga';
   };
   EF.tempera = function (u, x, s) { if (s >= 3) { x.cond.tempera = true; this.msg('  ' + x.nome + ' tem resistência a fogo e frio.', 'cura'); } else this.msg('  ' + x.nome + ' suporta a intempérie por um dia.', 'cura'); };
   const bencaoB = EF.neutralizar_veneno;
@@ -881,7 +881,7 @@
   };
 
   /* ---------- magias usadas na cidade (conjuração de minutos, horas ou dias) ---------- */
-  CC.MAGIAS_FORA = ['imposicao_maos', 'oracao_cura'];
+  CC.MAGIAS_FORA = ['imposicao_maos', 'oracao_cura', 'palavra_de_retorno'];
   CC.efeitosDia = {};   // efeitos que duram dias: cada descanso longo gasta um
   const elen = id => CC.ELENCO.find(x => x.id === id);
   const grupo = () => CC.grupoIds.map(elen).filter(e => e && !e.morto);
@@ -904,6 +904,7 @@
     if (!e || e.morto) return 'não pode conjurar';
     if ((e.bloqueadas || []).includes(m)) return 'bloqueada até o descanso longo';
     const c = CC.custoConjurarCidade(id, m); if ((e.ouro || 0) < c) return 'faltam ' + c + ' mo para os ingredientes';
+    if (m === 'palavra_de_retorno' && CC.destinoRetorno() === CC.local) return 'o grupo já está em ' + CC.CIDADES[CC.local].nome;
     if (m === 'ler_as_estrelas' && CC.efeitosDia.estrelasUsada > 0) return 'só uma vez por semana';
     if (m === 'ressurreicao') { if (e.xp - CC.XP_NIVEL[e.nivel - 1] < 5000) return 'exige 5.000 XP acima do mínimo do nível'; if (!CC.ELENCO.some(x => x.morto && !x.perdido && (x.mortoDias || 0) <= 2)) return 'ninguém morto há três dias ou menos'; }
     if (alvo !== undefined && alvo !== null) { const a = elen(alvo); if (m === 'quebrar_a_febre' && !a.doente) return a.nome + ' não está Doente'; if (m === 'quebrar_a_febre' && (CC.doencaDe(a) || {}).persistente) return 'a ' + a.doente.nome + ' só cede a Restauração ou Quebrar a Maldição'; if (m === 'quebrar_a_maldicao' && !(CC.doencaDe(a) || {}).persistente && !a.licantropia && !((a.equip || {}).maldito || []).length) return a.nome + ' não carrega maldição'; if (m === 'restauracao' && !a.doente && !CC.pontosDrenados(a)) return a.nome + ' não tem lesão que a magia desfaça'; if (m === 'restauracao' && CC.esperaRestauracao(a)) return a.nome + ' só pode recebê-la de novo em ' + CC.esperaRestauracao(a) + ' dia(s)'; }
@@ -911,7 +912,7 @@
   };
   const EF_CIDADE = {
     agua_da_vida: (e, a, s) => { const n = Math.min(3, s); for (let i = 0; i < n; i++) e.inv.push('P:cura'); return e.nome + ' destila ' + n + ' frasco(s) de poção de cura.'; },
-    bendizer_as_aguas: (e, a, s) => { const n = por(s, 1, 2, 4); for (let i = 0; i < n; i++) e.inv.push('O:agua_benta'); return 'O templo recebe o rito: ' + n + ' frasco(s) de água benta.'; },
+    bendizer_as_aguas: (e, a, s) => { const n = por(s, 1, 2, 4); for (let i = 0; i < n; i++) e.inv.push('O:agua_benta'); return e.nome + ' produz ' + n + ' frasco(s) de água benta.'; },
     criar_agua_e_alimento: (e, a, s) => { const n = por(s, 2, 6, 12), g = grupo(); for (let i = 0; i < n; i++) CC.darRacoes(g[i % g.length], 1); return 'Surgem água e pão: ' + n + ' dia(s) de ração, divididos entre o grupo.'; },
     quebrar_a_febre: (e, a) => { const n = a.doente.nome; a.doente = null; return a.nome + ' deixa de estar Doente (' + n + ').'; },
     quebrar_a_maldicao: (e, a, s) => { const itens = (a.equip || {}).maldito || []; if (itens.length) { const forca = Math.max(...itens.map(k => ({ incomum: 1, raro: 2, lendario: 3 })[CC.ENC[k].rar])); if (s <= forca) return 'A maldição do item carrega ' + forca + ' sucesso(s) e resiste: é preciso obter mais que isso.'; const l = CC.quebrarMaldicaoItens(a); return 'A maldição de ' + a.nome + ' é desfeita: ' + l.join(', ') + ' já pode ser removido. O item continua amaldiçoado.'; } if (s < 3) return 'A maldição carrega 2 sucessos e resiste: é preciso obter mais que isso.'; if ((CC.doencaDe(a) || {}).persistente) a.doente = null; a.licantropia = null; return 'A maldição de ' + a.nome + ' é desfeita.'; },

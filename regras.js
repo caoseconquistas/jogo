@@ -341,6 +341,86 @@
   // Dados de Ataque Furtivo do Ladrão (nível -> nº de d6).
   CC.furtivoDados = n => n >= 10 ? 5 : n >= 8 ? 4 : n >= 5 ? 3 : n >= 3 ? 2 : 1;
 
+  /* Habilidades de classe que o personagem tem no nível dele, com os valores daquele nível: [[nome, texto]].
+     Os números seguem as mesmas regras de recalcular, bonusPericia, bonusAtaque, bonusDano e usosMax. */
+  CC.habilidadesDe = function (c, n) {
+    const l = [], add = (nome, txt) => l.push([nome, txt]), us = CC.usosMax(c, n), vez = k => k === 1 ? 'Uma vez por dia' : ['', '', 'Duas', 'Três'][k] + ' vezes por dia';
+    const conta = (...ns) => ns.filter(x => n >= x).length, dado = CC.CLASSES[c].conj === 'divina' ? 'divinas' : 'arcanas';
+    const escuro = m => add('Visão no Escuro', 'Enxerga na escuridão total até ' + m + ' m.');
+    const ate3 = n >= 9 ? 3 : n >= 5 ? 2 : 1, cura = ['', '1d6+2', '2d6+4', '3d6+6'][ate3];
+    if (c === 'guerreiro') {
+      if (n >= 2) add('Golpe Firme', '+' + conta(2, 6, 9) + ' no dano dos ataques corpo a corpo.');
+      if (n >= 3) add('Defesa Treinada', '+' + conta(3, 8) + ' na CA.');
+      if (n >= 5) add('Ataque em Cadeia', 'Ao reduzir uma criatura a 0 PV em corpo a corpo, ataca de imediato outra ao alcance. Uma vez por rodada.');
+      if (n >= 10) add('Veterano', 'Acerto crítico com 18, 19 ou 20 no d20.');
+      if (n < 2) add('Armas e Armaduras', 'Usa qualquer arma, qualquer armadura e qualquer escudo. A primeira habilidade especial, Golpe Firme, chega no 2º nível.');
+    }
+    if (c === 'clerigo') {
+      add('Magia Divina', 'Conjura magias divinas, com o símbolo sagrado na mochila.');
+      add('Prece Diária', 'Depois de cada descanso longo, troca na estalagem uma magia que conhece por outra magia divina.');
+      if (n >= 10) add('Poder Divino', vez(us.poder) + ', declara antes de conjurar que 4, 5 e 6 contam como sucesso.');
+    }
+    if (c === 'mago') {
+      add('Magia Arcana', 'Conjura magias arcanas, sem armadura e com uma mão livre.');
+      if (n >= 2) add('Pergaminhos', 'Lê pergaminhos de magias arcanas.');
+      if (n >= 6) add('Escrita de Pergaminhos', 'Escreve pergaminhos das magias que conhece, nas Poções da Enell.');
+      if (n >= 10) add('Poder Arcano', vez(us.poder) + ', declara antes de conjurar que 4, 5 e 6 contam como sucesso.');
+    }
+    if (c === 'ladrao') {
+      add('Ataque Furtivo', '+' + CC.furtivoDados(n) + 'd6 de dano quando acerta um ataque com Vantagem. Uma vez por rodada.');
+      if (n >= 5) add('Especialização', '+2 nos testes de ' + (n >= 9 ? 'duas perícias escolhidas.' : 'uma perícia escolhida.'));
+      if (n >= 6) add('Evasão', 'Passando num teste de Reflexos que reduziria o dano à metade, não sofre dano. Falhando, sofre metade.');
+    }
+    if (c === 'anao') {
+      escuro(18); add('Conhecimento da Pedra', '+1 em Percepção, Investigação e Manufatura ao lidar com pedra, e fabrica armas, armaduras e escudos na ferraria pela metade do preço.');
+      add('Duro de Matar', 'Uma vez por dia, ao passar no teste de Fortitude feito a 0 PV, recupera 1 PV e continua de pé.');
+      if (n >= 2) add('Mão de Anão', '+' + conta(2, 6, 8) + ' no dano com machados e martelos.');
+      if (n >= 5) add('Defesa Anã', '+' + conta(5, 10) + ' na CA.');
+    }
+    if (c === 'elfo') {
+      escuro(18); add('Magia Arcana', 'Conjura magias arcanas, mesmo com armadura e escudo, se tiver uma mão livre.');
+      add('Sentidos Élficos', '+' + (n >= 8 ? 2 : 1) + ' em Percepção.');
+      add('Treino Élfico', '+' + conta(1, 6) + ' no ataque com espadas e arcos. Com espadas, usa Destreza no ataque se ela for maior que a Força.');
+    }
+    if (c === 'halfling') {
+      add('Furtividade Natural', '+1 em Furtividade.');
+      add('Arremesso Certeiro', '+' + conta(1, 3, 6) + ' no ataque com armas de arremesso e com a funda.');
+      add('Difícil de Acertar', '+2 na CA contra criaturas Grandes ou maiores.');
+      if (n >= 2) add('Sorte do Halfling', vez(us.sorte) + ', ao falhar num teste de resistência, rola de novo.');
+    }
+    if (c === 'gnomo') {
+      add('Magia Arcana', 'Conjura magias arcanas de uma lista própria, de ilusões, luz e sombra.');
+      add('Difícil de Acertar', '+2 na CA contra criaturas Grandes ou maiores.');
+      add('Olho de Artífice', '+1 em Percepção, Investigação e Manufatura ao lidar com mecanismos.');
+      add('Experimentos', 'Fabrica nas Poções da Enell, pela metade do preço, poções Comuns' + (n >= 6 ? ', Incomuns e Raras' : n >= 3 ? ' e Incomuns' : '') + '. Também pode dar poções a um aliado.');
+    }
+    if (c === 'paladino') {
+      add('Cura pelas Mãos', vez(us.curaMaos) + ', com um toque, cura ' + cura + ' PV e encerra Sangrando.');
+      add('Golpe Divino', vez(us.golpeDivino) + ', um acerto corpo a corpo contra criatura maligna causa mais ' + (ate3 + 1) + 'd8 de dano. É automático.');
+      if (n >= 2) add('Magia Divina', 'Conjura magias divinas de uma lista própria.');
+      if (n >= 3) add('Armadura Sagrada', '+' + conta(3, 8) + ' na CA.');
+      if (n >= 6) add('Coragem', '+10 no valor de resistência contra ficar Assustado ou Apavorado.');
+    }
+    if (c === 'druida') {
+      add('Magia Divina', 'Conjura magias divinas de uma lista própria, da natureza.');
+      add('Instinto Selvagem', '+' + (n >= 8 ? 2 : 1) + ' em Sobrevivência e Adestramento.');
+      if (n >= 2) add('Passo Silvestre', 'Ignora o custo de terreno difícil.');
+      if (n >= 3) add('Metamorfose', vez(us.metamorfose) + ', assume a forma de um animal ' + (n >= 6 ? 'Minúsculo, Pequeno, Médio ou Grande.' : 'Pequeno ou Médio.'));
+    }
+    if (c === 'meioelfo') {
+      escuro(9); add('Magia Arcana', 'Conjura magias arcanas, mesmo com armadura, se tiver uma mão livre.');
+      add('Sentidos Élficos', '+1 em Percepção.'); add('Voz Persuasiva', '+' + (n >= 8 ? 2 : 1) + ' em Persuasão e Atuação.');
+      if (n >= 3) add('Pergaminhos', 'Lê pergaminhos de magias arcanas.');
+    }
+    if (c === 'meioorc') {
+      escuro(9); add('Fúria', vez(us.furia) + ', sem gastar ação: +1d' + (n >= 10 ? 8 : n >= 6 ? 6 : 4) + ' de dano corpo a corpo, CA −2 e imunidade a medo por 6 rodadas.');
+      add('Presença Brutal', 'Usa Força em Intimidação, com +' + (n >= 8 ? 2 : 1) + '.');
+      if (n >= 2) add('Golpe Brutal', '+' + conta(2, 5, 9) + ' no dano dos ataques corpo a corpo.');
+      if (n >= 3) add('Pele Dura', '+' + conta(3, 8) + ' na CA.');
+    }
+    return l;
+  };
+
   /* ---------- testes ---------- */
   CC.d100 = () => d(10) - 1 + 10 * (d(10) - 1);       // 0 a 99
   CC.testeRes = function (valor) {

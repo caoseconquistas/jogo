@@ -61,7 +61,7 @@
   const carregarB = CC.carregar;
   CC.carregar = function () { const r = carregarB.apply(this, arguments); if (r) CC.limparMagiasRemovidas(); return r; };
   CC.trocasPendentes = () => CC.ELENCO.filter(e => !e.morto && e.magiasPerdidas > 0 && CC.POOL_MAGIA[e.classe] && CC.POOL_MAGIA[e.classe]().some(m => !(e.magias || []).includes(m)));
-  CC.trocarMagia = function (id, m) {
+  CC.reporMagia = function (id, m) {   // não confundir com CC.trocarMagia, a Prece Diária do Clérigo
     const e = elen(id); if (!e || !(e.magiasPerdidas > 0) || !CC.POOL_MAGIA[e.classe]().includes(m) || (e.magias || []).includes(m)) return false;
     e.magias = (e.magias || []).concat([m]); e.magiasPerdidas--; return true;
   };
@@ -74,6 +74,11 @@
   const conjB = B.conjurar;
   B.conjurar = function (u, id) {
     if (CC.SO_ANTES.includes(id)) { this.msg(CC.MAGIAS[id].nome + ' não se usa durante o combate.', 'info'); return false; }
+    if (id === 'palavra_de_retorno') {   // conferido antes de gastar a ação
+      if (this.defesa) { this.msg('O grupo não abandona a defesa do domínio.', 'info'); return false; }
+      const longe = this.unidades.find(x => x !== u && x.pj && x.vivo && !x.fugiu && x.pos && !x.ilusao && !x.temporario && this.dist(u, x) > 1);
+      if (longe) { this.msg('Palavra de Retorno leva quem está tocando o conjurador, e ' + longe.nome + ' não está adjacente a ele.', 'info'); return false; }
+    }
     return conjB.apply(this, arguments);
   };
   CC.limparMagiasRemovidas();

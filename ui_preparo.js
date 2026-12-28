@@ -49,7 +49,7 @@
       { id: 'olho_enviado', d: 'Ver o que há adiante e descobrir tocaias. O que é invisível continua invisível.', vale: () => !ctx.somenteBanir },
       { id: 'ouvido_distante', d: 'Escutar o que há adiante.', vale: () => !ctx.somenteBanir && !ctx.porta },
       { id: 'acalmar_a_tempestade', d: 'Ritual de 10 minutos. Encerra chuva forte, vento forte e tempestade.', vale: () => !ctx.somenteBanir && CC.climaCalmavel(prep.clima) },
-      { id: 'chamar_os_animais', d: 'Ritual de 10 minutos. Um animal da região, de até 4 DV, luta nesta batalha. Com 3 sucessos escolhes a espécie.', vale: () => !ctx.somenteBanir && aCeu && CC.animaisDe(terreno).length > 0 },
+      { id: 'chamar_os_animais', d: 'Ritual de 10 minutos. Um animal da região, de até 4 DV, luta nesta batalha. Com 3 sucessos, você escolhe a espécie.', vale: () => !ctx.somenteBanir && aCeu && CC.animaisDe(terreno).length > 0 },
       { id: 'banir', d: 'Ritual de 10 minutos. Um Espírito presente é mandado embora antes da luta.', vale: () => espiritos().length > 0 }
     ];
     const opcoes = () => LISTA.filter(s => feito[s.id] || (s.vale() && CC.quemConjura(s.id).length));
@@ -111,7 +111,7 @@
     M.abrir('<h3>Magia no lugar da que saiu do jogo</h3><p class="hist">' + e.nome + ' conhecia magia que foi retirada. Escolhe ' + e.magiasPerdidas + ' no lugar.</p>' +
       pool.map(m => { const mg = CC.MAGIAS[m]; return '<div class="ln"><span><b' + (CC.magiaSemEfeito(m) ? ' class="semef"' : '') + '>' + mg.nome + '</b><br><small>' + (CC.DADOS_MAGIA[m] ? CC.DADOS_MAGIA[m].texto : mg.desc) + '</small></span><button data-troca="' + m + '">Escolher</button></div>'; }).join('') +
       '<div class="rod"><button data-depois>Depois</button></div>');
-    M.liga('[data-troca]', b => { CC.trocarMagia(e.id, b.dataset.troca); telaTroca(); });
+    M.liga('[data-troca]', b => { CC.reporMagia(e.id, b.dataset.troca); telaTroca(); });
     M.liga('[data-depois]', () => { adiado = true; M.fechar(); });
   }
   setInterval(() => {

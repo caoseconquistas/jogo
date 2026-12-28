@@ -11,9 +11,15 @@
     vila: CC.VILA,
     oldtown: { id: 'oldtown', nome: 'Oldtown', x: 659, y: 364, porte: 'vila', desc: 'Vila de colonos que se reergue em volta do poço da praça, no alto de um platô.' },
     colmeal: { id: 'colmeal', nome: 'Colmeal', x: 700, y: 340, porte: 'aldeia', desc: 'Aldeia halfling de tocas, pomares e colmeias. Ninguém vende armas aqui.' },
-    porto: { id: 'porto', nome: 'Porto Alvar', x: 668, y: 408, porte: 'vila', desc: 'Vila de pescadores na costa norte do Mar de Thessa.' }
+    porto: { id: 'porto', nome: 'Porto Alvar', x: 668, y: 408, porte: 'vila', extra: ['templo'], desc: 'Vila de pescadores na costa norte do Mar de Thessa.' }
   };
   CC.cidadeAtual = () => CC.CIDADES[CC.local] || null;
+  /* Estabelecimentos pelo tamanho do lugar. Taverna e estalagem existem em todo povoado; os outros dependem do porte.
+     Um povoado pode ter algum a mais, em `extra` (a capela de Porto Alvar). Quem criar um povoado novo só escolhe o porte. */
+  CC.PREDIOS_SEMPRE = ['taverna', 'estalagem'];
+  CC.PREDIOS_PORTE = { aldeia: ['mercado', 'banco'], vila: ['mercado', 'ferraria', 'banco'], cidade: ['mercado', 'ferraria', 'banco', 'templo', 'emporio', 'guilda'] };
+  CC.prediosDe = id => { const c = CC.CIDADES[id]; return c ? [...new Set(CC.PREDIOS_SEMPRE.concat(CC.PREDIOS_PORTE[c.porte] || [], c.extra || []))] : []; };
+  CC.temTemplo = id => CC.prediosDe(id).includes('templo');
   const pontoB = CC.ponto;
   CC.ponto = id => CC.CIDADES[id] || pontoB(id);
   CC.concluida = id => !!CC.CIDADES[id] || !!CC.concluidas[id];
