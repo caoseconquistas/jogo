@@ -79,7 +79,7 @@
     const T = CC.TERRENOS[lugar.t]; if (!T) return null;
     const g = grupo(), teto = g.reduce((s, e) => s + e.nivel, 0) * 160 + 120;
     const ids = (T.bichos + ' ' + (CC.LOCAIS[lugar.l] || '')).split(' ').filter(Boolean);
-    const cands = ids.map(id => CC.mon(id)).filter(m => m && m.xp > 0 && m.xp <= teto);
+    const cands = ids.map(id => CC.mon(id)).filter(m => m && m.xp > 0 && m.xp <= teto && !CC.soNaAgua(m.id));
     if (!cands.length) return null;
     const def = um(cands);
     const faixa = /^(\d+)(?:–(\d+))?\./.exec(def.encontro || ''), max = faixa ? +(faixa[2] || faixa[1]) : 4;
@@ -167,7 +167,7 @@
   };
   // Acrescenta criaturas a uma batalha já montada, em lugares livres longe dos aventureiros.
   CC.juntarInimigos = function (b, grupoTxt, faixaCol, longe) {
-    const novos = [], livre = (m, p) => b.cels(m, p).every(x => { const t = b.tipoCel(x.q, x.r); return t && t !== 'pedra' && t !== 'mar' && !b.quemOcupa(x.q, x.r); });
+    const novos = [], livre = (m, p) => b.cels(m, p).every(x => { const t = b.tipoCel(x.q, x.r); return t && t !== 'pedra' && (t !== 'mar' || CC.soNaAgua(m.monstroId)) && !b.quemOcupa(x.q, x.r); }) && CC.lugarServe(b, m, p);
     const herois = () => b.unidades.filter(u => u.pj && u.pos);
     for (const g of CC.lerGrupo(grupoTxt)) {
       const def = CC.mon(g.id); if (!def) throw new Error('criatura inexistente: ' + g.id);
@@ -183,7 +183,7 @@
         return (dh < (longe || 6) ? 100 : 0) + alvo + Math.random() * 3;
       };
       const posto = cels.map(c => ({ c, v: nota(c) })).sort((x, y) => x.v - y.v).find(x => livre(m, { q: x.c.q, r: x.c.r }));
-      if (!posto) continue;
+      if (!posto) { if (CC.soNaAgua(g.id)) throw new Error(def.nome + ' só vive na água, e esta batalha não tem água que lhe baste'); continue; }
       m.pos = { q: posto.c.q, r: posto.c.r }; m.mov = 0; m.acao = false; m.furtivoUsado = false; m.cadeiaUsada = false;
       b.unidades.push(m); b.tamGrupo[m.grupo] = (b.tamGrupo[m.grupo] || 0) + 1; novos.push(m);
     }

@@ -102,7 +102,7 @@
   CC.animaisDe = function (terreno) {
     const T = CC.TERRENOS[terreno]; if (!T) return [];
     const ids = T.bichos.split(' ');
-    return root.DADOS_MONSTROS.filter(m => m.grupo === 'Animais' && m.dv <= 4 && (ids.includes(m.id) || REGIAO[terreno].test(m.encontro || '')) && comDano(m) && !/enxame|cardume/i.test(m.nome));
+    return root.DADOS_MONSTROS.filter(m => m.grupo === 'Animais' && m.dv <= 4 && !CC.soNaAgua(m.id) && (ids.includes(m.id) || REGIAO[terreno].test(m.encontro || '')) && comDano(m) && !/enxame|cardume/i.test(m.nome));
   };
 
   /* ---------- efeitos fora do combate ---------- */

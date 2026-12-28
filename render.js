@@ -357,8 +357,10 @@
   }
   function corAlfa(c, a) { if (c[0] === '#') { const v = parseInt(c.length === 4 ? c.slice(1).replace(/./g, '$&$&') : c.slice(1, 7), 16); return 'rgba(' + (v >> 16) + ',' + ((v >> 8) & 255) + ',' + (v & 255) + ',' + a + ')'; } const m = /rgba?\(([^)]+)\)/.exec(c); return m ? 'rgba(' + m[1].split(',').slice(0, 3).join(',') + ',' + a + ')' : c; }
   function halo(x, y, r, cor, a) { cx.save(); cx.globalCompositeOperation = 'lighter'; cx.globalAlpha = Math.max(0, Math.min(1, a)); cx.drawImage(brilho(cor), x - r, y - r, r * 2, r * 2); cx.restore(); }
+  // Onde ficam os pés: no centro, e um pouco à frente dele nas criaturas Enormes e Colossais, para que o corpo assente nos hexágonos que ocupa.
+  function base(u) { const p = pos2(u), n = UI.b.cels(u).length; return { x: p.x, y: p.y + (n > 12 ? 1.15 : n > 3 ? .55 : 0) * S * KY * UI.off.k }; }
   function unidade(u) {
-    const c = pos2(u), k = UI.off.k, e = escalaU(u), agora = performance.now(), t = (agora - UI.t0) / 1000;
+    const k = UI.off.k, c = base(u), e = escalaU(u), agora = performance.now(), t = (agora - UI.t0) / 1000;
     if (UI.vis[u.id] === 0) return;
     const f = UI.flash[u.id], morto = !u.vivo && !(UI.pvVis[u.id] > 0), caida = u.inconsciente && !(UI.pvVis[u.id] > 0), aliado = u.lado === 'a', luz = aliado ? '80,150,255' : '255,70,48';
     const [mod, filtro] = VIS.modeloDe(u), face = faceDe(u);
@@ -380,7 +382,9 @@
     if (morto) { cx.fillStyle = 'rgba(70,6,6,.5)'; cx.beginPath(); cx.ellipse(c.x + 6 * k, c.y + 5 * k, bw * .95, bw * .4, 0, 0, 6.3); cx.fill(); }
     if (u.cond.bencaoBraco || u.cond.furia) halo(c.x, c.y - 28 * k, 52 * k, u.cond.furia ? '#ff4a2a' : '#ffd86b', .32 + .1 * Math.sin(t * 6));
     if (u.luz) halo(c.x, c.y - 20 * k, 190 * k, '#ff9a3c', .30 + .03 * Math.sin(t * 9 + u.id.length));
-    let alt = mod ? VIS.quadro(cx, mod, filtro, u.tamanho, c.x + bate, c.y + 3 * k - voa, PPM * k, { an: quadroN, f: fr, dir: face.dir, costas: face.costas && !morto && !caida, clarao: f, pedra: u.cond.petrificado }) : -1;
+    const pose = { an: quadroN, f: fr, dir: face.dir, costas: face.costas && !morto && !caida, clarao: f, pedra: u.cond.petrificado };
+    let alt = mod ? VIS.quadro(cx, mod, filtro, u.tamanho, c.x + bate, c.y + 3 * k - voa, PPM * k, pose) : -1;
+    if (mod && alt > 0) desenhados.push({ u, mod, filtro, pose, x: c.x + bate, y: c.y + 3 * k - voa, morto, cx: VIS.caixa(mod, u.tamanho, c.x + bate, c.y + 3 * k - voa, PPM * k, pose) });
     if (alt === -1) { // sem imagem: medalhão com o ícone
       const rad = tamanhoRad(e) * k, my = c.y - rad - 6 * k - voa, cor = corDe(u); disco(c.x, my, rad + 2 * k, '#000', '#000'); disco(c.x, my, rad, aliado ? '#ffe39a' : '#e8a090', aliado ? '#8a6420' : '#5a130c'); disco(c.x, my, rad * .84, shade(cor, 45), shade(cor, -55)); CC.desIcone(cx, CC.iconeDe(u), c.x, my, rad * 1.34, f ? '#fff' : '#f6ead0', 'rgba(0,0,0,.75)'); alt = rad * 2 + 8 * k;
     }
@@ -388,7 +392,10 @@
     if (u.cond.envenenado && !morto) for (let i = 0; i < 3; i++) { const pp = (t * .7 + i * .33) % 1; halo(c.x + Math.sin(i * 2.1) * 10 * k, c.y - 14 * k - pp * 40 * k, 6 * k, '#6aff4a', .6 * (1 - pp)); }
     cx.restore();
     UI.alt = UI.alt || {}; if (alt > 0 && !morto && !caida) UI.alt[u.id] = alt / k + (u.alto ? 34 : 0);
-    if (morto) return;
+    if (!morto) placa(u, c, k, e, t, caida, aliado);
+  }
+  // barra de PV, número e condições sobre a cabeça
+  function placa(u, c, k, e, t, caida, aliado) {
     const topo = c.y - (caida ? 26 * k : (UI.alt[u.id] || 70) * k) - 9 * Math.max(.8, k);
     const largura = Math.max(34, 38 * k * Math.min(Math.max(e, .8), 1.8)), pv = UI.pvVis[u.id] !== undefined ? UI.pvVis[u.id] : u.pv, hb = Math.max(4, 4.5 * k);
     cx.fillStyle = '#0a0605'; cx.fillRect(c.x - largura / 2 - 2, topo - 2, largura + 4, hb + 4); cx.strokeStyle = '#b8924a'; cx.lineWidth = 1; cx.strokeRect(c.x - largura / 2 - 1.5, topo - 1.5, largura + 3, hb + 3);
@@ -462,6 +469,42 @@
   };
 
 
+  /* ---------- quem está encoberto ----------
+     Quem fica atrás de uma rocha ou de uma criatura muito maior é redesenhado por cima dela, translúcido, com o anel e a barra de PV.
+     UI.encob guarda essas figuras: o ponteiro sobre uma delas vale pelo hexágono dela (celDe). */
+  const desenhados = [], ATRAS_DE_ROCHA = [[0, 1], [-1, 1], [-1, 0], [-1, 2], [-2, 1]];
+  const area = c => (c.x1 - c.x0) * (c.y1 - c.y0);
+  const corpo = c => { const w = c.x1 - c.x0, h = c.y1 - c.y0; return { x0: c.x0 + w * .14, x1: c.x1 - w * .14, y0: c.y0 + h * .10, y1: c.y1 }; };   // a caixa sem as sobras das pontas
+  const cobre = (a, b) => Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0)) * Math.max(0, Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0)) / area(b);
+  function encobertos(itens, R) {
+    const k = UI.off.k, L = []; UI.encob = L;
+    // hexágonos realçados que uma criatura enorme esconde
+    const vultos = desenhados.filter(v => !v.morto && UI.b.cels(v.u).length > 3).map(v => corpo(v.cx));
+    if (vultos.length) for (const [ch, v] of R) { const [q, r] = ch.split(',').map(Number), p = cel2px(q, r); if (!v.s || !vultos.some(c => p.x > c.x0 && p.x < c.x1 && p.y > c.y0 && p.y < c.y1)) continue; p.y -= subida({ q, r }); hexPath(p, S * k * .9); cx.save(); cx.globalAlpha = .55; cx.strokeStyle = v.s; cx.lineWidth = 1.6; cx.stroke(); cx.restore(); }
+    desenhados.forEach((d, i) => {
+      const u = d.u; if (d.morto || !u.vivo || !u.pos) return;
+      const b = corpo(d.cx), por = desenhados.slice(i + 1).filter(v => area(v.cx) > area(d.cx) * 1.6 && cobre(corpo(v.cx), b) > .3).map(v => v.u.id);
+      const rocha = !UI.rx[u.id] && !elevada(u) && ATRAS_DE_ROCHA.some(([q, r]) => sobreRocha({ q: u.pos.q + q, r: u.pos.r + r }));
+      if (por.length || rocha) L.push({ d, id: u.id, por, rocha, c: b });
+    });
+    const t = (performance.now() - UI.t0) / 1000, h = UI.ponteiro && !UI.trava ? encobertoEm(UI.ponteiro.x, UI.ponteiro.y) : null;
+    for (const f of L) {
+      const { d } = f, u = d.u, foco = h && h.id === f.id || UI.sel === f.id, aliado = u.lado === 'a';
+      cx.save();
+      if (f.por.length && !UI.rx[u.id]) for (const cc of UI.b.cels(u)) { const p = cel2px(cc.q, cc.r); if (elevada(u)) p.y -= ALT_PEDRA * k; hexPath(p, S * k * .93); cx.globalAlpha = foco ? .95 : .6; cx.strokeStyle = UI.sel === u.id ? '#ffd56b' : aliado ? 'rgb(80,150,255)' : 'rgb(255,70,48)'; cx.lineWidth = foco ? 2.6 : 1.8; cx.stroke(); }
+      cx.globalAlpha = (foco ? .78 : .52) * (u.cond.oculto ? .6 : 1); VIS.quadro(cx, d.mod, d.filtro, u.tamanho, d.x, d.y, PPM * k, d.pose);
+      cx.restore();
+      if (f.por.length) placa(u, base(u), k, escalaU(u), t, u.inconsciente && !(UI.pvVis[u.id] > 0), aliado);
+    }
+  }
+  // A figura translúcida sob o ponteiro. Cede a vez a outra criatura que ocupe o hexágono apontado; sobre a rocha, só fora do movimento, em que o clique é subir.
+  function encobertoEm(x, y) {
+    if (!UI.b || !UI.encob) return null;
+    const p = px2cel(x, y), o = UI.b.quemOcupa(p.q, p.r);
+    const alvo = /^(atacar|conc|manobra|invest)$/.test(UI.modo), sel = UI.sel && UI.b.u(UI.sel), L = UI.encob.filter(f => x > f.c.x0 && x < f.c.x1 && y > f.c.y0 && y < f.c.y1 && (o ? f.por.includes(o.id) : f.por.length || f.rocha && sobreRocha(p) && UI.modo !== 'mover')).reverse();
+    return alvo && sel && L.find(f => UI.b.u(f.id).lado !== sel.lado) || L[0] || null;   // escolhendo um alvo, os inimigos vêm primeiro
+  }
+  function celDe(x, y) { const f = encobertoEm(x, y), u = f && UI.b.u(f.id); return u && u.pos ? { q: u.pos.q, r: u.pos.r } : px2cel(x, y); }
   function desenhar() {
     const b = UI.b; if (!b) { requestAnimationFrame(desenhar); return; }
     cx.clearRect(0, 0, innerWidth, innerHeight);
@@ -496,9 +539,8 @@
     if (!pintado) for (const h of cena.tochas) itens.push({ y: cel2px(h.q, h.r).y, f: () => tocha(h) });
     for (const c of cels) if (c.t === 'pedra') itens.push({ y: cel2px(c.q, c.r).y, f: () => { if (c.barreira) { cx.save(); cx.globalAlpha = .55; pedra(c.q, c.r); cx.restore(); } else pedra(c.q, c.r, R.get(K(c.q, c.r))); } });
     for (const u of b.unidades) { const visivel = UI.vis[u.id] !== undefined ? UI.vis[u.id] : (b.naMesa(u) || u.pos && !u.vivo && UI.vis[u.id] !== 0); if (!u.pos && !UI.rx[u.id]) continue; if (!(UI.vis[u.id] === 1 || b.naMesa(u) || (!u.vivo && u.pos))) continue; if (u.lado !== 'a' && u.vivo && !b.visivelAoGrupo(u)) continue; itens.push({ y: pos2(u).y + (elevada(u) ? ALT_PEDRA * UI.off.k + .5 : 0), u, f: () => unidade(u) }); }
-    itens.sort((a, c) => a.y - c.y); itens.forEach(i => i.f());
-    // quem está atrás de uma rocha continua visível, em transparência
-    for (const i of itens) if (i.u && i.u.vivo && i.u.pos && !UI.rx[i.u.id] && !elevada(i.u) && [[0, 1], [-1, 1], [-1, 0], [-1, 2], [-2, 1]].some(([q, r]) => sobreRocha({ q: i.u.pos.q + q, r: i.u.pos.r + r }))) { const m = VIS.modeloDe(i.u), p = pos2(i.u), f = UI.face[i.u.id] || {}; cx.save(); cx.globalAlpha = .38; if (m[0]) VIS.quadro(cx, m[0], m[1], i.u.tamanho, p.x, p.y + 3 * UI.off.k, PPM * UI.off.k, { an: i.u.inconsciente ? 'm' : 'p', f: 0, dir: f.dir || 1, costas: f.costas }); cx.restore(); }
+    itens.sort((a, c) => a.y - c.y); desenhados.length = 0; itens.forEach(i => i.f());
+    encobertos(itens, R);
     vinheta();
     if (UI.hover && sobreRocha(UI.hover) && !UI.trava) { const h = cel2px(UI.hover.q, UI.hover.r); h.y -= subida(UI.hover); hexPath(h, S * UI.off.k * .96); cx.strokeStyle = '#ffffffaa'; cx.lineWidth = 1.5; cx.stroke(); }
     // números flutuantes
@@ -624,5 +666,5 @@
     }
   }
 
-  window.R = { cv, cx, S, raw, cel2px, px2cel, cantos, ajustar, miraCone, ALT_PEDRA, sobreRocha, elevada, pos2, corDe, shade, inicial, escalaU, fxAdd, hexPx, desenhar, cenaDe };
+  window.R = { cv, cx, S, raw, cel2px, px2cel, celDe, cantos, ajustar, miraCone, ALT_PEDRA, sobreRocha, elevada, pos2, corDe, shade, inicial, escalaU, fxAdd, hexPx, desenhar, cenaDe };
 })();

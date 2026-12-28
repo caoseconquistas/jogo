@@ -3,7 +3,7 @@
   'use strict';
   const CC = window.CC, K = CC.K, DIRS = CC.DIRS, UI = window.UI;
   const $ = id => document.getElementById(id);
-  const { cv, S, raw, cel2px, px2cel, ajustar, ALT_PEDRA, sobreRocha, pos2, corDe, shade, inicial, fxAdd, desenhar } = window.R;
+  const { cv, S, raw, cel2px, px2cel, celDe, ajustar, ALT_PEDRA, sobreRocha, pos2, corDe, shade, inicial, fxAdd, desenhar } = window.R;
 
   /* ---------- câmera: zoom (roda, + e −) e deslocamento (arrastar, setas, WASD); o ângulo não muda ---------- */
   function zoom(f, mx, my) {
@@ -574,7 +574,7 @@
   function pos(e) { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
   function unidadeEm(c) { const o = UI.b.quemOcupa(c.q, c.r); return (o && !UI.b.escondido(o) ? o : null) || UI.b.unidades.find(u => u.pos && !u.vivo && UI.b.cels(u).some(x => x.q === c.q && x.r === c.r)); }
   cv.addEventListener('mousemove', e => {
-    const p = pos(e), c = px2cel(p.x, p.y); UI.hover = c; UI.ponteiro = p;
+    const p = pos(e), c = celDe(p.x, p.y); UI.hover = c; UI.ponteiro = p;
     const t = $('tip'); let u = UI.b && UI.b.quemOcupa(c.q, c.r); if (u && !u.pj && u.lado !== 'a' && !UI.b.visivelAoGrupo(u)) u = null;
     const terr = UI.b && (UI.b.mapa.cel.get(K(c.q, c.r)) || {}).barreira ? null : UI.b && UI.b.tipoCel(c.q, c.r), TERR = { lama: '<b>Terreno difícil (lama)</b><br>Sair deste hexágono custa o dobro do movimento. Não há Investida através dele. Quem voa não é afetado.', agua: '<b>Água (terreno difícil)</b><br>Sair deste hexágono custa o dobro do movimento, e não há Investida através dele. Quem entra fica <b>Encharcado</b>: sofre o dobro de dano Frio e Elétrico e não pode ficar Em Chamas (a água apaga o fogo). Nadadores e o Druida do 2º nível em diante não pagam o dobro, mas se molham. Quem voa ou anda sobre as águas não é afetado.', pedra: '<b>Plataforma de rocha (3 m)</b><br>Subir: 3 hexágonos de movimento e teste de Atletismo CD 10 (falhando, perde o resto do movimento); descer: 3 hexágonos. Corpo a corpo entre alturas exige alcance de 4,5 m. Atacar de cima dá +2 e de baixo, −2. Bloqueia a visão de quem está no chão. Quem voa passa por cima.' };
     const sel = UI.sel && UI.b && UI.b.u(UI.sel);
@@ -681,7 +681,7 @@
     if (UI.arrastou) { UI.arrastou = false; return; }
     if (UI.pick) { const q = pos(e), k = px2cel(q.x, q.y); if (k) UI.pick.clique(k); return; }
     const b = UI.b; if (!b || UI.trava || b.fim || b.fase !== 'a') return;
-    const p = pos(e), c = px2cel(p.x, p.y), alvoU = unidadeEm(c);
+    const p = pos(e), c = celDe(p.x, p.y), alvoU = unidadeEm(c);
     const u = UI.sel && b.u(UI.sel);
     // selecionar herói
     if (alvoU && alvoU.pj && alvoU.id !== UI.sel && !alvoU.inconsciente && UI.modo !== 'magia') return selecionar(alvoU.id);
@@ -730,7 +730,7 @@
   }
   $('manX').onclick = () => { $('man').style.display = 'none'; };
   function abrirMeta(u) {
-    $('metaL').innerHTML = CC.formasDruida(u.nivel).map(m => '<div class="f" data-id="' + m.id + '"><span>' + m.nome + ' <small>' + m.tamanho + ' · ' + m.desl_m + ' m</small></span><span><small>CA ' + m.ca + ' · ' + (m.ataques.length ? '' : 'não ataca') + m.ataques.map(a => a.nome + ' ' + (a.n > 1 ? '(' + a.n + ') ' : '') + (a.bonus >= 0 ? '+' : '') + a.bonus + ' ' + a.dano).join('; ') + '</small></span></div>').join('');
+    $('metaL').innerHTML = CC.formasDruida(u.nivel).filter(m => !CC.soNaAgua(m.id) || /^(agua|mar)$/.test(UI.b.tipoCel(u.pos.q, u.pos.r))).map(m => '<div class="f" data-id="' + m.id + '"><span>' + m.nome + ' <small>' + m.tamanho + ' · ' + m.desl_m + ' m</small></span><span><small>CA ' + m.ca + ' · ' + (m.ataques.length ? '' : 'não ataca') + m.ataques.map(a => a.nome + ' ' + (a.n > 1 ? '(' + a.n + ') ' : '') + (a.bonus >= 0 ? '+' : '') + a.bonus + ' ' + a.dano).join('; ') + '</small></span></div>').join('');
     $('metaL').querySelectorAll('.f').forEach(f => f.onclick = () => { $('meta').style.display = 'none'; executar(() => UI.b.metamorfose(u, f.dataset.id)); });
     $('meta').style.display = 'flex';
   }

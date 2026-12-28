@@ -258,11 +258,10 @@
 
   /* ---------- invasão ---------- */
   // Os invasores são um dos bandos da aventura do lugar, menos o da última batalha. A força deles vem do lugar, nunca do grupo.
-  const SO_AGUA = /^(tubarao|polvo|lula|baleia|piranhas|ixitxachitl)/;
   CC.bandoInvasor = function (id) {
     const p = CC.PONTOS.find(x => x.id === id), l = p.batalhas.length > 1 ? p.batalhas.slice(0, -1) : p.batalhas;
     for (let i = 0; i < 20; i++) {
-      const n = {}; for (const u of l[d(l.length) - 1].nova().unidades) if (!u.pj && u.lado !== 'a' && !SO_AGUA.test(u.monstroId)) n[u.monstroId] = (n[u.monstroId] || 0) + 1;
+      const n = {}; for (const u of l[d(l.length) - 1].nova().unidades) if (!u.pj && u.lado !== 'a' && !CC.soNaAgua(u.monstroId)) n[u.monstroId] = (n[u.monstroId] || 0) + 1;
       if (Object.keys(n).length) return Object.entries(n).map(([k, v]) => k + (v > 1 ? '*' + v : '')).join(' ');
     }
     return 'salteador*4';

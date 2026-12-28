@@ -62,6 +62,11 @@
     if (md) h.drenagem = { attr: { 'constituição': 'con', 'força': 'for', 'destreza': 'des', 'sabedoria': 'sab', 'inteligência': 'int', 'carisma': 'car' }[md[1]], nome: md[1], n: +md[2], res: { fortitude: 'fort', vontade: 'von', reflexos: 'ref' }[md[3].trim()], ataque: md[4] };
     return h;
   };
+  /* Criaturas que só vivem na água. Nunca entram numa batalha em terra firme: não saem nos sorteios de encontro, não invadem domínios
+     e só podem ser postas em hexágonos de água. As que também andam em terra (crocodilo, tartaruga gigante, sahuagin, merrow, selkie…) ficam fora desta lista. */
+  CC.SO_NA_AGUA = ['tubarao', 'baleia', 'polvo_gigante', 'lula_gigante', 'cardume_de_piranhas', 'elasmos_sauro', 'serpente_marinha_gigante', 'kraken', 'hipocampo', 'ixitxachitl', 'merman', 'tritao'];
+  CC.soNaAgua = id => CC.SO_NA_AGUA.includes(id);
+  CC.lugarServe = (b, m, p) => !CC.soNaAgua(m.monstroId) || b.cels(m, p).every(x => /^(agua|mar)$/.test(b.tipoCel(x.q, x.r) || ''));
   const NADA = ['crocodilo', 'sanguessuga_gigante', 'homem_lagarto', 'salamandra_gigante', 'serpente_marinha_gigante', 'tartaruga_gigante', 'sahuagin', 'merrow', 'tubarao', 'bruxa_do_mar', 'kelpie', 'scrag', 'merman', 'tritao', 'selkie', 'caranguejo_gigante', 'homem_caranguejo', 'polvo_gigante', 'lula_gigante', 'piranhas', 'hipocampo', 'naga_d_agua', 'nixie', 'baleia'];   // Natação na ficha: ignoram o terreno difícil da água
   CC.criarMonstro = function (def, id, pos) {
     const semDano = (def.ataques || []).find(a => /sem dano/i.test(a.dano || ''));
@@ -82,7 +87,7 @@
     if (VOO[def.id] || def.voo_m) { m.hab.voo = true; m.deslVoo = def.voo_m || VOO[def.id]; }
     else if (m.hab.voo) m.deslVoo = m.deslVoo || m.deslM;
     if (m.hab.voo) m.alto = false;
-    if (NADA.indexOf(def.id) >= 0) m.hab.nada = true;
+    if (NADA.indexOf(def.id) >= 0 || CC.soNaAgua(def.id)) m.hab.nada = true;
     if (['aranha_gigante', 'aranha_colossal', 'aranha_de_fase', 'pescador_das_cavernas'].indexOf(def.id) >= 0) m.hab.escala = true;   // Deslocamento de escalada na ficha
     if (m.hab.inata) { m.magias = (def.magias || []).slice(); m.usosInatos = {}; m.magias.forEach(x => { m.usosInatos[x] = m.hab.inata.usos; }); }
     if (m.hab.conjura) { m.dados = m.hab.conjura.dados; m.bloqueadas = new Set(); m.magias = (def.magias || []).slice(); m.usos = {}; }
@@ -764,6 +769,7 @@
   B.metamorfose = function (u, animalId) {
     const def = u.pj && u.classe === 'druida' ? CC.formasDruida(u.nivel).find(m => m.id === animalId) : null;
     if (!u.acao || !u.pj || u.classe !== 'druida' || u.forma || !def || !(u.usos.metamorfose > 0)) return false;
+    if (CC.soNaAgua(def.id) && !/^(agua|mar)$/.test(this.tipoCel(u.pos.q, u.pos.r) || '')) { this.msg(def.nome + ' só vive na água: o Druida precisa estar nela para assumir essa forma.', 'info'); return false; }
     // a forma ocupa o espaço do seu tamanho: precisa estar livre
     const velho = u.tamanho; u.tamanho = def.tamanho;
     const livre = this.cels(u).every(c => { const t = this.tipoCel(c.q, c.r); return t && t !== 'pedra' && this.ocupantes(c.q, c.r, u).filter(o => !(o.lado === u.lado && this.podeEntrar(u, o) && this.podeTerminar(u, [o]))).length === 0; });

@@ -103,6 +103,12 @@
     cx.restore();
     return q[5] * k;
   }
+  // Retângulo ocupado pelo mesmo desenho de quadro(), em pixels.
+  function caixa(m, tam, x, y, ppm, o) {
+    const J = A.spr[m]; if (!J) return null;
+    const L = o.costas && J['v' + (o.an || 'p')] || J[o.an || 'p'] || J.p, q = L[Math.max(0, Math.min(L.length - 1, o.f || 0))], k = ppm * escala(m, tam) / J.e;
+    const e = o.dir < 0 ? x - (q[2] - q[4]) * k : x - q[4] * k; return { x0: e, x1: e + q[2] * k, y0: y - q[5] * k, y1: y + (q[3] - q[5]) * k };
+  }
   /* ---------- imagens para as telas em HTML ---------- */
   const svgDe = k => CC.svg(k);
   const ret = (m, filtro, icone) => m ? '<img class="ret-img" draggable="false" alt="" src="' + U('arte/ret/' + m + '.webp') + '"' + (filtro ? ' style="filter:' + filtro + '"' : '') + ' onerror="this.replaceWith(CC.VIS.troca(\'' + icone + '\'))">' : svgDe(icone);
@@ -135,5 +141,5 @@
   }
   const itemHTML = (id, cls) => { const x = String(id); return '<img draggable="false" alt="" class="it-img' + (cls ? ' ' + cls : '') + (/~q?p/.test(x) ? ' prata' : '') + '" src="' + U('arte/itens/' + itemImg(id) + '.webp') + '">'; };
 
-  CC.VIS = { A, U, limpar, img, carregar, modeloDe, porId, heroi, heroiE, ajudante, folha, escala, quadro, retratoU, retratoE, ret, troca, figura, alturaM, itemImg, itemHTML };
+  CC.VIS = { A, U, limpar, img, carregar, modeloDe, porId, heroi, heroiE, ajudante, folha, escala, quadro, caixa, retratoU, retratoE, ret, troca, figura, alturaM, itemImg, itemHTML };
 })();

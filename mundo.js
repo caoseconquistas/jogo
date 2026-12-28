@@ -348,7 +348,7 @@
      com XP compatível com o grupo. Retorna null ou {def, n}. */
   CC.sortearEncontro = function () {
     const g = grupo(), teto = g.reduce((s, e) => s + e.nivel, 0) * 160 + 120;
-    const cands = root.DADOS_MONSTROS.filter(m => /Estradas|Ermos/.test(m.encontro || '') && m.xp > 0 && m.xp <= teto && !/marinh|aquátic/i.test(m.encontro || '') && !/tubarao|baleia|polvo|lula|piranhas|merman|tritao|sahuagin|hipocampo|ixitxachitl|scrag/.test(m.id));
+    const cands = root.DADOS_MONSTROS.filter(m => /Estradas|Ermos/.test(m.encontro || '') && m.xp > 0 && m.xp <= teto && !/marinh|aquátic/i.test(m.encontro || '') && !CC.soNaAgua(m.id) && !/sahuagin|scrag/.test(m.id));
     if (!cands.length) return null;
     // Os dragões têm uma ficha por cor e idade. No sorteio, cada idade conta uma só vez, para que as dez cores não multipliquem a chance de encontrar um dragão.
     const idades = {}, pool = cands.filter(m => m.grupo !== 'Dragões');

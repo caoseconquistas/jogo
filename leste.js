@@ -125,7 +125,7 @@
     return Array.from({ length: +m[3] || 1 }, () => ({ id: m[2], nome: m[4] ? m[4].replace(/_/g, ' ') : null, onde: m[1] }));
   });
   CC.lerGrupo = lerGrupo;
-  const livre = (b, m, p) => b.cels(m, p).every(x => { const t = b.tipoCel(x.q, x.r); return t && t !== 'pedra' && !b.quemOcupa(x.q, x.r); });
+  const livre = (b, m, p) => b.cels(m, p).every(x => { const t = b.tipoCel(x.q, x.r); return t && t !== 'pedra' && !b.quemOcupa(x.q, x.r); }) && CC.lugarServe(b, m, p);
 
   function criar(cena) {
     const rnd = sorteio(cena.semente), mar = cena.bioma === 'mar';
@@ -175,6 +175,7 @@
         cands.sort((x, y) => x.v - y.v);
         const perto = p => b.unidades.some(u => u.pj && CC.hd(u.pos, p) < 5);
         const e = cands.find(x => livre(b, m, x.p) && !perto(x.p)) || cands.find(x => livre(b, m, x.p));
+        if (!e && CC.soNaAgua(g.id)) throw new Error(def.nome + ' só vive na água, e esta batalha não tem água que lhe baste');
         if (!e) return; posto = e.p;
       }
       m.pos = posto;
