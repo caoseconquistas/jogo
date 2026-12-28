@@ -74,9 +74,11 @@
     const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.filter = filtro; g.drawImage(i, 0, 0); return tintas[k] = c;
   }
   const ALVO = { 'Minúsculo': [.5, .9], 'Pequeno': [.95, 1.75], 'Médio': [1.45, 2.9], 'Grande': [2.5, 3.9], 'Enorme': [4.0, 5.4], 'Colossal': [5.8, 7.4] };
+  // Fadas miúdas: altura fixa de 70% da de um anão, para continuarem visíveis no campo. Os halflings têm a altura dos anões.
+  const FIXA = new Set(['grig', 'brownie', 'leprechaun', 'pixie', 'sprite']);
   const esc = {};
   function escala(m, tam) {   // metros do modelo -> metros na mesa, conforme a categoria de tamanho
-    const k = m + tam; if (esc[k]) return esc[k];
+    const k = m + tam; if (esc[k]) return esc[k]; if (FIXA.has(m)) return esc[k] = 1;
     const J = A.spr[m], p = J.p[0], d = Math.max(p[2], p[3]) / J.e, a = ALVO[tam] || ALVO['Médio'];
     // Colossal: acima do teto, o tamanho real continua contando, em proporção reduzida, para a baleia de 20 m ficar maior que a aranha de 9 m. A altura para em 5,4 m, para não esconder o campo.
     if (tam === 'Colossal' && d > a[1]) return esc[k] = Math.min(a[1] * Math.pow(d / a[1], .4) / d, 5.4 * J.e / p[3]);
