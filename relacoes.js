@@ -17,8 +17,10 @@
   };
   // Id do par de um aventureiro, só quando o relacionamento está firmado
   CC.parDe = function (id) {
-    const p = principal(), r = CC.relacaoAtual(); if (!r || !r.firme) return null;
-    return p.id === id ? r.com : r.com === id ? p.id : null;
+    const p = principal(), r = CC.relacaoAtual();
+    if (r && r.firme && (p.id === id || r.com === id)) return p.id === id ? r.com : p.id;
+    const q = CC.ELENCO.find(x => x.aposentado && x.relacao && x.relacao.firme && (x.id === id || x.relacao.com === id));   // casal aposentado num domínio
+    return q ? (q.id === id ? q.relacao.com : q.id) : null;
   };
   CC.saoPar = (a, b) => !!a && !!b && a !== b && CC.parDe(a) === b;
   CC.emLuto = function (e) {
@@ -110,11 +112,13 @@
   /* ---------- morte de um dos dois ---------- */
   // Chamada quando um aventureiro morre: o outro fica de luto por 30 dias ou até a ressurreição.
   CC.registrarMorte = function (e, era) {
-    const p = era ? e : CC.ELENCO.find(x => x.relacao && x.relacao.com === e.id && (x.principal || x === e)), r = era ? e.relacao : p && p.relacao;
+    const apos = !era && !!(e.aposentado && e.relacao); era = era || apos;
+    const p = era ? e : CC.ELENCO.find(x => x.relacao && x.relacao.com === e.id && (x.principal || x.aposentado)), r = era ? e.relacao : p && p.relacao;
     if (r && r.firme) {
       const outro = era ? elen(r.com) : p;
       if (outro && outro !== e) outro.luto = { por: e.id, nome: e.nome, ate: CC.dia + CC.REL.dias };
     }
+    if (apos && !e.perdido) return;   // o aposentado que pode ser ressuscitado mantém o par
     if (era || (p && e.perdido)) (era ? e : p).relacao = null;   // o novo personagem principal começa sem relacionamento
   };
 

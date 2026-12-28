@@ -25,6 +25,8 @@
   #mdl .patio .of { position:absolute; bottom:44px; width:0; cursor:pointer; filter:brightness(.82); } #mdl .patio .of:hover { filter:brightness(1); } #mdl .patio .of.sel { filter:brightness(1.12) drop-shadow(0 0 7px #ffd76a); z-index:2; }
   #mdl .patio .of .fg { position:absolute; bottom:0; left:0; transform:translateX(-50%); } #mdl .patio .of .nm { position:absolute; top:5px; left:0; transform:translateX(-50%); width:108px; text-align:center; font:700 14px 'Cinzel',Georgia,serif; line-height:1.15; color:#f6e7bd; text-shadow:0 1px 3px #000,0 0 6px #000; } #mdl .patio .of .nm small { display:block; font:12px Georgia,serif; color:#e0cfa4; }
   #mdl .fo { display:flex; gap:14px; margin-top:10px; } #mdl .fo .rt { flex:none; width:96px; height:108px; border:2px solid #c9a44c; overflow:hidden; } #mdl .fo .tx { flex:1; font-size:14px; line-height:1.45; } #mdl .fo .tx b.n { font:700 18px 'Cinzel',Georgia,serif; color:#f2dfae; } #mdl .fo .bts { flex:none; width:200px; display:flex; flex-direction:column; gap:8px; } #mdl .fo .bts button { white-space:normal; } #mdl .fo .bts small { color:#ff9a7a; line-height:1.3; }
+  #lvl { z-index:200 !important; }
+  #mdl .suc { display:flex; gap:12px; flex-wrap:wrap; margin-top:8px; } #mdl .suc .s { width:112px; text-align:center; cursor:pointer; border:2px solid #5a4220; padding:6px; background:#1c120a; } #mdl .suc .s.on { border-color:#ffd56b; background:#3a260e; } #mdl .suc .rt { width:84px; height:94px; margin:0 auto 4px; overflow:hidden; } #mdl .suc small { display:block; } #mdl .ln button.on { background:linear-gradient(#a8721c,#5a3a0a); }
   @media (max-width:700px) { #mdl .cols { grid-template-columns:1fr; } }`;
   document.head.appendChild(st);
 
@@ -76,7 +78,7 @@
     sub.textContent = 'Domínio do grupo. ' + (aqui ? 'O grupo está aqui.' : CC.bloqueioDeViagem(p.id) || 'A ' + CC.diasAte(p.id) + ' dia(s) de trilha daqui.');
     const ln = (a, b) => '<div class="ln"><span>' + a + '</span><span>' + b + '</span></div>';
     dv.innerHTML = ln('Construção', nomeTipo(x)) + (x.obra ? '<div class="av" style="color:#e0b860">' + obraTxt(x) + '.</div>' : '') +
-      (x.tipo ? ln('Cofre', mo(x.cofre)) + ln('Habitantes', x.hab.toLocaleString('pt-BR')) + ln('Aventureiros', x.pessoas.length + ' de ' + CC.lugaresGente(p.id)) + ln('Ajudantes', x.ajud.length + ' de ' + CC.lugaresAjud(p.id)) + (CC.garantirOfertas(p.id), ln('À procura de serviço', genteDe(p.id, x).length || 'ninguém')) : '') +
+      (x.tipo ? ln('Cofre', mo(x.cofre)) + ln('Habitantes', x.hab.toLocaleString('pt-BR')) + ln('Aventureiros', CC.ocupados(p.id) + ' de ' + CC.lugaresGente(p.id)) + ln('Ajudantes', x.ajud.length + ' de ' + CC.lugaresAjud(p.id)) + (CC.garantirOfertas(p.id), ln('À procura de serviço', genteDe(p.id, x).length || 'ninguém')) : '') +
       (x.divida ? '<div class="av">Dívida de ' + mo(x.divida) + '. O domínio se perde em ' + (CC.DOM.diasDivida - x.diasDivida) + ' dia(s).</div>' : '') +
       '<button class="bt verm" data-ir' + (CC.bloqueioDeViagem(p.id) ? ' disabled' : '') + '>' + (aqui ? (x.tipo ? 'Entrar no domínio' : 'Ver a obra') : 'Viajar até o domínio') + '</button>';
     dv.querySelector('[data-ir]').onclick = () => UI.viagem(p.id, () => { UI.atualizarMapa(); UI.listaAventuras(); UI.telaDominio(p.id); });
@@ -131,8 +133,8 @@
         (x.itens.map((o, i) => '<div class="ln"><span>' + CC.itemInfo(o.id).d.nome + '</span><button data-ri="' + i + '">Retirar</button></div>').join('') || vazio('Nada guardado.')) + '</div></div></div>' + vazio('O que está empunhado ou vestido precisa antes ser removido na Ficha.');
     } else if (aba === 'gente') {
       const lin = (y, bt) => '<div class="ln"><span style="display:flex;gap:10px;align-items:center"><span class="rs">' + CC.VIS.retratoE(y) + '</span><span><b>' + y.nome + '</b><br><small>' + CC.CLASSES[y.classe].nome + ' · nível ' + y.nivel + '</small></span></span>' + bt + '</div>';
-      h = '<div class="cols"><div><h4>Grupo (' + g.length + ' de 4)</h4>' + g.map(y => lin(y, y.principal ? '<small>principal</small>' : '<button data-dx="' + y.id + '"' + (x.pessoas.length >= CC.lugaresGente(id) ? ' disabled' : '') + '>Deixar</button>')).join('') + '</div><div><h4>No domínio (' + x.pessoas.length + ' de ' + CC.lugaresGente(id) + ')</h4>' +
-        (x.pessoas.map(elen).map(y => lin(y, '<button data-bx="' + y.id + '"' + (g.length >= 4 ? ' disabled' : '') + '>Levar</button>')).join('') || vazio('Ninguém.')) + '</div></div>' + vazio('Quem fica leva consigo equipamento, dinheiro e ajudantes, defende o domínio nas invasões e descansa todos os dias. Se o domínio cair, morre sem ressurreição.');
+      h = '<div class="cols"><div><h4>Grupo (' + g.length + ' de 4)</h4>' + g.map(y => lin(y, y.principal ? '<button data-ap>Aposentar</button>' : '<button data-dx="' + y.id + '"' + (CC.ocupados(id) >= CC.lugaresGente(id) ? ' disabled' : '') + '>Deixar</button>')).join('') + '</div><div><h4>No domínio (' + CC.ocupados(id) + ' de ' + CC.lugaresGente(id) + ')</h4>' +
+        (x.pessoas.map(elen).map(y => lin(y, '<span style="text-align:right">' + (CC.nivelPendente(y) > 0 ? '<button data-nv="' + y.id + '">Subir de nível</button> ' : '') + (y.aposentado ? '<small>aposentad' + (y.sexo === 'F' ? 'a' : 'o') + (CC.parDe(y.id) ? ' ♥' : '') + '</small>' : '<button data-bx="' + y.id + '"' + (g.length >= 4 ? ' disabled' : '') + '>Levar</button>') + '</span>')).join('') || vazio('Ninguém.')) + '</div></div>' + vazio('Quem fica leva consigo equipamento, dinheiro e ajudantes, defende o domínio nas invasões e descansa todos os dias. Se o domínio cair, morre sem ressurreição. O personagem principal só fica se for aposentado: outro assume o grupo, e ele não volta mais.');
     } else {
       const lin = (a, bt) => '<div class="ln"><span><b>' + a.nome + '</b><br><small>PV ' + a.pv + '/' + CC.AJUDANTES[a.tipo].pv + ' · ' + (CC.AJUDANTES[a.tipo].salario || 0) + ' mo por dia</small></span>' + bt + '</div>';
       h = sel() + '<div class="cols"><div><h4>A serviço de ' + e.nome + ' (' + (e.ajudantes || []).length + ' de ' + CC.maxAjudantes(e) + ')</h4>' + ((e.ajudantes || []).map(a => lin(a, '<button data-ga="' + a.id + '">Deixar</button>')).join('') || vazio('Nenhum.')) + '</div><div><h4>No domínio (' + x.ajud.length + ' de ' + CC.lugaresAjud(id) + ')</h4>' + (x.ajud.map(a => lin(a, '<button data-ra="' + a.id + '">Levar</button>')).join('') || vazio('Nenhum.')) + '</div></div>' + vazio('O cofre do domínio paga o salário dos ajudantes que ficam.');
@@ -156,9 +158,29 @@
     M.liga('[data-gi]', b => faz(CC.guardarItemDominio(id, quem, e.inv[+b.dataset.gi])));
     M.liga('[data-ri]', b => faz(CC.retirarItemDominio(id, quem, +b.dataset.ri)));
     M.liga('[data-dx]', b => faz(CC.deixarNoDominio(id, b.dataset.dx)));
+    M.liga('[data-ap]', () => telaAposentar(id));
+    M.liga('[data-nv]', b => UI.abrirNivel(elen(b.dataset.nv), t => faz(t)));
     M.liga('[data-bx]', b => faz(CC.buscarNoDominio(id, b.dataset.bx)));
     M.liga('[data-ga]', b => faz(CC.guardarAjudanteDominio(id, quem, b.dataset.ga)));
     M.liga('[data-ra]', b => faz(CC.retirarAjudanteDominio(id, quem, b.dataset.ra)));
+  }
+
+  /* ---------- aposentadoria do personagem principal ---------- */
+  function telaAposentar(id, modo, novo) {
+    const x = CC.dominioDe(id), p = grupo().find(e => e.principal), par = CC.parDoPrincipal(), junto = CC.parPresente(id), F = p.sexo === 'F', r = CC.relacaoAtual();
+    if (par && !junto) modo = 'terminar';
+    if (novo && !CC.sucessores(id, modo).some(e => e.id === novo)) novo = null;
+    const falta = par && !modo, l = falta ? [] : CC.sucessores(id, modo), imp = CC.impedeAposentar(id, modo, novo);
+    const op = (m, t, s, off) => '<div class="ln"><span><b>' + t + '</b><br><small>' + s + '</small></span><button data-m="' + m + '" class="' + (modo === m ? 'on' : '') + '"' + (off ? ' disabled' : '') + '>' + (modo === m ? 'Escolhido' : 'Escolher') + '</button></div>';
+    M.abrir('<h3>Aposentar ' + p.nome + '</h3><div class="vis"><div class="rt">' + CC.VIS.retratoE(p) + '</div><div class="tx">' + p.nome + ' passa a viver neste domínio, com o equipamento, o dinheiro e os ajudantes que tiver. Daqui em diante, só luta para defender este domínio. <b>Não volta mais ao grupo.</b>' +
+      (r && !r.firme ? ' A aproximação com ' + elen(r.com).nome + ' termina.' : '') + '<br><small>Antes de confirmar, deixe no cofre e no depósito o que o grupo vai precisar.</small></div></div>' +
+      (par ? '<h4>Relacionamento com ' + par.nome + '</h4>' + op('juntos', 'Os dois se aposentam', junto ? par.nome + ' também fica e não volta ao grupo.' : par.nome + (par.morto ? ' está sem vida.' : ' não está aqui.'), !junto) + op('terminar', 'Terminar o relacionamento', p.nome + ' fica, e ' + par.nome + ' continua ' + (junto ? 'à disposição do grupo.' : 'como está.')) : '') +
+      (l.length ? '<h4>Quem assume o grupo</h4><div class="suc">' + l.map(e => '<div class="s' + (e.id === novo ? ' on' : '') + '" data-s="' + e.id + '"><div class="rt">' + CC.VIS.retratoE(e) + '</div><b>' + e.nome + '</b><small>' + CC.CLASSES[e.classe].nome + ' · nível ' + e.nivel + (x.pessoas.includes(e.id) ? '<br>vive no domínio' : '') + '</small></div>').join('') + '</div>' : '') +
+      (imp ? '<div class="av">' + imp + '</div>' : '') + '<div class="rod"><button data-ok' + (imp ? ' disabled' : '') + '>Aposentar</button><button data-v>Voltar</button></div>');
+    M.liga('[data-m]', b => telaAposentar(id, b.dataset.m, novo));
+    M.liga('[data-s]', b => telaAposentar(id, modo, b.dataset.s));
+    M.liga('[data-v]', () => tela(id));
+    M.liga('[data-ok]', () => { const v = CC.aposentar(id, modo, novo); som(v.ok ? 'cura' : 'erro'); if (v.ok) { quem = novo; CC.salvar(); UI.atualizarMapa(); } msg = v.txt; tela(id); });
   }
 
   /* ---------- aba Recrutar: quem oferece serviço fica de pé no pátio ---------- */

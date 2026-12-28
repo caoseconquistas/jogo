@@ -88,6 +88,7 @@
   CC.impedeAbandonar = function (id) {
     const x = CC.dominios[id]; if (!x) return 'Não há domínio aqui.';
     if (CC.local !== id) return 'O grupo precisa estar no domínio.';
+    const ap = x.pessoas.map(elen).filter(e => e && e.aposentado); if (ap.length) return ap.map(e => e.nome).join(' e ') + (ap.length > 1 ? ' vivem' : ' vive') + ' aqui. Um domínio com aposentados não pode ser abandonado.';
     if (x.pessoas.length || x.ajud.length || x.itens.length || x.cofre > 0) return 'Retire antes os aventureiros, os ajudantes, o equipamento e o dinheiro.';
     return '';
   };
@@ -136,15 +137,58 @@
   };
   CC.deixarNoDominio = function (id, eid) {
     const e = doGrupo(eid), f = fora(id), x = CC.dominios[id]; if (f || !e) return f;
-    if (e.principal) return 'O personagem principal não fica no domínio.';
-    if (x.pessoas.length >= CC.lugaresGente(id)) return 'Não há lugar para mais aventureiros.';
+    if (e.principal) return 'O personagem principal só fica no domínio se for aposentado.';
+    if (CC.ocupados(id) >= CC.lugaresGente(id)) return 'Não há lugar para mais aventureiros.';
     CC.grupoIds = CC.grupoIds.filter(y => y !== eid); x.pessoas.push(eid); return e.nome + ' fica no domínio.';
   };
   CC.buscarNoDominio = function (id, eid) {
     const x = CC.dominios[id], f = fora(id), e = elen(eid); if (f || !e || !x.pessoas.includes(eid)) return f;
+    if (e.aposentado) return e.nome + ' está aposentad' + (e.sexo === 'F' ? 'a' : 'o') + ' e não volta ao grupo.';
     if (CC.grupoIds.length >= 4) return 'O grupo já tem quatro aventureiros.';
     x.pessoas = x.pessoas.filter(y => y !== eid); CC.grupoIds = CC.grupoIds.concat([eid]); return e.nome + ' volta ao grupo.';
   };
+  // Lugares tomados: quem vive lá e o aposentado que morreu na defesa e ainda pode ser ressuscitado
+  CC.ocupados = id => CC.dominios[id].pessoas.length + CC.ELENCO.filter(e => e.aposentado === id && e.morto && !e.perdido).length;
+
+  /* ---------- aposentadoria do personagem principal ----------
+     O principal fica de vez no domínio e outro assume o grupo. Quem se aposenta tem e.aposentado = id do domínio: não volta ao grupo e só luta na defesa daquele lugar.
+     Com o relacionamento firmado, o par se aposenta junto (modo 'juntos') ou o relacionamento termina (modo 'terminar'). */
+  CC.parDoPrincipal = function () {
+    const r = CC.relacaoAtual(); return r && r.firme ? elen(r.com) : null;
+  };
+  // O par só se aposenta junto se está vivo e no lugar, no grupo ou já morando no domínio
+  CC.parPresente = function (id) { const x = CC.parDoPrincipal(); return !!x && !x.morto && (CC.grupoIds.includes(x.id) || CC.dominios[id].pessoas.includes(x.id)); };
+  CC.sucessores = function (id, modo) {
+    const par = modo === 'juntos' ? CC.parDoPrincipal() : null;
+    return grupo().filter(e => !e.principal).concat(CC.dominios[id].pessoas.map(elen).filter(e => e && !e.morto && !e.aposentado)).filter(e => e !== par);
+  };
+  CC.impedeAposentar = function (id, modo, novo) {
+    const f = fora(id); if (f) return f; const p = grupo().find(e => e.principal), par = CC.parDoPrincipal(), x = CC.dominios[id]; if (!p) return 'Não há personagem principal no grupo.';
+    if (par && modo !== 'juntos' && modo !== 'terminar') return 'Decida o que acontece com o relacionamento.';
+    if (modo === 'juntos' && !CC.parPresente(id)) return par ? par.nome + ' não está aqui.' : 'Não há relacionamento firmado.';
+    const l = CC.sucessores(id, modo); if (!l.length) return 'Não há quem assuma o grupo. Traga outro aventureiro ou contrate alguém aqui mesmo.';
+    if (novo && !l.some(e => e.id === novo)) return 'Escolha outro para assumir o grupo.';
+    const n = 1 + (modo === 'juntos' && !x.pessoas.includes(par.id) ? 1 : 0) - (novo && x.pessoas.includes(novo) ? 1 : 0);
+    if (CC.ocupados(id) + n > CC.lugaresGente(id)) return 'Não há lugar no domínio (' + CC.ocupados(id) + ' de ' + CC.lugaresGente(id) + ' ocupados). Leve alguém ou amplie a construção.';
+    return novo ? '' : 'Escolha quem assume o grupo.';
+  };
+  CC.aposentar = function (id, modo, novo) {
+    const imp = CC.impedeAposentar(id, modo, novo); if (imp) return { ok: false, txt: imp };
+    const p = grupo().find(e => e.principal), n = elen(novo), par = CC.parDoPrincipal(), x = CC.dominios[id], saem = modo === 'juntos' ? [p, par] : [p]; let txt = '';
+    if (modo !== 'juntos') { if (par) txt = 'O relacionamento com ' + par.nome + ' termina. '; p.relacao = null; }
+    p.principal = false; n.principal = true; delete n.visitou; n.relacao = null;
+    x.pessoas = x.pessoas.filter(i => i !== novo); saem.forEach(e => { e.aposentado = id; if (!x.pessoas.includes(e.id)) x.pessoas.push(e.id); });
+    CC.grupoIds = [novo].concat(CC.grupoIds.filter(i => i !== novo && !saem.some(e => e.id === i)));
+    return { ok: true, txt: txt + saem.map(e => e.nome).join(' e ') + (saem.length > 1 ? ' se aposentam' : ' se aposenta') + ' neste domínio. ' + n.nome + ' passa a ser o personagem principal.' };
+  };
+  // Aposentado ressuscitado: volta ao domínio dele, não à taverna
+  CC.voltaAoDominio = function (e) {
+    const x = e && e.aposentado && !e.morto && CC.dominios[e.aposentado]; if (!x) return '';
+    if (!x.pessoas.includes(e.id)) x.pessoas.push(e.id); return e.nome + ' volta à vida com 1 PV e retorna ao lugar onde vive, ' + x.nome + '.';
+  };
+  const temploB = CC.servicoTemplo;
+  CC.servicoTemplo = function (tipo, alvo) { const r = temploB.apply(this, arguments), t = r.ok && tipo === 'ressurreicao' ? CC.voltaAoDominio(elen(alvo)) : ''; if (t) r.txt = t; return r; };
+
   CC.dominioOnde = eid => Object.keys(CC.dominios).find(k => CC.dominios[k].pessoas.includes(eid)) || null;
   // Quem o jogo não pode dispensar ao renovar a taverna: quem vive num domínio, quem perdeu o domínio e o par do personagem principal
   CC.ficaNoJogo = e => { const r = CC.relacaoAtual && CC.relacaoAtual(); return !!(CC.dominioOnde(e.id) || e.esperando || (r && r.com === e.id)); };
@@ -168,7 +212,7 @@
   // onde: 'grupo' ou 'dominio'
   CC.impedeRecrutar = function (id, eid, onde) {
     const f = fora(id); if (f) return f; if (!CC.ofertasDe(id).some(e => e.id === eid)) return 'Essa pessoa já não está disponível.';
-    if (onde === 'dominio' ? CC.dominios[id].pessoas.length >= CC.lugaresGente(id) : CC.grupoIds.length >= 4) return onde === 'dominio' ? 'Não há lugar para mais aventureiros no domínio.' : 'O grupo já tem quatro aventureiros.';
+    if (onde === 'dominio' ? CC.ocupados(id) >= CC.lugaresGente(id) : CC.grupoIds.length >= 4) return onde === 'dominio' ? 'Não há lugar para mais aventureiros no domínio.' : 'O grupo já tem quatro aventureiros.';
     const c = CC.custoContratacao(elen(eid)), o = CC.ouroDoGrupo(); return o < c ? 'O grupo tem ' + o + ' mo, e a contratação custa ' + c + ' mo.' : '';
   };
   CC.recrutarNoDominio = function (id, eid, onde) {
@@ -244,7 +288,8 @@
   CC.povoadoPerto = (id, lista) => lista.slice().sort((a, b) => CC.diasEntre(id, a) - CC.diasEntre(id, b))[0];
   CC.perderDominio = function (id, motivo) {
     const x = CC.dominios[id]; if (!x) return; semOfertas(id); delete CC.dominios[id]; CC.invasoes = CC.invasoes.filter(y => y !== id);
-    const g = x.pessoas.map(elen).filter(Boolean), nomes = g.map(e => e.nome).join(', ').replace(/, ([^,]*)$/, ' e $1');
+    const todos = x.pessoas.map(elen).filter(Boolean), apos = todos.filter(e => e.aposentado), g = motivo === 'invasao' ? todos : todos.filter(e => !e.aposentado), nomes = g.map(e => e.nome).join(', ').replace(/, ([^,]*)$/, ' e $1');
+    CC.ELENCO.filter(e => e.aposentado === id && e.morto).forEach(e => { e.perdido = true; });
     if (motivo === 'invasao') {
       const t = CC.povoadoPerto(id, COM_TEMPLO);
       g.forEach(e => { e.morto = true; e.perdido = true; e.mortoDias = 3; e.principal = false; e.tumulo = t; e.ajudantes = []; CC.registrarMorte(e, false); });
@@ -252,7 +297,8 @@
     } else {
       const t = CC.povoadoPerto(id, Object.keys(CC.CIDADES));
       g.forEach(e => { if (t === 'vila') delete e.cidade; else e.cidade = t; e.esperando = true; });
-      avisar(x.nome + ' foi tomado pelos credores, depois de ' + CC.DOM.diasDivida + ' dias de dívida. O grupo perde o cofre, o equipamento e os ajudantes de lá.' + (g.length ? ' ' + nomes + (g.length > 1 ? ' esperam' : ' espera') + ' na taverna de ' + CC.CIDADES[t].nome + '.' : '') + ' A aventura volta ao lugar.');
+      avisar(x.nome + ' foi tomado pelos credores, depois de ' + CC.DOM.diasDivida + ' dias de dívida. O grupo perde o cofre, o equipamento e os ajudantes de lá.' + (g.length ? ' ' + nomes + (g.length > 1 ? ' esperam' : ' espera') + ' na taverna de ' + CC.CIDADES[t].nome + '.' : '') + (apos.length ? ' ' + apos.map(e => e.nome).join(' e ') + (apos.length > 1 ? ' partem' : ' parte') + ' com o que tem e não volta' + (apos.length > 1 ? 'm' : '') + ' a aparecer.' : '') + ' A aventura volta ao lugar.');
+      for (let i = CC.ELENCO.length - 1; i >= 0; i--) if (apos.includes(CC.ELENCO[i])) CC.ELENCO.splice(i, 1);   // sem o domínio, os aposentados deixam a campanha
     }
   };
 

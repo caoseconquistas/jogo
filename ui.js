@@ -507,7 +507,8 @@
     if ((v || fuga) && pr && !pr.vivo) {
       $('fimM').disabled = true;
       $('fimX').innerHTML += '<br><br><b>' + pr.nome + ', o personagem principal, morreu.</b> Escolha o novo personagem principal entre os sobreviventes:<div id="fimEsc" style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"></div>';
-      vivos.forEach(u => { const bt = document.createElement('button'); bt.className = 'btn'; bt.style.minWidth = '120px'; bt.textContent = u.nome + ' (' + NOMES_CL[u.classe] + ')';
+      const ativos = vivos.filter(u => u.elenco && !u.elenco.aposentado);   // um aposentado só volta se não sobrou mais ninguém
+      (ativos.length ? ativos : vivos.filter(u => u.elenco)).forEach(u => { const bt = document.createElement('button'); bt.className = 'btn'; bt.style.minWidth = '120px'; bt.textContent = u.nome + ' (' + NOMES_CL[u.classe] + ')';
         bt.onclick = () => { UI.novoPrincipal = u.elenco.id; $('fimM').disabled = false; $('fimEsc').querySelectorAll('button').forEach(x => x.style.outline = ''); bt.style.outline = '2px solid #ffd56b'; }; $('fimEsc').appendChild(bt); });
     }
     if (!$('fimRostos')) $('fimT').insertAdjacentHTML('afterend', '<div id="fimRostos"></div>');
@@ -530,7 +531,7 @@
     b.unidades.filter(u => u.pj && !u.vivo && u.elenco).forEach(u => { const era = !!u.elenco.principal; u.elenco.mortoDias = 0; u.elenco.perdido = !!u.corpoUsado; u.elenco.morto = true;   /* corpo erguido como servo não volta */  u.elenco.principal = false; CC.registrarMorte(u.elenco, era); CC.grupoIds = CC.grupoIds.filter(id => id !== u.elenco.id); });
     if (UI.novoPrincipal) {
       CC.ELENCO.forEach(e => { e.principal = false; });
-      const n = CC.ELENCO.find(e => e.id === UI.novoPrincipal); n.principal = true;
+      const n = CC.ELENCO.find(e => e.id === UI.novoPrincipal); n.principal = true; delete n.aposentado;
       CC.grupoIds = [n.id].concat(CC.grupoIds.filter(id => id !== n.id)); tvSel = null; fgSel = n.id;
     }
     if (b.defesa) CC.fimDaDefesa(b);
@@ -1255,7 +1256,7 @@
 
   /* ---------- ficha do personagem (versão reduzida) ---------- */
   /* ---------- subir de nível ---------- */
-  function abrirNivel(e) {
+  function abrirNivel(e, volta) {   // volta: tela que se abre depois; sem ela, a ficha do grupo
     const p = CC.passoNivel(e), cl = CC.CLASSES[e.classe], esc = { attrs: {}, per: null, espec: null, magias: [] };
     let msg = '';
     const render = () => {
@@ -1274,15 +1275,16 @@
       $('lvlCx').querySelectorAll('[data-p]').forEach(b => b.onchange = () => { esc.per = b.dataset.p; });
       $('lvlCx').querySelectorAll('[data-e]').forEach(b => b.onchange = () => { esc.espec = b.dataset.e; });
       $('lvlCx').querySelectorAll('[data-m]').forEach(b => b.onchange = () => { const x = b.dataset.m; esc.magias = b.checked ? esc.magias.concat([x]) : esc.magias.filter(y => y !== x); render(); });
-      $('lvlNao').onclick = () => { $('lvl').style.display = 'none'; fichaG(); };
+      $('lvlNao').onclick = () => { $('lvl').style.display = 'none'; if (volta) volta(''); else fichaG(); };
       $('lvlOk').onclick = () => {
         const r = CC.subirNivel(e, esc);
         if (!r.ok) { msg = r.txt; render(); return; }
-        $('lvl').style.display = 'none'; fgMsg = r.txt; marcarNivel(); fichaG();
+        $('lvl').style.display = 'none'; if (volta) { marcarNivel(); volta(r.txt); return; } fgMsg = r.txt; marcarNivel(); fichaG();
       };
     };
     render(); $('lvl').style.display = 'flex';
   }
+  UI.abrirNivel = abrirNivel;
   let fgSel = null, fgMsg = ''; const fgAbertas = new Set();   // magias com o texto aberto na ficha
   const emBatalha = () => telaAtual === 'batalha';
   function fichaG() {
