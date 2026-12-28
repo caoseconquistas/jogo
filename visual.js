@@ -78,6 +78,8 @@
   function escala(m, tam) {   // metros do modelo -> metros na mesa, conforme a categoria de tamanho
     const k = m + tam; if (esc[k]) return esc[k];
     const J = A.spr[m], p = J.p[0], d = Math.max(p[2], p[3]) / J.e, a = ALVO[tam] || ALVO['Médio'];
+    // Colossal: acima do teto, o tamanho real continua contando, em proporção reduzida, para a baleia de 20 m ficar maior que a aranha de 9 m. A altura para em 5,4 m, para não esconder o campo.
+    if (tam === 'Colossal' && d > a[1]) return esc[k] = Math.min(a[1] * Math.pow(d / a[1], .4) / d, 5.4 * J.e / p[3]);
     return esc[k] = d < a[0] ? a[0] / d : d > a[1] ? a[1] / d : 1;
   }
   const T = document.createElement('canvas'), tg = T.getContext('2d');
