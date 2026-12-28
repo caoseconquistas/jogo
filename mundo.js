@@ -420,8 +420,8 @@
     const imp = CC.impedeAcampar(); if (imp) return { ok: false, txt: imp };
     const E = CC.efeitosDia;
     let encontro = null;
-    if (!E.circulo && d(6) === 1) encontro = CC.sortearEncontro();
-    const protegido = E.circulo; delete E.circulo; delete E.sino;
+    if (!E.sino && d(6) === 1) encontro = CC.sortearEncontro();
+    delete E.sino;
     if (encontro) return { ok: true, interrompido: true, encontro, txt: 'O descanso é interrompido por um combate e não dá benefício. As rações não são gastas; o grupo pode recomeçar o descanso depois.' };
     comer(); const rel = [];
     for (const e of grupo()) {
@@ -434,7 +434,7 @@
     CC.contarMortos().forEach(x => rel.push(x.nome + ' ' + x.txt));
     rel.push(...CC.pagarSalarios(1)); CC.dia++; CC.passarDia();
     CC.salvar();   // o jogo grava depois de um descanso longo
-    return { ok: true, txt: (protegido ? 'Nada cruza a linha de sal. ' : '') + rel.join(' ') };
+    return { ok: true, txt: rel.join(' ') };
   };
   const descB = CC.descansar;
   CC.descansar = function (planos) {

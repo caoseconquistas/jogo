@@ -211,15 +211,15 @@
   /* ---------- descanso longo nos ermos ---------- */
   CC.acampar = function (opts) {
     const imp = CC.impedeAcampar(); if (imp) return { ok: false, txt: imp };
-    const sino = E.sino, protegido = sino || E.circulo;   // Sino de Vigília ou Círculo de Sal: nada acontece durante a noite
-    if (!(opts && opts.semRolagem) && !protegido) {
+    const sino = E.sino;   // Sino de Vigília: nada acontece durante a noite
+    if (!(opts && opts.semRolagem) && !sino) {
       const a = CC.rolarDia(CC.terrenoDe(CC.local));
       if (a) {
         if (a.evento) return { ok: true, evento: a.evento, terreno: a.terreno, txt: '' };   // a situação se resolve antes do descanso
         return { ok: true, interrompido: true, encontro: a.enc, txt: 'O descanso é interrompido por um combate e não dá benefício. As rações não são gastas; o grupo pode recomeçar o descanso depois.' };
       }
     }
-    if (sino) delete E.sino; else delete E.circulo;   // gasta um só
+    delete E.sino;
     CC.comerRacoes(); const rel = [];
     for (const e of grupo()) {
       const u = CC.criarDoElenco(e.id, 0), l = [];
@@ -231,7 +231,7 @@
     CC.contarMortos().forEach(x => rel.push(x.nome + ' ' + x.txt));
     rel.push(...CC.pagarSalarios(1)); CC.dia++; CC.passarDia();
     CC.salvar();
-    return { ok: true, txt: (sino ? 'O sino vigia, e a noite passa sem encontros. ' : protegido ? 'Nada cruza a linha de sal. ' : '') + rel.join(' ') };
+    return { ok: true, txt: (sino ? 'O sino vigia, e a noite passa sem encontros. ' : '') + rel.join(' ') };
   };
 
   /* ================= onde a batalha acontece ================= */

@@ -39,7 +39,7 @@
   CC.DADOS_MAGIA = {};
   CC.NAO_IMPL = ' (efeito não implementado)';
   // Magias retiradas do jogo por decisão de projeto (ver DIFERENCAS_JOGO_X_LIVROS.txt).
-  CC.MAGIAS_REMOVIDAS = ['roubar_o_sopro', 'linguas', 'apagar', 'falar_com_as_bestas', 'purificar', 'falar_com_os_mortos', 'memoria_do_objeto', 'amarrar_o_nome', 'exorcismo', 'espelho_d_agua', 'lancar_os_ossos', 'consagrar_o_espaco', 'mascara_mortuaria', 'trancar', 'escrita_oculta', 'sussurro', 'praga_do_corpo', 'maldicao_do_azar', 'olho_do_perseguidor', 'marca_do_traidor', 'pacto'];
+  CC.MAGIAS_REMOVIDAS = ['roubar_o_sopro', 'linguas', 'apagar', 'falar_com_as_bestas', 'purificar', 'falar_com_os_mortos', 'memoria_do_objeto', 'amarrar_o_nome', 'exorcismo', 'espelho_d_agua', 'lancar_os_ossos', 'consagrar_o_espaco', 'mascara_mortuaria', 'trancar', 'escrita_oculta', 'sussurro', 'praga_do_corpo', 'maldicao_do_azar', 'olho_do_perseguidor', 'marca_do_traidor', 'pacto', 'circulo_de_sal'];
   root.DADOS_MAGIAS = root.DADOS_MAGIAS.filter(x => !CC.MAGIAS_REMOVIDAS.includes(x.id));
   CC.MAGIAS_REMOVIDAS.forEach(id => { delete CC.MAGIAS[id]; });
   for (const x of root.DADOS_MAGIAS) {
@@ -940,7 +940,6 @@
     passo_do_peregrino: (e, a, s) => { CC.efeitosDia.peregrino = 7; CC.efeitosDia.peregrinoFator = s >= 3 ? 3 : 2; return 'Por sete dias o grupo viaja ' + (s >= 3 ? 'três vezes' : 'duas vezes') + ' mais depressa.'; },
     andar_sem_rastro: () => { CC.efeitosDia.semRastro = 1; return 'Por um dia o grupo não deixa trilha: não há emboscadas na estrada.'; },
     ocultar_dos_olhos: () => { CC.efeitosDia.oculto = 30; return 'O grupo fica oculto de rastreadores por um mês: os encontros na estrada ficam mais raros.'; },
-    circulo_de_sal: () => { CC.efeitosDia.circulo = 1; return 'O sal está pronto para a linha: o próximo acampamento não é atacado.'; },
     sino_de_vigilia: () => { CC.efeitosDia.sino = 1; return 'O sino vigia o próximo acampamento: nenhum encontro aleatório acontece durante o descanso.'; },
     lar_provisorio: () => { CC.efeitosDia.lar = 1; return 'O próximo descanso nos ermos dispensa o Kit de sobrevivência.'; },
     afastar_a_praga: () => 'O grupo está imune a doenças durante a batalha.',

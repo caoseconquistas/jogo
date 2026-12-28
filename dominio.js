@@ -204,7 +204,7 @@
     const f = fora(id); if (f) return { ok: false, txt: f };
     const rel = grupo().map(repousar);
     for (const e of CC.ELENCO) e.encharcado = false;
-    delete CC.efeitosDia.lar; delete CC.efeitosDia.circulo; delete CC.efeitosDia.sino;
+    delete CC.efeitosDia.lar; delete CC.efeitosDia.sino;
     CC.contarMortos().forEach(x => rel.push(x.nome + ' ' + x.txt));
     rel.push(...CC.pagarSalarios(1)); CC.dia++; CC.passarDia();
     for (const e of grupo()) for (const a of (e.ajudantes || [])) a.pv = CC.AJUDANTES[a.tipo].pv;
