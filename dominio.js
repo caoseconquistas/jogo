@@ -39,14 +39,15 @@
 
   /* ---------- fundar, ampliar, abandonar ---------- */
   CC.ouroDoGrupo = () => grupo().reduce((s, e) => s + (e.ouro || 0), 0);
-  // Partes iguais; quem não tem a parte inteira dá o que tem, e os outros completam.
-  function cobrar(v) {
-    let falta = v, l = grupo().filter(e => e.ouro > 0);
+  // Partes iguais; quem não tem a parte inteira dá o que tem, e os outros completam. Devolve o que faltou.
+  function cobrar(v, de) {
+    let falta = v, l = (de || grupo()).filter(e => e.ouro > 0);
     while (falta > 0 && l.length) {
       const parte = Math.ceil(falta / l.length);
       for (const e of l) { const t = Math.min(e.ouro, parte, falta); e.ouro -= t; falta -= t; }
       l = l.filter(e => e.ouro > 0);
     }
+    return falta;
   }
   CC.impedeConverter = function (id) {
     const p = CC.PONTOS.find(x => x.id === id);
@@ -162,6 +163,8 @@
     const par = modo === 'juntos' ? CC.parDoPrincipal() : null;
     return grupo().filter(e => !e.principal).concat(CC.dominios[id].pessoas.map(elen).filter(e => e && !e.morto && !e.aposentado)).filter(e => e !== par);
   };
+  CC.aposentadosDe = id => CC.dominios[id].pessoas.map(elen).filter(e => e && !e.morto && e.aposentado === id);
+  CC.reservaDominio = id => CC.aposentadosDe(id).reduce((s, e) => s + (e.ouro || 0), 0);   // só cobre despesa, nunca volta ao grupo
   CC.impedeAposentar = function (id, modo, novo) {
     const f = fora(id); if (f) return f; const p = grupo().find(e => e.principal), par = CC.parDoPrincipal(), x = CC.dominios[id]; if (!p) return 'Não há personagem principal no grupo.';
     if (par && modo !== 'juntos' && modo !== 'terminar') return 'Decida o que acontece com o relacionamento.';
@@ -269,6 +272,12 @@
     if (!x.tipo) return;
     x.frac += CC.tributoDia(id); const trib = Math.floor(x.frac); x.frac -= trib;
     let saldo = x.cofre + trib - CC.despesaBase(id, x.tipo) - CC.salariosDominio(id) - x.divida;
+    // Cofre vazio: os aposentados pagam do próprio dinheiro o que falta naquele dia. Esse dinheiro nunca entra no cofre, para o grupo não poder retirá-lo.
+    if (saldo < 0) {
+      const l = CC.aposentadosDe(id), antes = l.reduce((s, e) => s + (e.ouro || 0), 0), falta = antes ? cobrar(-saldo, l) : -saldo;
+      if (antes && !x.sustento) { x.sustento = true; avisar(x.nome + ': o cofre está vazio, e ' + l.filter(e => e.ouro > 0 || falta).map(e => e.nome).join(' e ') + (l.length > 1 ? ' pagam' : ' paga') + ' a despesa com o próprio dinheiro. ' + (falta ? 'Ele já acabou.' : 'Restam ' + CC.reservaDominio(id) + ' mo.')); }
+      saldo = -falta;
+    } else if (saldo >= 10 * CC.despesaBase(id, x.tipo)) delete x.sustento;   // só volta a avisar depois de o cofre se recompor
     x.cofre = Math.max(0, saldo); x.divida = Math.max(0, -saldo);
     if (x.divida) {
       x.diasDivida++;
@@ -297,7 +306,7 @@
     } else {
       const t = CC.povoadoPerto(id, Object.keys(CC.CIDADES));
       g.forEach(e => { if (t === 'vila') delete e.cidade; else e.cidade = t; e.esperando = true; });
-      avisar(x.nome + ' foi tomado pelos credores, depois de ' + CC.DOM.diasDivida + ' dias de dívida. O grupo perde o cofre, o equipamento e os ajudantes de lá.' + (g.length ? ' ' + nomes + (g.length > 1 ? ' esperam' : ' espera') + ' na taverna de ' + CC.CIDADES[t].nome + '.' : '') + (apos.length ? ' ' + apos.map(e => e.nome).join(' e ') + (apos.length > 1 ? ' partem' : ' parte') + ' com o que tem e não volta' + (apos.length > 1 ? 'm' : '') + ' a aparecer.' : '') + ' A aventura volta ao lugar.');
+      avisar(x.nome + ' foi tomado pelos credores, depois de ' + CC.DOM.diasDivida + ' dias de dívida. O grupo perde o cofre, o equipamento e os ajudantes de lá.' + (g.length ? ' ' + nomes + (g.length > 1 ? ' esperam' : ' espera') + ' na taverna de ' + CC.CIDADES[t].nome + '.' : '') + (apos.length ? ' ' + apos.map(e => e.nome).join(' e ') + (apos.length > 1 ? ' partem' : ' parte') + ' e não volta' + (apos.length > 1 ? 'm' : '') + ' a aparecer.' : '') + ' A aventura volta ao lugar.');
       for (let i = CC.ELENCO.length - 1; i >= 0; i--) if (apos.includes(CC.ELENCO[i])) CC.ELENCO.splice(i, 1);   // sem o domínio, os aposentados deixam a campanha
     }
   };
