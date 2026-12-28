@@ -165,6 +165,8 @@
   };
   CC.aposentadosDe = id => CC.dominios[id].pessoas.map(elen).filter(e => e && !e.morto && e.aposentado === id);
   CC.reservaDominio = id => CC.aposentadosDe(id).reduce((s, e) => s + (e.ouro || 0), 0);   // só cobre despesa, nunca volta ao grupo
+  // Dívida que já existia: quem se aposenta ali a paga na hora, até onde o dinheiro alcança.
+  function quitarDivida(id) { const x = CC.dominios[id]; if (!x.divida) return 0; const antes = x.divida; x.divida = cobrar(antes, CC.aposentadosDe(id)); if (!x.divida) x.diasDivida = 0; return antes - x.divida; }
   CC.impedeAposentar = function (id, modo, novo) {
     const f = fora(id); if (f) return f; const p = grupo().find(e => e.principal), par = CC.parDoPrincipal(), x = CC.dominios[id]; if (!p) return 'Não há personagem principal no grupo.';
     if (par && modo !== 'juntos' && modo !== 'terminar') return 'Decida o que acontece com o relacionamento.';
@@ -182,12 +184,13 @@
     p.principal = false; n.principal = true; delete n.visitou; n.relacao = null;
     x.pessoas = x.pessoas.filter(i => i !== novo); saem.forEach(e => { e.aposentado = id; if (!x.pessoas.includes(e.id)) x.pessoas.push(e.id); });
     CC.grupoIds = [novo].concat(CC.grupoIds.filter(i => i !== novo && !saem.some(e => e.id === i)));
-    return { ok: true, txt: txt + saem.map(e => e.nome).join(' e ') + (saem.length > 1 ? ' se aposentam' : ' se aposenta') + ' neste domínio. ' + n.nome + ' passa a ser o personagem principal.' };
+    const pago = quitarDivida(id);
+    return { ok: true, txt: txt + saem.map(e => e.nome).join(' e ') + (saem.length > 1 ? ' se aposentam' : ' se aposenta') + ' neste domínio. ' + n.nome + ' passa a ser o personagem principal.' + (pago ? ' O dinheiro de quem se aposentou paga ' + pago + ' mo da dívida do domínio.' : '') };
   };
   // Aposentado ressuscitado: volta ao domínio dele, não à taverna
   CC.voltaAoDominio = function (e) {
     const x = e && e.aposentado && !e.morto && CC.dominios[e.aposentado]; if (!x) return '';
-    if (!x.pessoas.includes(e.id)) x.pessoas.push(e.id); return e.nome + ' volta à vida com 1 PV e retorna ao lugar onde vive, ' + x.nome + '.';
+    if (!x.pessoas.includes(e.id)) x.pessoas.push(e.id); quitarDivida(e.aposentado); return e.nome + ' volta à vida com 1 PV e retorna ao lugar onde vive, ' + x.nome + '.';
   };
   const temploB = CC.servicoTemplo;
   CC.servicoTemplo = function (tipo, alvo) { const r = temploB.apply(this, arguments), t = r.ok && tipo === 'ressurreicao' ? CC.voltaAoDominio(elen(alvo)) : ''; if (t) r.txt = t; return r; };
