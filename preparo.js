@@ -52,6 +52,7 @@
       // quem conhece menos magias do que a tabela da classe permite (o Druida e o Gnomo tinham listas incompletas) escolhe as que faltam
       if (CC.CLASSES[e.classe] && CC.CLASSES[e.classe].conj && CC.POOL_MAGIA[e.classe]) { const falta = CC.limiteMagias(e.classe, e.nivel) - (e.magias || []).length; if (falta > (e.magiasPerdidas || 0)) { e.magias = e.magias || []; e.magiasPerdidas = falta; } }
       e.bloqueadas = (e.bloqueadas || []).filter(existe);
+      if (e.ajudantes) e.ajudantes = e.ajudantes.filter(a => !/^servo/.test(a.tipo));   // jogos salvos com o servo antigo, que ficava com o grupo
       e.inv = (e.inv || []).filter(i => {
         const p = i.split(':'); if ((p[0] !== 'S' && p[0] !== 'W') || (existe(p[1]) && !CC.SO_ANTES.includes(p[1]))) return true;
         e.ouro = (e.ouro || 0) + CC.precoPergaminho(+p[2] || 1); return false;
@@ -69,11 +70,12 @@
   for (const id of ['destrancar', 'ouvido_distante', 'ilusao_menor', 'detectar_pensamentos', 'disfarce_ilusorio']) { const m = CC.MAGIAS[id]; delete m.ni; m.desc = m.desc.replace(CC.NAO_IMPL, ''); }
 
   /* ---------- magias que só se usam fora do combate ---------- */
-  CC.SO_ANTES = ['destrancar', 'olho_enviado', 'ouvido_distante', 'acalmar_a_tempestade', 'chamar_os_animais', 'banir', 'invocar_o_espirito', 'detectar_pensamentos', 'disfarce_ilusorio'];
+  CC.SO_ANTES = ['destrancar', 'olho_enviado', 'ouvido_distante', 'acalmar_a_tempestade', 'chamar_os_animais', 'banir', 'invocar_o_espirito', 'detectar_pensamentos', 'disfarce_ilusorio', 'afastar_a_praga'];
   if (CC.ARC_PERG) for (let i = CC.ARC_PERG.length - 1; i >= 0; i--) if (CC.SO_ANTES.includes(CC.ARC_PERG[i]) || !existe(CC.ARC_PERG[i])) CC.ARC_PERG.splice(i, 1);
   const conjB = B.conjurar;
-  B.conjurar = function (u, id) {
+  B.conjurar = function (u, id, alvo) {
     if (CC.SO_ANTES.includes(id)) { this.msg(CC.MAGIAS[id].nome + ' não se usa durante o combate.', 'info'); return false; }
+    if (id === 'erguer_o_servo') { const imp = this.impedeErguer(u, alvo); if (imp) { this.msg(imp, 'info'); return false; } }
     if (id === 'palavra_de_retorno') {   // conferido antes de gastar a ação
       if (this.defesa) { this.msg('O grupo não abandona a defesa do domínio.', 'info'); return false; }
       const longe = this.unidades.find(x => x !== u && x.pj && x.vivo && !x.fugiu && x.pos && !x.ilusao && !x.temporario && this.dist(u, x) > 1);
@@ -141,7 +143,8 @@
     }
     return melhor;
   };
-  CC.porAliado = function (b, defId, patrao, idU) {
+  // perto: ponto em que a criatura surge; sem ele, ao lado do patrão. Com ele, a batalha já começou, e a mensagem é de quem chama.
+  CC.porAliado = function (b, defId, patrao, idU, perto) {
     const def = CC.mon(defId), dono = b.unidades.find(x => x.elenco && x.elenco.id === patrao) || b.unidades.find(x => x.pj);
     if (!def || !dono) return null;
     const u = CC.criarMonstro(def, idU, { q: 0, r: 0 });
@@ -151,8 +154,8 @@
     if (atqs[1]) Object.assign(u.atqAj, { duas: true, seg: Object.assign({ mon: true }, atqs[1]) });
     u.atqBase = u.atqAj.bonus; u.magias = [];
     vestir(u, patrao); u.nome = def.nome + ' (aliado)'; u.pos = null;
-    const p = livrePerto(b, dono, u); if (!p) return null;
-    u.pos = p; b.unidades.push(u); b.msg(def.nome + ' luta ao lado do grupo nesta batalha.', 'info');
+    const p = livrePerto(b, perto || dono, u); if (!p) return null;
+    u.pos = p; b.unidades.push(u); if (!perto) b.msg(def.nome + ' luta ao lado do grupo nesta batalha.', 'info');
     return u;
   };
   const moralB = B.moralAjudante;
@@ -176,7 +179,7 @@
       }
       (prep.aliados || []).forEach((a, i) => CC.porAliado(b, a.def, a.patrao, 'al_animal' + i));
       if (E.espirito) CC.porAliado(b, E.espirito.id, E.espirito.patrao, 'al_espirito');
-      b.olho = !!prep.olho;
+      b.olho = !!prep.olho; b.semDoenca = !!prep.praga;
       return b;
     } });
   };

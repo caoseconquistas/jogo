@@ -49,6 +49,7 @@
       { id: 'olho_enviado', d: 'Ver o que há adiante e descobrir tocaias. O que é invisível continua invisível.', vale: () => !ctx.somenteBanir },
       { id: 'ouvido_distante', d: 'Escutar o que há adiante.', vale: () => !ctx.somenteBanir && !ctx.porta },
       { id: 'acalmar_a_tempestade', d: 'Ritual de 10 minutos. Encerra chuva forte, vento forte e tempestade.', vale: () => !ctx.somenteBanir && CC.climaCalmavel(prep.clima) },
+      { id: 'afastar_a_praga', d: 'Ritual de 10 minutos. Com 2 sucessos, todo o grupo fica imune a doenças nesta batalha.', vale: () => !ctx.somenteBanir },
       { id: 'chamar_os_animais', d: 'Ritual de 10 minutos. Um animal da região, de até 4 DV, luta nesta batalha. Com 3 sucessos, você escolhe a espécie.', vale: () => !ctx.somenteBanir && aCeu && CC.animaisDe(terreno).length > 0 },
       { id: 'banir', d: 'Ritual de 10 minutos. Um Espírito presente é mandado embora antes da luta.', vale: () => espiritos().length > 0 }
     ];
@@ -80,6 +81,7 @@
             t += '<br><b>Adiante:</b> ' + CC.contarInimigos(previa, u => !(u.hab && u.hab.invisivel)) + '.' + (tocaia === 'nada' ? '' : '<br><b>De tocaia, já descobertos:</b> ' + tocaia + '.');
           }
           if (m === 'acalmar_a_tempestade') prep.clima = 'bom';
+          if (m === 'afastar_a_praga') prep.praga = true;
           if (m === 'banir') prep.banidos = (prep.banidos || []).concat([alvo]);
           if (m === 'chamar_os_animais') {
             const l = CC.animaisDe(terreno);

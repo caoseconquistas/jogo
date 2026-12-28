@@ -147,7 +147,7 @@
       if (doente) l.push('Doente: o descanso não devolve PV');
       else { const g = p.merey ? u.pvMax - pv : Math.min(u.pvMax - pv, u.nivel * p.mo); pv += g; l.push((p.merey ? 'passa a noite na Casa de Merey e ' : '') + 'recupera ' + g + ' PV'); }
       e.pvAtual = pv;
-      if (doente) l.push(...CC.diaDoente(e)); e.usos = null; e.bloqueadas = []; e.precePronta = true; delete e.vidaExtra;
+      if (doente) l.push(...CC.diaDoente(e)); e.usos = null; e.bloqueadas = []; e.precePronta = true; delete e.tempera; delete e.vidaExtra;
       l.push('magias e usos diários renovados');
       rel.push({ id: e.id, nome: e.nome, txt: l.join('; ') + '.', pagou: p.mo });
     }

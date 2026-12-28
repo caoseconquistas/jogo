@@ -211,28 +211,27 @@
   /* ---------- descanso longo nos ermos ---------- */
   CC.acampar = function (opts) {
     const imp = CC.impedeAcampar(); if (imp) return { ok: false, txt: imp };
-    const protegido = E.circulo;
+    const sino = E.sino, protegido = sino || E.circulo;   // Sino de Vigília ou Círculo de Sal: nada acontece durante a noite
     if (!(opts && opts.semRolagem) && !protegido) {
       const a = CC.rolarDia(CC.terrenoDe(CC.local));
       if (a) {
-        delete E.sino;
         if (a.evento) return { ok: true, evento: a.evento, terreno: a.terreno, txt: '' };   // a situação se resolve antes do descanso
         return { ok: true, interrompido: true, encontro: a.enc, txt: 'O descanso é interrompido por um combate e não dá benefício. As rações não são gastas; o grupo pode recomeçar o descanso depois.' };
       }
     }
-    delete E.circulo; delete E.sino;
+    if (sino) delete E.sino; else delete E.circulo;   // gasta um só
     CC.comerRacoes(); const rel = [];
     for (const e of grupo()) {
       const u = CC.criarDoElenco(e.id, 0), l = [];
       if (e.doente) l.push('Doente: o descanso não devolve PV', ...CC.diaDoente(e)); else { const g = Math.min(u.pvMax - u.pv, u.nivel); e.pvAtual = u.pv + g; l.push('recupera ' + g + ' PV'); }
-      e.usos = null; e.bloqueadas = []; e.precePronta = true; delete e.vidaExtra; l.push('magias e usos diários renovados');
+      e.usos = null; e.bloqueadas = []; e.precePronta = true; delete e.tempera; delete e.vidaExtra; l.push('magias e usos diários renovados');
       rel.push(e.nome + ': ' + l.join(', ') + '.');
     }
     delete E.lar; secar();
     CC.contarMortos().forEach(x => rel.push(x.nome + ' ' + x.txt));
     rel.push(...CC.pagarSalarios(1)); CC.dia++; CC.passarDia();
     CC.salvar();
-    return { ok: true, txt: (protegido ? 'Nada cruza a linha de sal. ' : '') + rel.join(' ') };
+    return { ok: true, txt: (sino ? 'O sino vigia, e a noite passa sem encontros. ' : protegido ? 'Nada cruza a linha de sal. ' : '') + rel.join(' ') };
   };
 
   /* ================= onde a batalha acontece ================= */
@@ -276,6 +275,7 @@
       for (const u of this.unidades) {
         const manto = u.elenco && usa(u.elenco, 'manto_vaelorn');
         if ((c === 'chuva' || c === 'tempestade') && !manto) { u.cond.encharcado = true; delete u.cond.emChamas; }
+        if ((c === 'frio' || c === 'calor') && u.pj && !manto && u.elenco && u.elenco.tempera) { this.msg('  ' + u.nome + ' está sob Têmpera e passa automaticamente.', 'info'); continue; }
         if ((c === 'frio' || c === 'calor') && u.pj && !manto) {
           const arm = u.equip && u.equip.arm, pesada = c === 'calor' && PESADAS.test(arm || ''), la = c === 'frio' && u.elenco && CC.temObjeto(u.elenco, 'manto_la');
           const t = this.salvar(u, 'fort', la ? 10 : pesada ? -10 : 0);

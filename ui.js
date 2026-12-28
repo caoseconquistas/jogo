@@ -241,7 +241,7 @@
   }
   function usarMagia(u, m) {
     const b = UI.b, mg = CC.MAGIAS[m];
-    const armar = () => { if (mg.alc === 0 || mg.imediato) { executar(() => { if (!b.conjurar(u, m, u, null, { palavra: UI.palavra })) dica('Não foi possível conjurar.'); }).then(() => proximoOuFim()); return; } UI.modo = 'magia'; UI.magia = m; UI.perg = null; dica(mg.nome + ': ' + (mg.alvo === 'ponto' ? 'escolha o hexágono' : 'escolha o alvo') + ' (alcance ' + (mg.alc * 1.5) + ' m).'); atualizar(); };
+    const armar = () => { if (mg.alc === 0 || mg.imediato) { executar(() => { if (!b.conjurar(u, m, u, null, { palavra: UI.palavra })) dica('Não foi possível conjurar.'); }).then(() => proximoOuFim()); return; } UI.modo = 'magia'; UI.magia = m; UI.perg = null; dica(mg.nome + ': ' + (mg.alvo === 'ponto' ? 'escolha o hexágono' : mg.alvo === 'corpo' ? 'escolha o corpo' : 'escolha o alvo') + ' (alcance ' + String(mg.alc * 1.5).replace('.', ',') + ' m).'); atualizar(); };
     UI.palavra = null;
     if (m === 'ordem') { UI.modo = 'magia'; UI.magia = m; UI.perg = null; escolherPalavra(m, w => { dica('Ordem "' + w + '": clique num inimigo a até 9 m.'); atualizar(); }); atualizar(); return; }
     if (mg.opcoes) { escolher(mg.nome + ': escolha', mg.opcoes, w => { UI.palavra = w; armar(); }); return; }
@@ -527,7 +527,7 @@
     }
     b.gastarLuzes();
     b.unidades.filter(u => u.pj && u.vivo && u.elenco).forEach(u => CC.guardarEstado(u));
-    b.unidades.filter(u => u.pj && !u.vivo && u.elenco).forEach(u => { const era = !!u.elenco.principal; u.elenco.mortoDias = 0; u.elenco.perdido = false; u.elenco.morto = true; u.elenco.principal = false; CC.registrarMorte(u.elenco, era); CC.grupoIds = CC.grupoIds.filter(id => id !== u.elenco.id); });
+    b.unidades.filter(u => u.pj && !u.vivo && u.elenco).forEach(u => { const era = !!u.elenco.principal; u.elenco.mortoDias = 0; u.elenco.perdido = !!u.corpoUsado; u.elenco.morto = true;   /* corpo erguido como servo não volta */  u.elenco.principal = false; CC.registrarMorte(u.elenco, era); CC.grupoIds = CC.grupoIds.filter(id => id !== u.elenco.id); });
     if (UI.novoPrincipal) {
       CC.ELENCO.forEach(e => { e.principal = false; });
       const n = CC.ELENCO.find(e => e.id === UI.novoPrincipal); n.principal = true;
@@ -574,7 +574,7 @@
 
   /* ---------- entrada ---------- */
   function pos(e) { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
-  function unidadeEm(c) { const o = UI.b.quemOcupa(c.q, c.r); return (o && !UI.b.escondido(o) ? o : null) || UI.b.unidades.find(u => u.pos && !u.vivo && UI.b.cels(u).some(x => x.q === c.q && x.r === c.r)); }
+  function unidadeEm(c) { const o = UI.b.quemOcupa(c.q, c.r); return (o && !UI.b.escondido(o) ? o : null) || UI.b.unidades.find(u => u.pos && !u.vivo && !u.corpoUsado && UI.b.cels(u).some(x => x.q === c.q && x.r === c.r)); }
   cv.addEventListener('mousemove', e => {
     const p = pos(e), c = celDe(p.x, p.y); UI.hover = c; UI.ponteiro = p;
     const t = $('tip'); let u = UI.b && UI.b.quemOcupa(c.q, c.r); if (u && !u.pj && u.lado !== 'a' && !UI.b.visivelAoGrupo(u)) u = null;
@@ -709,6 +709,12 @@
     if (UI.modo === 'magia') {
       const mg = UI.magia === 'arremessar' ? { alvo: 'ponto' } : CC.MAGIAS[UI.magia]; let alvo = null;
       if (UI.magia === 'arremessar') { const fid = UI.frasco; executar(() => { if (!b.arremessarFrasco(u, fid, c)) dica('Não foi possível arremessar (alcance de 9 m, hexágono livre e linha reta).'); }).then(() => { UI.modo = 'mover'; UI.magia = null; proximoOuFim(); }); return; }
+      if (mg.alvo === 'corpo') {
+        const x = b.corpoEm(c), imp = b.impedeErguer(u, x); if (imp) { dica(imp); return; }
+        const erguer = () => { dica(''); return executar(() => { if (!b.conjurar(u, 'erguer_o_servo', x)) dica('Não foi possível conjurar (o corpo precisa estar adjacente e na mesma altura).'); }).then(() => { UI.modo = 'mover'; UI.magia = null; UI.perg = null; proximoOuFim(); }); };
+        if (!x.elenco) return erguer();
+        return escolher('Erguer o corpo de ' + x.nome + '?', [['sim', 'Erguer o corpo', x.nome + ' luta como zumbi nesta batalha e nunca mais poderá ser ressuscitado.'], ['nao', 'Deixar o corpo em paz', 'A ação não é gasta.']], r => { if (r === 'sim') erguer(); });
+      }
       if (CC.CONES[UI.magia]) alvo = miraCone(u, p); else if (mg.alvo === 'ponto') alvo = c; else if (alvoU && (mg.qualquer || (mg.alvo === 'inimigo') === (alvoU.lado !== u.lado)) && alvoU.vivo && (alvoU.lado === u.lado || b.visivelAoGrupo(alvoU))) alvo = alvoU;
       if (!alvo) return;
       const m = UI.magia;

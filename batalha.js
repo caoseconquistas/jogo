@@ -1050,7 +1050,7 @@
   /* Doença (Livro dos Monstros): o ataque que acerta pode contagiar; o alvo testa Fortitude com a penalidade da doença e, falhando, fica Doente.
      Licantropia (Livro do Mestre): mordida em forma animal ou híbrida que causa dano; Fortitude −10; falhando, o personagem é infectado e nada sente até a primeira lua cheia. */
   B.contagio = function (u, alvo, atq, dano) {
-    const dh = u.hab.doenca;
+    const dh = this.semDoenca && alvo.pj ? null : u.hab.doenca;   // Afastar a Praga: o grupo está imune
     if (dh && !alvo.cond.doente && (!dh.ataque || atq.nome.toLowerCase().indexOf(dh.ataque.toLowerCase()) >= 0)) {
       this.fx('burst', alvo, null, '#8a9a3a');
       const t = this.salvar(alvo, 'fort', dh.fort);

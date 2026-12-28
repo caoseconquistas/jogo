@@ -13,8 +13,6 @@
     soldado: { nome: 'Soldado', salario: 3, pv: 6, ca: 14, atq: 1, dano: '1d8 Cortante', arma: 'Espada longa', nota: 'Espada longa, camisão de malha e broquel.' },
     besteiro: { nome: 'Besteiro', salario: 4, pv: 5, ca: 12, atq: 1, dano: '2d4 Perfurante', arma: 'Besta leve', alc: 50, nota: 'Besta leve, alcance de 50 m.' },
     cao: { nome: 'Cão de guerra', salario: 0, preco: 20, pv: 6, ca: 12, atq: 1, dano: '1d6 Perfurante', arma: 'Mordida', animal: true, nota: 'Preço de compra. Obedece a quem é treinado em Adestramento.' },
-    servo: { nome: 'Servo erguido', salario: 0, pv: 8, ca: 11, atq: 2, dano: '1d6 Contusão', arma: 'Mãos', magico: true, nota: 'Erguer o Servo.' },
-    servo_embalsamado: { nome: 'Servo embalsamado', salario: 0, pv: 14, ca: 13, atq: 4, dano: '1d8 Contusão', arma: 'Mãos', magico: true, nota: 'Erguer o Servo, 3 sucessos.' },
     animal: { nome: 'Companheiro animal', salario: 0, pv: 14, ca: 13, atq: 3, dano: '1d4+1 Perfurante', arma: 'Mordida', animal: true, magico: true, nota: 'Vínculo Animal (características de um lobo).' }
   };
   const CAR = e => mod(e.attrs.car);
@@ -69,11 +67,6 @@
     return { ok: true, txt: a.nome + ' aceita o serviço de ' + e.nome + ' por ' + t.salario + ' mo por dia (' + conta + ').' };
   };
   CC.dispensarAjudante = (id, aj) => { const e = elen(id); e.ajudantes = (e.ajudantes || []).filter(a => a.id !== aj); };
-  CC.criarServo = function (e, s) {
-    e.ajudantes = (e.ajudantes || []).filter(a => !a.tipo.startsWith('servo'));
-    if (e.ajudantes.length >= CC.maxAjudantes(e)) return e.nome + ' não consegue manter mais um ajudante.';
-    novo(e, s >= 3 ? 'servo_embalsamado' : 'servo', { dias: s === 1 ? 7 : 365 }); return 'Um cadáver se levanta e passa a obedecer a ' + e.nome + '.';
-  };
   CC.criarCompanheiro = function (e) {
     e.ajudantes = (e.ajudantes || []).filter(a => a.tipo !== 'animal');
     if (e.ajudantes.length >= CC.maxAjudantes(e)) return e.nome + ' não consegue manter mais um ajudante.';
@@ -180,6 +173,7 @@
     const carr = (e.ajudantes || []).filter(a => a.tipo === 'carregador').length;
     if (carr) { u.cargaExtra = CC.cargaExtra(e); CC.aplicarCarga(u, u.attr.for); u.deslM = CC.deslCarga(CC.CLASSES[u.classe].desl, u.faixaCarga); }
     if (e.votoUsos > 0) u.cond.votoAtaque = e.votoUsos;
+    if (e.tempera >= 3) u.cond.tempera = true;
     return u;
   };
   const bonusPer = CC.bonusPericia;
@@ -433,7 +427,7 @@
     for (const e of grupo()) {
       const u = CC.criarDoElenco(e.id, 0), l = [];
       if (e.doente) l.push('Doente: o descanso não devolve PV', ...CC.diaDoente(e)); else { const g = Math.min(u.pvMax - u.pv, u.nivel); e.pvAtual = u.pv + g; l.push('recupera ' + g + ' PV'); }
-      e.usos = null; e.bloqueadas = []; e.precePronta = true; delete e.vidaExtra; l.push('magias e usos diários renovados');
+      e.usos = null; e.bloqueadas = []; e.precePronta = true; delete e.tempera; delete e.vidaExtra; l.push('magias e usos diários renovados');
       rel.push(e.nome + ': ' + l.join(', ') + '.');
     }
     delete E.lar; secar();

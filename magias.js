@@ -25,7 +25,7 @@
     ver_o_oculto: [0, A], vestes_de_chamas: [0, A], visao_no_escuro: [1, A],
     afastar_mortos_vivos: [0, A], andar_sobre_as_aguas: [1, A], aquietar_os_mortos: [10, I], chama_perpetua: [1, A], consagrar_a_lamina: [1, A], curar_cegueira_e_surdez: [1, A], discernir: [0, A],
     escudo_dos_justos: [1, A, { opcoes: [['Contusão', 'Contusão'], ['Cortante', 'Cortante'], ['Perfurante', 'Perfurante'], ['Fogo', 'Fogo'], ['Frio', 'Frio'], ['Ácido', 'Ácido'], ['Veneno', 'Veneno'], ['Necrótico', 'Necrótico']] }],
-    folego_de_boi: [6, A], guarda: [6, A, { reacao: 'guarda' }], libertar_a_mente: [1, A], luz_sagrada: [0, A], palavra_de_retorno: [0, A], tempera: [1, A]
+    folego_de_boi: [6, A], guarda: [6, A, { reacao: 'guarda' }], libertar_a_mente: [1, A], luz_sagrada: [0, A], palavra_de_retorno: [0, A], tempera: [1, A], erguer_o_servo: [1, 'corpo']
   };
   const RES = { Fortitude: 'fort', Reflexos: 'ref', Vontade: 'von' };
   // Magias de ação que também servem fora do combate
@@ -577,7 +577,21 @@
     if (!pjs.includes(u)) return;
     this.retorno = CC.destinoRetorno(); this.msg('  O grupo desaparece e reaparece em ' + CC.CIDADES[this.retorno].nome + '.', 'cura'); this.fim = 'fuga';
   };
-  EF.tempera = function (u, x, s) { if (s >= 3) { x.cond.tempera = true; this.msg('  ' + x.nome + ' tem resistência a fogo e frio.', 'cura'); } else this.msg('  ' + x.nome + ' suporta a intempérie por um dia.', 'cura'); };
+  // Têmpera vale até o próximo descanso longo: e.tempera guarda 1, ou 3 quando há também a resistência a Fogo e Frio.
+  CC.porTempera = (e, s) => { e.tempera = Math.max(e.tempera || 0, s >= 3 ? 3 : 1); };
+  /* Erguer o Servo: o corpo de um humanoide (inimigo, ajudante ou aventureiro) luta como zumbi até o fim da batalha. */
+  B.corpoServe = function (x) { return !!x && !x.vivo && !x.fugiu && !!x.pos && !x.corpoUsado && !x.ilusao && !x.temporario && !x.estatua && (x.pj ? !x.ajudante || x.tipoTxt === 'Ajudante' : /Humanoide/.test(x.tipoTxt || '')); };
+  B.corpoEm = function (c) { return this.unidades.find(x => this.corpoServe(x) && this.cels(x).some(k => k.q === c.q && k.r === c.r)) || null; };
+  B.servoDe = function (u) { return this.unidades.find(x => x.servoDe === u.id && x.vivo) || null; };
+  B.impedeErguer = function (u, x) { return !this.corpoServe(x) ? 'Escolha o corpo de uma criatura humanoide.' : this.servoDe(u) ? u.nome + ' já mantém um servo.' : ''; };
+  EF.erguer_o_servo = function (u, x) {
+    const onde = { q: x.pos.q, r: x.pos.r }, z = CC.porAliado(this, 'zumbi', u.elenco && u.elenco.id, 'servo' + (this.contServo = (this.contServo || 0) + 1), onde);
+    if (!z) { this.msg('  Não há espaço livre para o corpo se levantar.', 'info'); return; }
+    z.servoDe = u.id; z.nome = 'Servo (' + x.nome + ')'; z.mov = 0; z.acao = false; z.reacao = false;
+    x.corpoUsado = true; this.ev({ tipo: 'fuga', id: x.id }); this.fx('burst', z, null, '#9a7ac8');
+    this.msg('  O corpo de ' + x.nome + ' se levanta e passa a servir a ' + u.nome + '.' + (x.elenco ? ' ' + x.nome + ' não poderá mais ser ressuscitado.' : ''), 'cura'); this.ev({ tipo: 'estado', id: z.id });
+  };
+  EF.tempera = function (u, x, s) { if (x.elenco) CC.porTempera(x.elenco, s); if (s >= 3) { x.cond.tempera = true; this.msg('  ' + x.nome + ' tem resistência a fogo e frio.', 'cura'); } else this.msg('  ' + x.nome + ' suporta a intempérie por um dia.', 'cura'); };
   const bencaoB = EF.neutralizar_veneno;
   EF.neutralizar_veneno = function (u, x, s) { delete x.cond.envenenadoT; bencaoB.call(this, u, x, s); };
   /* ---------- magia sem efeito no jogo ---------- */
@@ -881,7 +895,7 @@
   };
 
   /* ---------- magias usadas na cidade (conjuração de minutos, horas ou dias) ---------- */
-  CC.MAGIAS_FORA = ['imposicao_maos', 'oracao_cura', 'palavra_de_retorno'];
+  CC.MAGIAS_FORA = ['imposicao_maos', 'oracao_cura', 'palavra_de_retorno', 'tempera'];
   CC.efeitosDia = {};   // efeitos que duram dias: cada descanso longo gasta um
   const elen = id => CC.ELENCO.find(x => x.id === id);
   const grupo = () => CC.grupoIds.map(elen).filter(e => e && !e.morto);
@@ -892,10 +906,10 @@
     if (total <= 0) return;
     const k = Math.ceil(total / 7); for (let i = 0; i < k; i++) e.inv.push('O:racoes'); e.cargas.racoes = total - (k - 1) * 7;
   };
-  CC.magiasDeCidade = id => { const e = elen(id); return e && !e.morto ? (e.magias || []).filter(m => CC.MAGIAS[m] && (CC.MAGIAS[m].longa || CC.MAGIAS_FORA.includes(m)) && !['olho_enviado', 'chamar_os_animais', 'banir'].includes(m)) : []; };
+  CC.magiasDeCidade = id => { const e = elen(id); return e && !e.morto ? (e.magias || []).filter(m => CC.MAGIAS[m] && (CC.MAGIAS[m].longa || CC.MAGIAS_FORA.includes(m)) && !['olho_enviado', 'chamar_os_animais', 'banir', 'afastar_a_praga'].includes(m)) : []; };
   CC.custoConjurarCidade = (id, m) => { const e = elen(id), mg = CC.MAGIAS[m]; if (!mg.longa || !mg.ing) return 0; const mo = /(\d+) mo/.exec(mg.ing); return (CC.temObjeto(e, 'ingredientes') ? 0 : CC.OBJETOS.ingredientes.preco) + (mo ? +mo[1] : 0); };
   // O que a magia pede como alvo: 'membro' (alguém do grupo), 'morto', 'pericia' ou null
-  const ALVO_CIDADE = { invocar_o_espirito: 'espirito', quebrar_a_febre: 'membro', quebrar_a_maldicao: 'membro', restauracao: 'membro', imposicao_maos: 'membro', voto_de_ferro: null, ressurreicao: 'morto', ler_as_estrelas: 'pericia' };
+  const ALVO_CIDADE = { invocar_o_espirito: 'espirito', quebrar_a_febre: 'membro', quebrar_a_maldicao: 'membro', restauracao: 'membro', imposicao_maos: 'membro', tempera: 'membro', voto_de_ferro: null, ressurreicao: 'morto', ler_as_estrelas: 'pericia' };
   CC.alvoDeCidade = m => ALVO_CIDADE[m] || null;
   CC.periciasTodas = () => [...new Set(CC.TRABALHOS.reduce((a, t) => a.concat(t.per.map(p => p[0])), []).concat(['Furtividade', 'Percepção', 'Sobrevivência']))];
   // Motivo que impede a conjuração, ou ''
@@ -921,15 +935,15 @@
     ler_as_estrelas: (e, a, s, esc) => { const l = String(esc).split('|'), per = l[0]; const lista = s >= 3 ? [...new Set(l.concat(CC.periciasTodas().filter(p => CC.treinada(CC.criarDoElenco(e.id, 0), p))))].slice(0, 3) : [per]; e.estrelas = lista; CC.efeitosDia.estrelasUsada = 7; return e.nome + ' soma 4 a um teste de ' + lista.join(', ') + ' nos próximos sete dias.'; },
     voto_de_ferro: (e, a, s) => { e.voto = s >= 3 ? 3 : 1; e.votoUsos = e.voto; return e.nome + ' jura em voz alta: +2 em ' + (e.voto === 1 ? 'um ataque' : 'três ataques') + ' por dia, enquanto o voto durar.'; },
     equipamento_sagrado: e => { e.sagrado = true; return 'A arma ou o escudo de ' + e.nome + ' passa a ser o símbolo sagrado por um dia.'; },
-    erguer_o_servo: (e, a, s) => CC.criarServo(e, s),
+    tempera: (e, a, s) => { CC.porTempera(a, s); return 'Até o próximo descanso longo, ' + a.nome + ' não sofre com frio nem calor extremos' + (s >= 3 ? ' e tem resistência a dano de Fogo e de Frio.' : '.'); },
     vinculo_animal: e => CC.criarCompanheiro(e),
     passo_do_peregrino: (e, a, s) => { CC.efeitosDia.peregrino = 7; CC.efeitosDia.peregrinoFator = s >= 3 ? 3 : 2; return 'Por sete dias o grupo viaja ' + (s >= 3 ? 'três vezes' : 'duas vezes') + ' mais depressa.'; },
     andar_sem_rastro: () => { CC.efeitosDia.semRastro = 1; return 'Por um dia o grupo não deixa trilha: não há emboscadas na estrada.'; },
     ocultar_dos_olhos: () => { CC.efeitosDia.oculto = 30; return 'O grupo fica oculto de rastreadores por um mês: os encontros na estrada ficam mais raros.'; },
     circulo_de_sal: () => { CC.efeitosDia.circulo = 1; return 'O sal está pronto para a linha: o próximo acampamento não é atacado.'; },
-    sino_de_vigilia: () => { CC.efeitosDia.sino = 1; return 'O sino vigia o próximo acampamento: o grupo não é surpreendido.'; },
+    sino_de_vigilia: () => { CC.efeitosDia.sino = 1; return 'O sino vigia o próximo acampamento: nenhum encontro aleatório acontece durante o descanso.'; },
     lar_provisorio: () => { CC.efeitosDia.lar = 1; return 'O próximo descanso nos ermos dispensa o Kit de sobrevivência.'; },
-    afastar_a_praga: (e, a, s) => { if (s < 3) return 'O recinto fica interdito à doença por sete dias.'; const d2 = grupo().filter(x => x.doente); d2.forEach(x => { x.doente = null; }); return d2.length ? 'Ao descansarem no recinto, deixam de estar Doentes: ' + d2.map(x => x.nome).join(', ') + '.' : 'O recinto fica interdito à doença por sete dias.'; },
+    afastar_a_praga: () => 'O grupo está imune a doenças durante a batalha.',
     imposicao_maos: (e, a, s) => { const n = rol(por(s, 1, 2, 3), 6) + por(s, 2, 4, 6); return curarFora(a, n); },
     oracao_cura: (e, a, s) => grupo().slice().sort((x, y) => falta(y) - falta(x)).slice(0, por(s, 2, 4, 6)).map(x => curarFora(x, rol(1, por(s, 4, 6, 8)))).join(' ')
   };
