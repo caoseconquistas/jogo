@@ -78,6 +78,7 @@
     if (/olhar paralisante/.test(t)) h.olharParalisante = true;
     if ((m = t.match(/regeneração \((\d+)(?:\/([^)]+))?\)/))) h.regen = { n: +m[1], tipos: m[2] ? m[2].split(',').map(x => cap(x.trim())) : null };
     if (/renascer/.test(t)) h.renascer = true;
+    if (/vingança das águas/.test(t)) h.vinganca = 'elemental_da_agua';
     if (/sentidos \((às cegas|ecolocalização)\)/.test(t)) h.cegas = true;
     if (/sentidos \((faro|rastrear)\)/.test(t)) h.faro = true;
     if (/sopro petrificante/.test(t)) h.soproPedra = true;
@@ -206,7 +207,7 @@
   };
   const danoBaseB = B.danoBase;
   B.danoBase = function (alvo, n, tipo, fonte) {
-    const h = alvo.hab;
+    const h = alvo.hab; if (fonte && fonte.id && fonte !== alvo) alvo.feridoPor = fonte.id;
     if (alvo.pj || !h || !alvo.vivo || alvo.pv - n > 0) return danoBaseB.call(this, alvo, n, tipo, fonte);
     if (h.implacavel && !alvo.usosEsp.implacavel) { alvo.usosEsp.implacavel = 1; this.ev({ tipo: 'dano', id: alvo.id, n }); alvo.pv = 1; this.flutuar(alvo, 'Implacável!'); this.msg(alvo.nome + ' é Implacável: fica com 1 PV.', 'erro'); return false; }
     if (h.regen && h.regen.tipos && !alvo.ultimoDanoFatal) {
@@ -268,6 +269,22 @@
   };
 
   /* ---------- morte ---------- */
+  // Vingança das águas (Ninfa): ao morrer, três Elementais da Água surgem perto do corpo e perseguem quem a matou. Sem aviso, por decisão do Rafael.
+  // Vale também para quem morre transformado em ovelha. Se a morte não veio de ninguém, o alvo é quem a feriu por último ou, na falta, o inimigo mais próximo.
+  B.vingar = function (u) {
+    const h = u.ovelha ? u.ovelha.hab : u.hab, def = h && h.vinganca && u.pos && !u.vingada && def_(h.vinganca); if (!def) return;
+    u.vingada = true;
+    const vivos = this.unidades.filter(x => x.lado !== u.lado && x.vivo && !x.fugiu && x.pos), perto = vivos.slice().sort((a, b) => this.dist(u, a) - this.dist(u, b))[0];
+    const culpado = vivos.find(x => x.id === u.feridoPor) || perto;
+    const cels = [...this.mapa.cel.values()].map(c => ({ q: c.q, r: c.r, d: this.distPonto(u, c) })).sort((a, b) => a.d - b.d);
+    for (let i = 1; i <= 3; i++) {
+      const m = this.novaCriatura(def, u, { q: u.pos.q, r: u.pos.r }, def.nome + ' ' + i);
+      const cabe = c => this.nivelPos(m, c) !== null && this.cels(m, c).every(p => { const t = this.tipoCel(p.q, p.r), o = this.quemOcupa(p.q, p.r, m); return t && t !== 'pedra' && !o; });
+      m.pos = null; const l = cels.find(cabe);
+      if (!l) { this.unidades.splice(this.unidades.indexOf(m), 1); this.tamGrupo[m.grupo]--; break; }
+      m.pos = { q: l.q, r: l.r }; if (culpado) m.vinga = culpado.id;
+    }
+  };
   const morrerB = B.morrer;
   B.morrer = function (u, como) {
     morrerB.call(this, u, como);
@@ -277,6 +294,7 @@
       const dano = d(6);
       for (const x of this.unidades.filter(x => x !== u && this.naMesa(x) && this.distPonto(x, u.pos) <= 2)) { const t = this.salvar(x, 'ref'), v = this.metadeRef(x, dano, t.ok); if (v) this.dano(x, v, 'Ácido', null); }
     }
+    this.vingar(u);
     if (u.hab && u.hab.renascer) this.msg(u.nome + ' vira cinzas. Se ninguém as dispersar, renascerá em alguns dias.', 'info');
   };
 

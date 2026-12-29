@@ -356,7 +356,7 @@
     const plano = u.ordemAtual === 'largue' ? atqs : this.iaPlano(u); if (plano.length) atqs = plano;   // planeja com tudo o que sabe fazer
     let reachC = Math.max(0, ...atqs.filter(q => q.modo === 'corpo').map(q => q.alcHex)), aDist = atqs.some(q => q.modo !== 'corpo');
     const podeMirar = x => aDist || !x.alto || u.alto || !!(u.hab && u.hab.voo);   // sem ataque à distância, quem não voa não alcança o que voa
-    const candidatos = alvos.filter(podeMirar); if (!candidatos.length) return;
+    const jurado = u.vinga && alvos.find(x => x.id === u.vinga), candidatos = jurado && podeMirar(jurado) ? [jurado] : alvos.filter(podeMirar); if (!candidatos.length) return;   // quem vinga só procura quem matou, até matá-lo
     // Pode atacar x a partir de pos? (alcance, altura e linha de visão)
     const nivelDe = (pos, x) => u.alto ? (atqs.every(q => q.modo === 'corpo') && !x.alto ? this.nivelPos(u, pos) : 6) : this.nivelPos(u, pos);   // quem voa e só morde desce para atacar
     const serve = (pos, x) => { const dd = this.distPonto2(u, pos, x), n = nivelDe(pos, x); return atqs.some(q => dd <= q.alcHex && (q.modo === 'corpo' ? n !== null && this.alturaOk(q.alcHex, n, this.nivel(x)) : this.linhaLivre(pos, this.centro(x), n || 0, this.nivel(x)))); };
