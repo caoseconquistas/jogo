@@ -504,7 +504,7 @@
     if (c.caido) { if (atq.modo === 'corpo') adv.push('alvo Caído'); else dis.push('alvo Caído'); }
     if (c.preso || c.agarrado) adv.push('alvo Preso');
     if (c.cego || c.atordoado) adv.push('alvo desprotegido');
-    if (c.fascinado || (c.paralisado && atq.modo === 'corpo')) adv.push('alvo indefeso');
+    if (c.fascinado || ((c.paralisado || alvo.inconsciente) && atq.modo === 'corpo')) adv.push('alvo indefeso');   // o Inconsciente está Caído, e por isso o Furtivo vale contra ele
     if (e.oculto) adv.push('atacante Oculto');
     if (c.fintado) adv.push('alvo enganhado por Fintar');
     if (e.desviaOlhar) dis.push('olhar desviado');
@@ -571,6 +571,11 @@
       this.ev({ tipo: 'ataque', de: u.id, para: alvo.id, acertou: false, modo: atq.modo, espelho: true }); this.fx('burst', alvo, null, '#d0b8ff');
       return { acertou: false };
     }
+    if (/Contus|Cortante|Perfurante/i.test(dn.tipo || '') && /Amaldiçoad/.test(alvo.tipoTxt || '') && !(atq.arma && (atq.arma.prata || atq.arma.magica)) && !atq.magica) {   // natureza Amaldiçoado: só a prata e as armas encantadas ferem. Vem antes do dano, para que um golpe que não fere não gaste o Furtivo da rodada nem os efeitos de uma vez por combate
+      this.msg(u.nome + ' acerta ' + alvo.nome + ' com ' + atq.nome + ', mas ' + (atq.arma ? 'a arma' : 'o ataque') + ' não fere uma criatura Amaldiçoada: só armas de prata ou encantadas a ferem. ' + info, 'erro');
+      this.ev({ tipo: 'ataque', de: u.id, para: alvo.id, acertou: false, modo: atq.modo, imune: true }); this.fx('burst', alvo, null, '#9aa0b0');
+      return { acertou: true, crit, dano: 0, imune: true };
+    }
     let dano = CC.rolarDano(dn, (atq.bonusDano || 0) + (o.investida ? 2 : 0) + (u.cond.furia && atq.modo === 'corpo' ? d(u.furiaDado || 4) : 0));
     let extra = '';
     if (u.pj && u.classe === 'ladrao' && adv && !dis && !u.furtivoUsado && (atq.modo !== 'corpo' || (atq.arma && atq.arma.mao === 1))) {
@@ -579,11 +584,6 @@
     if (this.extraEncantado && u.pj) dano = this.extraEncantado(u, alvo, atq, adv && !dis, dano);
     if (crit && this.semCritico && this.semCritico(alvo)) this.msg('  A armadura de ' + alvo.nome + ' anula o crítico.', 'info'); else if (crit) dano *= 2;
     dano = Math.max(1, dano);
-    if (/Contus|Cortante|Perfurante/i.test(dn.tipo || '') && /Amaldiçoad/.test(alvo.tipoTxt || '') && !(atq.arma && (atq.arma.prata || atq.arma.magica)) && !atq.magica) {   // natureza Amaldiçoado: só a prata e as armas encantadas ferem
-      this.msg(u.nome + ' acerta ' + alvo.nome + ' com ' + atq.nome + ', mas ' + (atq.arma ? 'a arma' : 'o ataque') + ' não fere uma criatura Amaldiçoada: só armas de prata ou encantadas a ferem. ' + info, 'erro');
-      this.ev({ tipo: 'ataque', de: u.id, para: alvo.id, acertou: false, modo: atq.modo, imune: true }); this.fx('burst', alvo, null, '#9aa0b0');
-      return { acertou: true, crit, dano: 0, imune: true };
-    }
     this.msg(u.nome + ' acerta ' + alvo.nome + ' com ' + atq.nome + (crit ? ' (CRÍTICO)' : '') + ': ' + dano + ' de ' + dn.tipo.toLowerCase() + extra + (u.pj ? (u.encNota || '') : '') + '. ' + info, 'acerto');
     this.ev({ tipo: 'ataque', de: u.id, para: alvo.id, acertou: true, crit, modo: atq.modo });
     if (!u.pj && alvo.pj && !o.semReacao && this.guardaG) dano = yield* this.guardaG(u, alvo, atq, dano);
