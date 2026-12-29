@@ -232,8 +232,9 @@
   ], 'floresta');
 
   // As três cenas da Ninfa (C&C Viagens). Ela só vira inimiga se o grupo insistir em entrar na clareira.
-  E('e_ninfa_banho', 'A mulher na fonte', 'Atrás dos salgueiros, uma mulher de beleza extraordinária se banha numa fonte. Ela ainda não vos viu.', [
-    { r: 'Desviar os olhos e ir embora', res: 'ref', ok: ['Vocês viram o rosto e voltam por onde vieram.', {}] }
+  E('e_ninfa_banho', 'Entre os arbustos', 'Entre os arbustos e as folhas, vocês avistam uma silhueta feminina que se banha num lago de águas cristalinas.', [
+    { r: 'Aproximar-se', olhar: 'ninfa', ok: ['É uma ninfa, completamente nua. A beleza dela não foi feita para os olhos de meros mortais. Ela ouve os vossos passos, mergulha e não volta à tona.', {}] },
+    S('Seguir em frente', 'O lago fica para trás, e o barulho da água some entre as árvores.')
   ], 'floresta montanha planicie');
   E('e_ninfa_nascente', 'A nascente suja', 'Uma ninfa barra o caminho. A água da nascente dela corre escura e cheira a podre, e ela exige que vocês a livrem do que a sujou.', [
     S('Aceitar', 'Vocês seguem a água escura até a origem, e algo se ergue do fundo.', { combate: ['kelpie', 'scrag', 'merrow*2'], planta: 'nascente' }),
@@ -272,12 +273,13 @@
       ramo = teste.ok ? op.ok : op.no;
     }
     const [txt, ef] = ramo, linhas = osvald ? [osvald] : [], g = grupo();
-    if (op.res === 'ref') {   // cada aventureiro testa Reflexos; quem falha fica Cego até a Restauração
+    if (op.olhar === 'ninfa') {   // cada homem testa Fortitude, como no Olhar de beleza; quem falha fica Cego até a Restauração. Mulheres não são afetadas.
       for (const x of g) {
         const u = CC.criarDoElenco(x.id, 0); if (u.inconsciente) continue;
+        if (x.sexo === 'F') { linhas.push(x.nome + ' não é afetada.'); continue; }
         if (x.cego) { linhas.push(x.nome + ' já está Cego e nada vê.'); continue; }
-        const t = CC.testeRes(u.res.ref || 40); if (!t.ok) x.cego = true;
-        linhas.push(x.nome + (t.ok ? ' desvia os olhos a tempo (Reflexos ' + t.r + ' ≤ ' + t.v + ').' : ' olha para ela e fica Cego até receber a Restauração (Reflexos ' + t.r + ' > ' + t.v + ').'));
+        const t = CC.testeRes((u.res.fort || 45) - (u.cond.doente ? 10 : 0)); if (!t.ok) x.cego = true;
+        linhas.push(x.nome + (t.ok ? ' suporta a visão (Fortitude ' + t.r + ' ≤ ' + t.v + ').' : ' fica Cego até receber a Restauração (Fortitude ' + t.r + ' > ' + t.v + ').'));
       }
     }
     if (ef.xp) { CC.aplicarRecompensa(g, ef.xp * g.length, null); linhas.push('Cada aventureiro recebe ' + ef.xp + ' XP.'); }

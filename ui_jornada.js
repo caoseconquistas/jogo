@@ -50,7 +50,7 @@
       const g = grupo(); if (!g.some(e => e.id === quem)) quem = g[0].id;
       M.abrir('<h3>' + ev.titulo + '</h3><p class="hist">' + ev.texto + '</p><div' + (ev.ops.some(o => o.p) ? '' : ' hidden') + '>Quem age: <select id="stQuem">' + g.map(e => '<option value="' + e.id + '"' + (e.id === quem ? ' selected' : '') + '>' + e.nome + '</option>').join('') + '</select></div>' +
         UI.magiasNaSituacao(ev, tentou) + (aviso ? '<div class="teste">' + aviso + '</div>' : '') +
-        ev.ops.map((o, i) => '<div class="ln"><span><b>' + o.r + '</b>' + (o.p ? '<br><small>' + o.p + ' contra CD ' + o.cd + ' · bônus ' + sinal(CC.bonusNaSituacao(quem, o.p)) + '</small>' : o.res ? '<br><small>Cada aventureiro testa Reflexos</small>' : '') + '</span><button data-op="' + i + '"' + (CC.podeEscolher(o) ? '' : ' disabled') + '>Escolher</button></div>').join(''));
+        ev.ops.map((o, i) => '<div class="ln"><span><b>' + o.r + '</b>' + (o.p ? '<br><small>' + o.p + ' contra CD ' + o.cd + ' · bônus ' + sinal(CC.bonusNaSituacao(quem, o.p)) + '</small>' : '') + '</span><button data-op="' + i + '"' + (CC.podeEscolher(o) ? '' : ' disabled') + '>Escolher</button></div>').join(''));
       $('stQuem').onchange = () => { quem = $('stQuem').value; tela(); };
       M.liga('[data-op]', b => resultado(+b.dataset.op));
       M.liga('[data-mgs]', b => {
