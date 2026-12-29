@@ -25,7 +25,7 @@
     worg: ['worg', 'brightness(1.5)'], cao_infernal: 'caoinfernal', cao_intermitente: ['cao', 'hue-rotate(20deg) saturate(1.6)'], cao_de_guerra: 'cao',
     roca: ['aguia', 'brightness(.85)'], fenix: ['aguia', 'sepia(.7) saturate(5) hue-rotate(-25deg)'], hipogrifo: ['grifo', 'saturate(.6)'],
     plantas_carnivoras: ['planta', 'hue-rotate(-40deg) saturate(1.3)'], mofo_marrom: ['fungo', 'sepia(.8) brightness(.8)'], gritador: ['fungo', 'saturate(.5)'], fungo_violeta: ['fungo', 'hue-rotate(260deg) saturate(1.4)'], arvore_ambulante: 'arvore', couatl: ['constritora', 'hue-rotate(60deg) saturate(1.8) brightness(1.2)'],
-    gorgon: ['touro', 'grayscale(.8) brightness(.9)'], catoblepas: ['touro', 'hue-rotate(50deg)'], quimera: 'manticora', esfinge: ['manticora', 'brightness(1.15)'], urso_coruja: 'ursocoruja', verme_purpura: 'verme', manto_sombrio: ['estirge', 'brightness(.5)'], mimico: 'mimico', monstro_da_ferrugem: 'ferrugem', otyugh: ['roper', 'hue-rotate(40deg)'], pescador_das_cavernas: 'pescador_cavernas', perfurador: ['roper', 'grayscale(.7)'],
+    quimera: 'manticora', esfinge: ['manticora', 'brightness(1.15)'], urso_coruja: 'ursocoruja', verme_purpura: 'verme', manto_sombrio: ['estirge', 'brightness(.5)'], mimico: 'mimico', monstro_da_ferrugem: 'ferrugem', otyugh: ['roper', 'hue-rotate(40deg)'], pescador_das_cavernas: 'pescador_cavernas', perfurador: ['roper', 'grayscale(.7)'],
     cubo_gelatinoso: 'gelatina', gelatina_ocre: ['gelatina', 'sepia(1) saturate(3)'], gosma_cinzenta: ['gelatina', 'grayscale(1)'], lodo_verde: ['gelatina', 'hue-rotate(-60deg) saturate(1.5)'], pudim_negro: ['gelatina', 'grayscale(1) brightness(.35)'],
     doppelganger: ['zumbi', 'grayscale(.9) brightness(1.4)'], bruxa_verde: 'bruxa', annis: ['bruxa', 'hue-rotate(160deg)'], bruxa_do_mar: ['bruxa', 'hue-rotate(90deg)'], espectro: ['aparicao', 'hue-rotate(60deg)'], fantasma: 'poltergeist', banshee: ['aparicao', 'brightness(1.35) saturate(.6)'], cavaleiro_da_morte: 'cavaleiro_morte',
     elemental_do_ar: 'elar', elemental_da_terra: 'elterra', elemental_do_fogo: 'elfogo', elemental_da_agua: 'elagua', predador_invisivel: ['elar', 'opacity(.6)'], djinni: 'genio', efreeti: ['genio', 'hue-rotate(160deg) saturate(1.6)'], dao: ['genio', 'sepia(.8)'], marid: ['genio', 'hue-rotate(-30deg) brightness(.9)'],
@@ -66,6 +66,7 @@
     if (u.forma) return porId(null, u.forma.nome);
     if (u.pj && CC.CLASSES[u.classe]) { const e = u.elenco || CC.ELENCO.find(x => x.id === u.id); return [e && e.classe === u.classe ? heroiE(e) : heroi(u.classe, (e && e.sexo) || u.sexo), '']; }
     if (u.hab && u.hab.sucubo && u.aparencia === 'humana') return ['humano_f', ''];
+    if (u.monstroId === 'pirata' && (parseInt(String(u.id).replace(/\D/g, ''), 10) || 0) % 2) return ['pirata_m', ''];   // homens e mulheres na mesma tripulação
     if (u.monstroId === 'merman' && (parseInt(String(u.id).replace(/\D/g, ''), 10) || 0) % 2) return ['sereia', ''];   // o povo do mar vem em homens e mulheres, com a mesma ficha
     return porId(u.monstroId, u.nome);
   }
