@@ -330,6 +330,13 @@
     caixa.style.display = 'block';
     const q = e.getBoundingClientRect(); caixa.style.left = Math.max(8, Math.min(innerWidth - caixa.offsetWidth - 8, q.left + q.width / 2 - caixa.offsetWidth / 2)) + 'px'; caixa.style.top = (q.top - caixa.offsetHeight - 8) + 'px';
   });
+  // Desviar o olhar: heróis e ajudantes, diante de qualquer criatura com poder no olhar. Quem já desviou sempre pode voltar a encarar.
+  const temOlhar = h => !!h && !!(h.olhar || h.olharMortal || h.olharParalisante || h.olharBeleza);
+  function botaoOlhar(b, u, el) {
+    const on = !!u.cond.desviaOlhar;
+    if (!on && !b.unidades.some(x => x.lado !== u.lado && temOlhar(x.hab) && b.naMesa(x) && !b.escondido(x))) return;
+    el.appendChild(btn(on ? 'Encarar' : 'Desviar o olhar', on ? 'volta a ver o inimigo' : 'imune ao olhar; ataca c/ desv.', () => executar(() => b.desviarOlhar(u, !on)), { on }));
+  }
   function acoesPainel() {
     const b = UI.b, el = $('acoes'); el.innerHTML = '';
     const u = UI.sel && b.u(UI.sel);
@@ -344,6 +351,7 @@
       el.appendChild(btn('Atacar', u.atqAj.nome, () => { UI.modo = 'atacar'; UI.atqIdx = 0; dica('Clique num inimigo marcado em vermelho.'); atualizar(); }, { on: UI.modo === 'atacar', off: !tem }));
       el.appendChild(btn('Defesa total', 'ataques c/ desvantagem', () => executar(() => b.defesaTotal(u)), { off: !tem }));
       el.appendChild(btn('Correr', b.motivoNaoCorrer(u) || 'troca a ação por +' + b.deslHex(u) + ' hex', () => executar(() => b.correr(u)).then(() => { UI.modo = 'mover'; atualizar(); }), { off: !!b.motivoNaoCorrer(u) }));
+      botaoOlhar(b, u, el);
       if (u.cond.preso) el.appendChild(btn('Escapar', u.cond.preso.res ? 'repete o teste de Fortitude' : 'Atletismo ou Acrobacia CD ' + (u.cond.preso.cd || 12), () => executar(() => b.escapar(u)).then(() => proximoOuFim()), { off: !tem }));
       if (u.hab && u.hab.voo) el.appendChild(u.alto ? btn('Descer', 'pousa; gasta todo o movimento', () => executar(() => b.descer(u)), { off: u.mov <= 0 }) : btn('Subir', 'só voadores o atingem em corpo a corpo; gasta todo o movimento', () => executar(() => b.subir(u)), { off: u.mov <= 0 }));
       el.appendChild(btn('Terminar vez', '', () => passarVez(u), { cls: 'fim' }));
@@ -361,7 +369,7 @@
       { const pode = b.podeEsconder(u); el.appendChild(btn('Esconder-se', u.cond.oculto ? 'Oculto' : (pode ? 'Furtividade vs Percepção' : b.motivoNaoEsconder(u)), () => executar(() => b.esconder(u)).then(() => proximoOuFim()), { off: !pode })); }
       if (u.recarregando) el.appendChild(btn('Recarregar', 'a besta', () => executar(() => b.recarregar(u)).then(() => proximoOuFim()), { off: !tem }));
       if (u.cond.preso) el.appendChild(btn('Escapar', u.cond.preso.res ? 'repete o teste de Fortitude' : 'Atletismo ou Acrobacia CD ' + (u.cond.preso.cd || 12), () => executar(() => b.escapar(u)).then(() => proximoOuFim()), { off: !tem }));
-      if (b.unidades.some(x => x.lado !== u.lado && x.hab && x.hab.olhar && b.naMesa(x) && !b.escondido(x))) el.appendChild(btn(u.cond.desviaOlhar ? 'Encarar' : 'Desviar o olhar', u.cond.desviaOlhar ? 'volta a ver o inimigo' : 'imune ao olhar; ataca c/ desv.', () => executar(() => b.desviarOlhar(u, !u.cond.desviaOlhar)), { on: !!u.cond.desviaOlhar }));
+      botaoOlhar(b, u, el);
       el.appendChild(btn('Defesa total', 'ataques c/ desvantagem', () => executar(() => b.defesaTotal(u)), { off: !tem }));
       el.appendChild(btn('Correr', b.motivoNaoCorrer(u) || 'troca a ação por +' + b.deslHex(u) + ' hex', () => executar(() => b.correr(u)).then(() => { UI.modo = 'mover'; atualizar(); }), { off: !!b.motivoNaoCorrer(u) }));
       if (u.cond.sandalias || u.hab && u.hab.voo && !(u.hab.sucubo && u.aparencia === 'humana')) el.appendChild(u.alto ? btn('Descer', 'pousa; gasta todo o movimento', () => executar(() => b.descer(u)), { off: u.mov <= 0 }) : btn('Subir', 'só voadores o atingem em corpo a corpo; gasta todo o movimento', () => executar(() => b.subir(u)), { off: u.mov <= 0 }));
@@ -634,7 +642,7 @@
     if (c.emChamas) add('🔥', 'Em chamas', 'sofre 1d6 de fogo a cada rodada. Gasta a ação para rolar no chão e apagar o fogo (fica Caído).');
     if (c.semCura) add('', 'Sem cura', 'não recupera PV por ora.');
     if (c.enfeiticado) { const q = b.unidades.find(x => x.id === c.enfeiticado.por); add('💗', 'Enfeitiçado' + (q ? ' por ' + q.nome : ''), 'não pode atacar nem prejudicar quem o enfeitiçou.'); }
-    if (c.desviaOlhar) add('🙈', 'Desvia o olhar', 'ataca com Desvantagem, mas não é afetado pelo Olhar petrificante.');
+    if (c.desviaOlhar) add('🙈', 'Desvia o olhar', 'ataca com Desvantagem, mas não é afetado por poderes de olhar.');
     if (c.defesaTotal) add('🛡', 'Defesa total', 'os ataques contra ele têm Desvantagem até a próxima vez dele.');
     if (c.investida) add('', 'Investida', 'CA −2 até a próxima vez dele.');
     if (c.furia) add('', 'Fúria', 'soma um dado extra ao dano corpo a corpo e a CA cai 2. Termina em ' + (u.furiaRod || 6) + ' rodada(s).');
@@ -1148,7 +1156,7 @@
   const custoFabricar = id => Math.floor(CC.precoItem(id) / 2);
   function itensLoja(q, aba) {
     if (aba === 'P') return Object.keys(CC.POCOES).filter(k => { const r = CC.POCOES[k].rar; return r === 'comum' || (q.classe === 'gnomo' && r !== 'lendario'); }).map(k => 'P:' + k);
-    if (aba === 'S') { const l = (q.classe === 'mago' ? (CC.ELENCO.find(x => x.id === q.id).magias || []).filter(m => !CC.SO_ANTES.includes(m)).map(m => 'W:' + m) : []); CC.ARC_PERG.forEach(m => [1, 2, 3].forEach(n => l.push('S:' + m + ':' + n))); return l; }
+    if (aba === 'S') { const l = (q.classe === 'mago' ? (CC.ELENCO.find(x => x.id === q.id).magias || []).filter(m => !CC.SO_ANTES.includes(m)).map(m => 'W:' + m) : []); CC.ARC_PERG.forEach(m => [1, 2, 3].filter(n => n >= (CC.MAGIAS[m].min || 1)).forEach(n => l.push('S:' + m + ':' + n))); return l; }
     const daLoja = (cat, lj) => Object.keys(CC.OBJETOS).filter(k => CC.OBJETOS[k].cat === cat && CC.lojaDoObjeto(k) === lj).map(k => 'O:' + k);
     if (aba === 'C') return daLoja('comum', 'mercado');
     if (aba === 'X') return daLoja('espec', 'mercado').concat('E:espelho');
@@ -1229,7 +1237,7 @@
     if (frSel && !itens.includes(frSel)) frSel = null;
     fgSel = frQuem;
     const magiaDe = id => id && id[0] === 'S' && frAba === 'S' ? id.split(':').slice(0, 2).join(':') : id;   // o mesmo pergaminho, com 1, 2 ou 3 sucessos
-    const idx = itens.map((id, i) => ({ id, i })).filter(({ id }) => !(frAba === 'S' && id[0] === 'S') || CC.itemInfo(id).n === 1);
+    const idx = itens.map((id, i) => ({ id, i })).filter(({ id }) => !(frAba === 'S' && id[0] === 'S') || CC.itemInfo(id).n === (CC.MAGIAS[CC.itemInfo(id).k].min || 1));
     const rotulo = id => frAba === 'I' ? CC.precoIdentificar(id) + ' mo' : id[0] === 'W' ? 'escrever 100 mo' : frAba === 'V' ? venda(id) + ' mo' : (fabrica(q, id) ? 'fabricar ' + custoFabricar(id) + ' mo' : CC.precoItem(id) + ' mo');
     pintarLoja(itens, idx, q, rotulo, espDe, L);
     if (0) $('frLista').innerHTML = idx.length ? idx.map(({ id, i }) => '<div class="frI' + (frSel === id && (frAba !== 'V' || frSelI === i) ? ' sel' : '') + (CC.podeUsar(q.classe, id) ? ' nao' : '') + '" data-i="' + i + '"><span' + (CC.itemSemEfeito(id) ? ' style="color:#ff5a4a"' : '') + '>' + CC.svg(iconeItem(id), 'it') + nomeItem(id) + (espDe(i) ? ' <small>(equipado)</small>' : '') + '</span><span>' + rotulo(id) + ' <small style="color:#a89468">· ' + kgTxt(CC.kgItem(id)) + '</small></span></div>').join('') + (itens.some(CC.itemSemEfeito) ? '<div style="font-size:12.5px;padding:6px;color:#ff8a7a">Em vermelho: itens que ainda não têm efeito no jogo.</div>' : '') : '<div class="frI">' + (frAba === 'I' ? 'Nenhum objeto por identificar na mochila de ' : 'Nada para vender na mochila de ') + q.nome + '.</div>';
@@ -1248,7 +1256,7 @@
       const custo = fab ? custoFabricar(ef) : pr;
       if (fab && frSel[0] === 'P' && q.nivel < CC.POCOES[frSel.slice(2)].nivel) bloqueio = 'Exige o nível ' + CC.POCOES[frSel.slice(2)].nivel + ' para fabricar.';
       const mats = (porte() === 'cidade' && frAba !== 'V' && frSel !== 'E:espelho' && 'ARE'.indexOf(frSel[0]) >= 0) ? '<div class="mats">' + CC.MATERIAIS.map(([sf, nm, m]) => '<button class="bt mini' + (frMat === sf ? ' on' : '') + '" data-m="' + sf + '">' + nm + ' <small>×' + m + ' · ' + CC.precoItem(frSel + sf) + ' mo</small></button>').join('') + '</div>' : '';
-      const graus = frAba === 'S' && frSel[0] === 'S' ? '<div class="mats">' + [1, 2, 3].map(n => { const k = magiaDe(frSel) + ':' + n; return '<button class="bt mini' + (k === frSel ? ' on' : '') + '" data-grau="' + k + '">' + n + ' sucesso' + (n > 1 ? 's' : '') + ' <small>' + CC.precoItem(k) + ' mo</small></button>'; }).join('') + '</div>' : '';
+      const graus = frAba === 'S' && frSel[0] === 'S' ? '<div class="mats">' + [1, 2, 3].filter(n => n >= (CC.MAGIAS[frSel.split(':')[1]].min || 1)).map(n => { const k = magiaDe(frSel) + ':' + n; return '<button class="bt mini' + (k === frSel ? ' on' : '') + '" data-grau="' + k + '">' + n + ' sucesso' + (n > 1 ? 's' : '') + ' <small>' + CC.precoItem(k) + ' mo</small></button>'; }).join('') + '</div>' : '';
       pv = '<h3>' + nomeItem(ef) + '</h3>' + graus + mats + detalhes(ef).map(([a, b]) => '<div class="lin"><span>' + a + '</span><span style="text-align:right;max-width:65%">' + b + '</span></div>').join('') +
         (frAba === 'V' ? '<div class="lin"><span>Valor de venda (metade)</span><span>' + pr + ' mo</span></div>' : '') +
         (fab ? '<div class="lin"><span>Custo de fabricação (metade; perdido se falhar)</span><span>' + custo + ' mo</span></div>' : '') +
@@ -1273,7 +1281,7 @@
       else if (frSel[0] === 'W') {
         if (q.ouro < 100 || bloqueio) return; q.ouro -= 100; CC.gastarCarga(q, 'papel_tinta');
         const p = CC.criarDoElenco(q.id, 0), c = CC.conjuracao(p.dados), m = frSel.slice(2); som(c.sucessos > 0 ? 'magia' : 'falha');
-        if (c.sucessos > 0) { q.inv.push('S:' + m + ':' + c.sucessos); frMsg = q.nome + ' rola ' + p.dados + 'd6 (' + c.rolls.join(', ') + '): ' + c.sucessos + ' sucesso(s). Pergaminho de ' + CC.MAGIAS[m].nome + ' escrito, com ' + c.sucessos + ' sucesso(s) gravado(s).'; }
+        if (c.sucessos >= (CC.MAGIAS[m].min || 1)) { q.inv.push('S:' + m + ':' + c.sucessos); frMsg = q.nome + ' rola ' + p.dados + 'd6 (' + c.rolls.join(', ') + '): ' + c.sucessos + ' sucesso(s). Pergaminho de ' + CC.MAGIAS[m].nome + ' escrito, com ' + c.sucessos + ' sucesso(s) gravado(s).'; }
         else frMsg = q.nome + ' rola ' + p.dados + 'd6 (' + c.rolls.join(', ') + '): nenhum sucesso. A tinta e o pergaminho se perdem (−100 mo).';
       }
       else if (fab) {

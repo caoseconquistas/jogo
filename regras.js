@@ -445,7 +445,8 @@
     if (t === 'P') return { id, tipo: 'pocao', k, d: CC.POCOES[k] };
     if (t === 'O') return { id, tipo: 'objeto', k, d: CC.OBJETOS[k] };
     if (t === 'W') return { id, tipo: 'escrita', k, d: { nome: 'Escrever: ' + CC.MAGIAS[k].nome, preco: 100, desc: CC.MAGIAS[k].desc } };
-    if (t === 'S') { const [m, n] = k.split(':'); return { id, tipo: 'pergaminho', k: m, n: +n, d: { nome: 'Pergaminho: ' + CC.MAGIAS[m].nome + ' (' + n + ' suc.)', kg: CC.KG_PERGAMINHO, preco: CC.precoPergaminho(+n), desc: CC.MAGIAS[m].desc } }; }
+    if (t === 'S') { const p = k.split(':'), m = p[0], n = Math.max(+p[1], CC.MAGIAS[m].min || 1);   // nenhum pergaminho vale menos que o mínimo da magia
+      return { id, tipo: 'pergaminho', k: m, n: +n, d: { nome: 'Pergaminho: ' + CC.MAGIAS[m].nome + ' (' + n + ' suc.)', kg: CC.KG_PERGAMINHO, preco: CC.precoPergaminho(+n), desc: CC.MAGIAS[m].desc } }; }
     return { id, tipo: 'escudo', k, d: CC.ESCUDOS[k] };
   };
   // Pode a classe usar o item? Retorna null ou o motivo.

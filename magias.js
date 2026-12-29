@@ -440,8 +440,8 @@
     else if (z.tipo === 'teia') { if (!x.cond.preso && this.pega(x, 'ref')) { x.cond.preso = { cd: 12, teiaMagica: true, acido: z.acido }; this.msg('  ' + x.nome + ' fica Preso na teia.', 'acerto'); this.ev({ tipo: 'estado', id: x.id }); } }
   };
   EF.polimorfia = function (u, x, s) {
-    if (!this.pega(x, 'fort', por(s, 0, -10, -20))) return;
-    this.durar(x, 'polimorfo', por(s, 3, 6, 60)); this.virarOvelha(x);
+    if (!this.pega(x, 'fort', por(s, 0, 0, -10))) return;   // mínimo de 2 sucessos
+    this.durar(x, 'polimorfo', por(s, 3, 3, 6)); this.virarOvelha(x);
   };
   /* Polimorfia: enquanto dura, a ficha do alvo é a de uma ovelha. Ficam só os PV, a CA e o que é da mente (Vontade e perícias mentais).
      A ficha inteira é trocada, e não cada habilidade bloqueada: assim nada escapa, nem sopro, nem aura, nem voo, nem regeneração. */
@@ -849,11 +849,11 @@
     const id = e.id, m = CC.MAGIAS[id], inata = !!u.usosInatos;
     u.acao = false; this.revelar(u, 'conjura');
     if (m.alvo === 'inimigo' && e.alvo.id && this.santuarioBloqueia(u, e.alvo)) return true;   // Santuário vale também contra magia
-    const c = inata ? { rolls: [], sucessos: 1 } : CC.conjuracao(u.dados, 5), s = c.sucessos;
+    const min = m.min || 1, c = inata ? { rolls: [], sucessos: min } : CC.conjuracao(u.dados, 5), s = c.sucessos;
     if (inata) u.usosInatos[id]--;
     this.msg(u.nome + ' conjura ' + m.nome + (inata ? ' (magia inata).' : ' (' + u.dados + 'd6: ' + c.rolls.join(',') + ' → ' + s + ' sucesso' + (s === 1 ? '' : 's') + ').'), 'magia');
-    this.ev({ tipo: 'magia', de: u.id, magia: id, alvo: e.alvo.q !== undefined ? e.alvo : e.alvo.id, falha: s === 0 });
-    if (s === 0) { u.bloqueadas.add(id); this.msg(m.nome + ' falha.', 'info'); return true; }
+    this.ev({ tipo: 'magia', de: u.id, magia: id, alvo: e.alvo.q !== undefined ? e.alvo : e.alvo.id, falha: s < min });
+    if (s < min) { u.bloqueadas.add(id); this.msg(m.nome + ' falha' + (s ? ' (mínimo de ' + min + ' sucessos)' : '') + '.', 'info'); return true; }
     for (const h of this.unidades.filter(x => x.pj && x.lado !== u.lado)) {
       const op = this.opcoesContra(h, 'contramagia'), motivo = this.motivoSemContra(h, u, op);
       if (motivo) this.msg('  ' + h.nome + ' não pode usar Contramagia: ' + motivo + '.', 'info');

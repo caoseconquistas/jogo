@@ -59,10 +59,11 @@
 
   /* ================= o mar ================= */
   // Hexágono 'mar': água funda. No começo da vez, quem está nele testa Atletismo (Nadar). Falhando, afunda e perde o movimento.
-  // Depois de seis rodadas sem respirar, há teste de Fortitude ao fim de cada vez, com dano crescente (Livro do Jogador, Quedas e Afogamento).
+  // Depois de três rodadas sem respirar, há teste de Fortitude ao fim de cada vez, com dano crescente (Livro do Jogador, Quedas e Afogamento).
   const naoRespira = u => /morto-vivo|constructo/i.test(u.tipoTxt || '');
   B.dispensaNado = function (u) { return !!(u.alto || (u.hab && u.hab.nada) || (u.cond && (u.cond.respiraAgua || u.cond.sobreAguas || u.cond.tapete)) || naoRespira(u)); };
   B.noMar = function (u) { return !!u.pos && this.cels(u).every(c => this.tipoCel(c.q, c.r) === 'mar'); };
+  const FOLEGO = 3;   // rodadas sem ar antes de começar a se afogar (o livro dá seis)
   const emerge = u => { u.submerso = false; u.semAr = 0; u.falhasAr = 0; if (u.cond) delete u.cond.submerso; };
   B.testarNado = function (u) {
     if (!u.vivo || u.fugiu || !this.noMar(u) || this.dispensaNado(u)) return emerge(u);
@@ -71,7 +72,7 @@
     if (!u.inconsciente && !u.cond.paralisado && !u.cond.petrificado) { const md = u.pj ? this.modoPericia(u, 'Atletismo') : ''; t = this.osvald(u, this.rolar3d6(md) + bonus, cd, md, bonus); ok = t >= cd; }
     if (ok) { if (u.submerso) this.msg(u.nome + ' volta à tona e respira. [Atletismo ' + t + ' vs CD ' + cd + ']', 'info'); else this.msg(u.nome + ' nada. [Atletismo ' + t + ' vs CD ' + cd + ']', 'info'); return emerge(u); }
     u.submerso = true; u.cond.submerso = true; u.semAr = (u.semAr || 0) + 1; u.mov = 0;
-    this.msg(u.nome + ' afunda e prende a respiração (' + u.semAr + 'ª rodada sem ar; aguenta 6).' + (t ? ' [Atletismo ' + t + ' vs CD ' + cd + ']' : ''), 'erro');
+    this.msg(u.nome + ' afunda e prende a respiração (' + u.semAr + 'ª rodada sem ar; aguenta ' + FOLEGO + ').' + (t ? ' [Atletismo ' + t + ' vs CD ' + cd + ']' : ''), 'erro');
     this.flutuar && this.flutuar(u, '🌊 Submerso', '#8fd0ff'); this.ev({ tipo: 'estado', id: u.id });
   };
   const faseB = B.comecarFase;
@@ -84,7 +85,7 @@
   B.fimVez = function (u) {
     fimVezB.apply(this, arguments);
     if (!this.mar || !u.submerso || !u.vivo || !this.noMar(u)) return;
-    if (u.semAr < 7) return;
+    if (u.semAr <= FOLEGO) return;
     const t = this.salvar(u, 'fort', 0);
     if (t.ok) { this.msg(u.nome + ' resiste à falta de ar. [Fort ' + t.r + ' ≤ ' + t.v + ']', 'info'); return; }
     u.falhasAr = (u.falhasAr || 0) + 1;
@@ -198,7 +199,7 @@
     b.mapa.bioma = cena.bioma;
     if (cena.arm) CC.porArmadilhas(b, cena.arm);
     b.msg(cena.msg, 'info');
-    if (mar) b.msg('Água funda em volta do barco (CD ' + b.mar + ' para nadar). Quem começa a vez nela testa Atletismo; falhando, afunda, perde o movimento e não conjura.', 'info');
+    if (mar) b.msg('Água funda em volta do barco (CD ' + b.mar + ' para nadar). Quem começa a vez nela testa Atletismo; falhando, afunda, perde o movimento e não conjura. Depois de ' + FOLEGO + ' rodadas seguidas sem ar, começa a se afogar.', 'info');
     if (cena.paragon) b.msg('O chefe é um Paragon com ' + cena.paragon[1] + ' conjuntos de PV. Ele age uma vez por conjunto restante, em cada rodada.', 'erro');
     return b;
   }
