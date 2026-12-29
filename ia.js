@@ -261,6 +261,11 @@
   B.turnoInimigo0G = function* (u) {
     // 1. Quem não decide nada nesta vez
     if (!this.ativo(u) || u.confusoAgiu || u.cond.fascinado || u.cond.sugestao || u.cond.atordoado) return;
+    if (u.cond.polimorfo) {   // ovelha: só se afasta dos inimigos
+      u.acao = false; const l = this.inimigos(u).filter(x => this.ativo(x)); if (!l.length || u.mov <= 0) return;
+      let m = null, ms = -1; for (const [, no] of this.alcance(u)) { const s = Math.min(...l.map(h => this.distPonto2(u, no.pos, h))) * 10 - no.custo; if (s > ms) { ms = s; m = no; } }
+      if (m && m.custo > 0) this.mover(u, m.pos); return;
+    }
     // 2. Sob o comando de um herói
     if (u.cond.marionete) {
       this.msg(u.nome + ' age sob o comando da Marionete.', 'cura');

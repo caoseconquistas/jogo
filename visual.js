@@ -63,6 +63,7 @@
   const NOMES_F = /^(Maren|Gude|Lise|Oda|Nilda|Sela|Ivete|Pia|Berta)\b/;
   const ajudante = (t, nome) => t === 'servo_embalsamado' ? ['mumia', ''] : /servo/.test(t) ? ['zumbi', ''] : t === 'animal' ? ['lobo', ''] : t === 'cao' ? ['cao', ''] : [(/^(carregador|guia|soldado|besteiro)$/.test(t) ? t : 'soldado') + (NOMES_F.test(nome || '') ? '_f' : '_m'), ''];
   function modeloDe(u) {
+    if (u.cond && u.cond.polimorfo) return ['ovelha', ''];   // Polimorfia
     if (u.temporario) return u.ilusao ? [heroi(u.imagem || 'guerreiro', u.sexo), 'saturate(.7) opacity(.85)'] : porId(u.monstroId, u.nome);
     if (u.ajudante) return ajudante((u.ficha && u.ficha.tipo) || u.ajudante.tipo || '', u.nome);
     if (u.forma) return porId(null, u.forma.nome);

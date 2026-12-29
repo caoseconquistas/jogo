@@ -792,7 +792,7 @@
     this.msg(u.nome + ' assume a forma de ' + def.nome + ' (CA ' + u.caBase + ', ' + u.deslM + ' m' + (m ? '' : ', não ataca') + '). Não fala nem conjura.', 'magia'); return true;
   };
   B.voltarForma = function (u) {
-    if (!u.forma) return false; const sv = u.forma.salvo; Object.assign(u, sv); const n = u.forma.nome; u.forma = null;
+    if (!u.forma || u.forma.ovelha) return false; const sv = u.forma.salvo; Object.assign(u, sv); const n = u.forma.nome; u.forma = null;
     this.fx('burst', u, null, '#7acb6a');
     this.msg(u.nome + ' deixa a forma de ' + n + '.', 'info'); return true;
   };
@@ -823,7 +823,7 @@
     n = this.fatorDano(alvo, n, tipo);
     if (alvo.cond.enfeiticado && fonte && fonte.lado !== alvo.lado) { delete alvo.cond.enfeiticado; this.msg('  O encanto sobre ' + alvo.nome + ' se desfaz: ele foi ferido.', 'info'); }
     const r = this.danoBase(alvo, n, tipo, fonte);
-    if (alvo.forma && (alvo.inconsciente || !alvo.vivo)) this.voltarForma(alvo);
+    if (alvo.forma && !alvo.forma.ovelha && (alvo.inconsciente || !alvo.vivo)) this.voltarForma(alvo);
     return r;
   };
   B.curar = function (u, n) {

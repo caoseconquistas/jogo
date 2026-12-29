@@ -445,6 +445,7 @@
   };
   const checarB = B.checarFim;
   B.checarFim = function () {
+    this.conferirOvelhas();
     this.limparImunes();
     const r = checarB.apply(this, arguments);
     if (this.fim && !this.encFechado) {

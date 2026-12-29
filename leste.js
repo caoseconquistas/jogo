@@ -110,7 +110,7 @@
   const turnoB = B.turnoInimigoG;
   B.turnoInimigoG = function* (u) {
     yield* turnoB.call(this, u);
-    if (!u.paragon) return;
+    if (!u.paragon || u.cond.polimorfo) return;
     for (let i = 1; i < u.paragon.restam && !this.fim && this.ativo(u); i++) {
       this.fimVez(u); if (this.fim || !this.ativo(u)) return;
       u.mov = this.deslHex(u); u.acao = !u.cond.paralisado && !u.cond.petrificado && !u.cond.atordoado; u.reacao = !u.cond.paralisado;

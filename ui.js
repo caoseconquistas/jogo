@@ -335,7 +335,10 @@
     const u = UI.sel && b.u(UI.sel);
     if (!b.fase) { el.appendChild(btn('Role a iniciativa', '', () => { }, { off: 1, cls: 'aviso' })); return; }
     if (b.fase !== 'a') { el.appendChild(btn('Turno dos inimigos…', '', () => { }, { off: 1, cls: 'aviso' })); return; }
-    if (u && u.ajudante && !u.inconsciente && !u.cond.petrificado) {
+    if (u && u.cond.polimorfo && !u.inconsciente && !u.cond.petrificado) {   // ovelha: só anda
+      el.appendChild(btn('Mover', u.mov + ' hex', () => { UI.modo = 'mover'; atualizar(); }, { on: UI.modo === 'mover', off: u.mov <= 0 }));
+      el.appendChild(btn('Terminar vez', '', () => passarVez(u), { cls: 'fim' }));
+    } else if (u && u.ajudante && !u.inconsciente && !u.cond.petrificado) {
       const tem = u.acao;
       el.appendChild(btn('Mover', u.mov + ' hex', () => { UI.modo = 'mover'; atualizar(); }, { on: UI.modo === 'mover', off: u.mov <= 0 }));
       el.appendChild(btn('Atacar', u.atqAj.nome, () => { UI.modo = 'atacar'; UI.atqIdx = 0; dica('Clique num inimigo marcado em vermelho.'); atualizar(); }, { on: UI.modo === 'atacar', off: !tem }));
@@ -648,7 +651,7 @@
     if (c.confuso) add('💫', 'Confuso', 'no começo da vez, rola 1d6 para saber se fica parado, anda ao acaso ou ataca a criatura mais próxima.');
     if (c.sugestao) add('', 'Sugestão', 'segue a sugestão recebida e não luta.');
     if (c.marionete) add('', 'Marionete', 'o conjurador controla o corpo dele.');
-    if (c.polimorfo) add('', 'Polimorfo', 'transformado em um animal inofensivo: não ataca nem conjura.');
+    if (c.polimorfo) add('', 'Polimorfo', 'transformado numa ovelha. Mantém só os PV, a CA e as perícias mentais: não ataca, não conjura, não usa habilidades e se move 3 m.');
     if (c.vantPer) add('', 'Vantagem', 'em testes de ' + Object.keys(c.vantPer).join(' e ') + ': rola 4d6 e descarta o menor.');
     if (c.tapete) add('', 'Sobre o tapete', 'flutua a 1 m do chão, move-se 9 m por rodada e passa sobre lama, água e armadilhas de chão. Luta em corpo a corpo normalmente.');
     if (c.levita) add('', 'Levitando', 'está no ar por magia.');

@@ -171,7 +171,7 @@
   const danoBaseB = B.danoBase;
   B.danoBase = function (alvo, n, tipo, fonte) {
     const r = danoBaseB.call(this, alvo, n, tipo, fonte);
-    if (alvo.cond.polimorfo && (alvo.inconsciente || !alvo.vivo)) delete alvo.cond.polimorfo;
+    if (alvo.ovelha) this.conferirOvelhas();
     return r;
   };
   const efeitosB = B.efeitosDoAcerto;
@@ -441,7 +441,36 @@
   };
   EF.polimorfia = function (u, x, s) {
     if (!this.pega(x, 'fort', por(s, 0, -10, -20))) return;
-    this.durar(x, 'polimorfo', por(s, 3, 6, 60)); delete x.cond.emboscada; this.msg('  ' + x.nome + ' se transforma num animal inofensivo.', 'acerto');
+    this.durar(x, 'polimorfo', por(s, 3, 6, 60)); this.virarOvelha(x);
+  };
+  /* Polimorfia: enquanto dura, a ficha do alvo é a de uma ovelha. Ficam só os PV, a CA e o que é da mente (Vontade e perícias mentais).
+     A ficha inteira é trocada, e não cada habilidade bloqueada: assim nada escapa, nem sopro, nem aura, nem voo, nem regeneração. */
+  const FICHA = ['hab', 'imu', 'imunidades', 'area', 'ataques', 'magias', 'usosInatos', 'res', 'tamanho', 'deslM', 'deslVoo', 'tipoTxt', 'visaoEscuro', 'forma'];
+  B.virarOvelha = function (x) {
+    if (x.ovelha) return;
+    this.desfazerTamanho(x); if (x.agarrando) this.soltar(x);
+    const noAr = x.alto && !x.cond.levita, sv = {}; for (const k of FICHA) sv[k] = x[k];
+    x.ovelha = sv; if (x.sust) this.encerrarSust(x);
+    delete x.cond.emboscada; delete x.cond.sandalias; delete x.cond.tapete; delete x.cond.mergulho; x.alto = false;
+    Object.assign(x, { hab: {}, imu: CC.imunidadesDe({ tipo: 'Animal' }), imunidades: '', area: null, ataques: [], usosInatos: undefined, res: { fort: 45, ref: 45, von: sv.res.von }, tamanho: 'Médio', deslM: 3, deslVoo: 0, tipoTxt: 'Animal', visaoEscuro: false, forma: x.pj && !x.ajudante ? { nome: 'Ovelha', ataques: [], ovelha: true } : null });
+    if (!x.pj) x.magias = [];
+    x.mov = Math.min(x.mov || 0, this.deslHex(x)); this.fx('burst', x, null, '#f4f0e0');
+    this.msg('  ' + x.nome + ' se transforma numa ovelha.', 'acerto'); this.ev({ tipo: 'estado', id: x.id });
+    if (noAr) { const n = this.quedaIlesa && this.quedaIlesa(x, 6) ? 0 : rol(3, 6); this.msg('  A ovelha cai de 9 m' + (n ? ': ' + n + ' de dano.' : ' sem se ferir.'), 'acerto'); if (n) this.dano(x, n, 'Contusão', null); }
+  };
+  // O corpo volta ao que era. Se não couber onde a ovelha está, ocupa o lugar livre mais próximo.
+  B.conferirOvelhas = function () {
+    for (const x of this.unidades) {
+      if (!x.ovelha || x.cond.polimorfo && x.vivo && !x.inconsciente) continue;
+      delete x.cond.polimorfo; const sv = x.ovelha; x.ovelha = null; for (const k of FICHA) x[k] = sv[k];
+      if (this.naMesa(x)) {
+        const cabe = p => this.nivelPos(x, p) !== null && this.cels(x, p).every(c => { const t = this.tipoCel(c.q, c.r); return t && t !== 'pedra' && !this.quemOcupa(c.q, c.r, x); });
+        if (!cabe(x.pos)) { const l = [...this.mapa.cel.values()].filter(cabe).sort((a, b) => hd(a, x.pos) - hd(b, x.pos))[0]; if (l) { const de = x.pos; x.pos = { q: l.q, r: l.r }; this.ev({ tipo: 'mover', id: x.id, caminho: [de, x.pos] }); } }
+        this.fx('burst', x, null, '#f4f0e0');
+      }
+      this.msg(x.nome + ' volta à forma original.', 'info'); this.ev({ tipo: 'estado', id: x.id });
+      if (x.forma && x.inconsciente) this.voltarForma(x);
+    }
   };
   EF.raio_fulminante = function (u, p, s) {
     const cels = this.celulasLinha(u.pos, p, 20), dano = rol(por(s, 2, 4, 6), 8); this.msg('  Dano da magia: ' + dano + ' de elétrico.', 'info');
@@ -685,9 +714,9 @@
     this.msg(u.nome + ' está Confuso e ataca a criatura mais próxima (' + r + ').', 'erro');
     this.atacarProximo(u, this.unidades.filter(x => x !== u && this.ativo(x)));
   };
-  const fimVezB = B.fimVez;
+  const fimVezM = B.fimVez;
   B.fimVez = function (u) {
-    fimVezB.call(this, u);
+    fimVezM.call(this, u);
     if (!u.vivo || u.fugiu) return;
     const c = u.cond;
     for (const k of RODADAS) if (c[k] && typeof c[k] === 'object') {
