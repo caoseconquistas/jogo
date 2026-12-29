@@ -66,7 +66,7 @@
   const emerge = u => { u.submerso = false; u.semAr = 0; u.falhasAr = 0; if (u.cond) delete u.cond.submerso; };
   B.testarNado = function (u) {
     if (!u.vivo || u.fugiu || !this.noMar(u) || this.dispensaNado(u)) return emerge(u);
-    const cd = this.mar || 10, bonus = u.pj ? this.bonusSubir(u) : ((u.ataques && u.ataques[0] && u.ataques[0].bonus) || 0);
+    const cd = this.mar || 10, bonus = u.pj ? this.bonusSubir(u, true) : ((u.ataques && u.ataques[0] && u.ataques[0].bonus) || 0);
     let ok = false, t = 0;
     if (!u.inconsciente && !u.cond.paralisado && !u.cond.petrificado) { t = this.osvald(u, this.rolar3d6(false) + bonus, cd, false, bonus); ok = t >= cd; }
     if (ok) { if (u.submerso) this.msg(u.nome + ' volta à tona e respira. [Atletismo ' + t + ' vs CD ' + cd + ']', 'info'); else this.msg(u.nome + ' nada. [Atletismo ' + t + ' vs CD ' + cd + ']', 'info'); return emerge(u); }

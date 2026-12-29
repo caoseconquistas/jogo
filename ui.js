@@ -618,7 +618,7 @@
     if (c.lento) add('🐌', 'Lento', 'deslocamento pela metade e não pode correr' + (c.lento.rodadas ? ' (' + c.lento.rodadas + ' rodada(s))' : '') + '. Um novo olhar do basilisco o petrifica.');
     if (c.caido) add('⤓', 'Caído', 'ataca com Desvantagem; ataques corpo a corpo contra ele têm Vantagem e à distância, Desvantagem. Levantar-se custa metade do deslocamento.');
     if (c.cego) add('', 'Cego', 'ataca com Desvantagem, os ataques contra ele têm Vantagem e o deslocamento cai pela metade.');
-    if (c.surdo) add('', 'Surdo', 'não ouve nada' + '.');
+    if (c.surdo) add('', 'Surdo', 'não ouve nada' + (c.surdo.rodadas ? ' por mais ' + c.surdo.rodadas + ' rodada(s)' : '') + '.');
     if (c.assustado) add('', 'Assustado', 'ataca com Desvantagem enquanto vir a fonte do medo e não pode se aproximar dela.');
     if (c.apavorado) add('', 'Apavorado', 'deve se afastar da fonte do medo e não pode atacar nem conjurar.');
     if (c.ordem) add('', 'Sob ordem', 'cumprirá a palavra "' + c.ordem + '" na próxima vez dele.');

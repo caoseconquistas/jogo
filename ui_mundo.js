@@ -147,6 +147,7 @@
   $('btnAcampar').onclick = () => {
     const imp = CC.impedeAcampar(), g = grupo();
     abrir('<h3>Acampar nos ermos</h3><p style="font-size:15px">Um descanso longo pede um Kit de sobrevivência no grupo e uma ração para cada aventureiro. Os ajudantes não contam. Devolve 1 PV por nível, as magias bloqueadas e os usos diários. Há 1 chance em 6 de um ataque ou de uma visita durante a noite.</p>' +
+      (!imp && CC.quemAcampa().length < g.length ? '<p style="color:#e0b860">O grupo não tem Kit de sobrevivência: só ' + CC.quemAcampa().map(e => e.nome).join(' e ') + ' descansa, abrigado pelo Manto de Vaelorn. Os outros comem as rações e não recuperam nada.</p>' : '') +
       (imp ? '<p style="color:#ff9a7a">' + imp + '</p>' : '') + '<div class="rod"><button data-ok' + (imp ? ' disabled' : '') + '>Descansar (' + g.length + ' rações)</button><button data-x>Voltar</button></div>');
     liga('[data-x]', fechar);
     const descansar = o => { const r = CC.acampar(o); atualizarMapa();

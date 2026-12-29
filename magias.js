@@ -74,7 +74,7 @@
     encB.call(this, u, motivo);
   };
   B.sustentarF = function (u, id, fim, rod) { this.encerrarSust(u); u.sust = { tipo: id, alvos: [], fim }; if (rod) u.sust.rod = rod; };
-  const RODADAS = ['fascinado', 'confuso', 'ignoraTerreno', 'sobreAguas', 'escalando', 'pelePedra', 'resisteTipo', 'passoRapido', 'polimorfo', 'enfeiticadoT', 'sugestao', 'marionete', 'vestes', 'chama', 'consagrada', 'envenenadoT', 'menteLivre'];
+  const RODADAS = ['fascinado', 'confuso', 'ignoraTerreno', 'sobreAguas', 'escalando', 'pelePedra', 'resisteTipo', 'passoRapido', 'polimorfo', 'enfeiticadoT', 'sugestao', 'marionete', 'vestes', 'chama', 'consagrada', 'envenenadoT', 'menteLivre', 'surdo'];
   B.durar = function (x, cond, rod, extra) { x.cond[cond] = Object.assign({ rodadas: rod }, extra || {}); this.ev({ tipo: 'estado', id: x.id }); };
 
   B.zonas = null;

@@ -269,8 +269,9 @@
       }
     }
     delete E.sino;
-    CC.comerRacoes(); const rel = [];
+    const quem = CC.quemAcampa(); CC.comerRacoes(); const rel = [];
     for (const e of grupo()) {
+      if (!quem.includes(e)) { rel.push(e.nome + ': sem abrigo, passa a noite em claro e não descansa.'); continue; }
       const u = CC.criarDoElenco(e.id, 0), l = [];
       if (e.doente) l.push('Doente: o descanso não devolve PV', ...CC.diaDoente(e)); else { const g = Math.min(u.pvMax - u.pv, u.nivel); e.pvAtual = u.pv + g; l.push('recupera ' + g + ' PV'); }
       e.usos = null; e.bloqueadas = []; e.precePronta = true; delete e.tempera; delete e.vidaExtra; l.push('magias e usos diários renovados');

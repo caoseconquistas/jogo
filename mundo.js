@@ -336,6 +336,7 @@
     const l = [];
     if (dia && dia.montanha && CC.temObjeto(e, 'kit_escalada')) l.push('Kit de escalada');
     if (dia && dia.daVila <= 2 && CC.temObjeto(e, 'mapa')) l.push('Mapa de Allfrendfell');
+    if (CC.emUso && CC.emUso(e).some(x => x.k === 'edran')) l.push('Bordão de Edran');
     return l;
   };
   // Quem guia: o maior bônus de Sobrevivência do grupo, contando os objetos úteis no caminho
@@ -425,10 +426,15 @@
 
   /* ---------- descanso longo nos ermos ---------- */
   const secar = () => { for (const e of CC.ELENCO) e.encharcado = false; };
+  // Quem tira proveito do descanso nos ermos: todos, com um kit no grupo; sem ele, só quem veste o Manto de Vaelorn.
+  CC.quemAcampa = function () {
+    const g = grupo(); if (CC.efeitosDia.lar > 0 || g.some(e => CC.temObjeto(e, 'kit_sobrevivencia'))) return g;
+    return CC.emUso ? g.filter(e => CC.emUso(e).some(x => x.abrigo)) : [];
+  };
   CC.impedeAcampar = function () {
     const g = grupo();
     if (CC.CIDADES && CC.CIDADES[CC.local]) return 'Num povoado o descanso é na estalagem.';
-    if (!(CC.efeitosDia.lar > 0) && !g.some(e => CC.temObjeto(e, 'kit_sobrevivencia'))) return 'Falta um Kit de sobrevivência em alguma mochila do grupo.';
+    if (!CC.quemAcampa().length) return 'Falta um Kit de sobrevivência em alguma mochila do grupo.';
     if (CC.racoesDoGrupo() < g.length) return 'Faltam rações: são ' + g.length + ' e o grupo tem ' + CC.racoesDoGrupo() + '.';
     return '';
   };

@@ -23,32 +23,32 @@
   P('antidoto_mil', 'incomum', 19, 21, 'Antídoto dos Mil Males', 300, '', { ef: { resVeneno: 20 } });
   P('braco_forte', 'incomum', 22, 24, 'Poção do Braço Forte', 300, 'Por 1 hora, +3 em Atletismo (valor adotado para a Vantagem) e o dobro da carga sem esforço.', { ef: { atletismo: 3, cargaDobro: true } });
   P('sombra', 'incomum', 25, 27, 'Sombra Rasteira', 400, 'Por 10 minutos, +3 em Furtividade (valor adotado para a Vantagem).', { ef: { furtivo: 3 } });
-  I('manto_vaelorn', 'incomum', 28, 29, 'Manto de Vaelorn', 'maravilhoso', 600, 2, 'Não fica Encharcado nem Fatigado por frio ou calor, e dorme ao relento sem teste.', { parte: 'capa', seco: true, abrigo: true });
+  I('manto_vaelorn', 'incomum', 28, 29, 'Manto de Vaelorn', 'maravilhoso', 600, 2, 'Não fica Encharcado nem Fatigado por frio ou calor. O portador faz o descanso longo nos ermos mesmo sem Kit de sobrevivência; o resto do grupo, não.', { parte: 'capa', seco: true, abrigo: true });
   I('aurelume', 'incomum', 30, 31, 'Aurelume', 'cajado', 600, 2, 'Cajado arcano. Luz (3 sucessos, 3 por dia) e Visão no Escuro (3 sucessos, 1 por dia).', { p: [mg('luz', 3, 3), mg('visao_no_escuro', 3, 1)] });
-  I('gazela', 'incomum', 32, 33, 'Gazela de Prata', 'anel', 700, .1, '+1 em Atletismo para saltar; queda de até 6 m não causa dano.', { quedaLivre: 4 });
+  I('gazela', 'incomum', 32, 33, 'Gazela de Prata', 'anel', 700, .1, '+1 em Atletismo para subir em rochas e plataformas; queda de até 6 m não causa dano.', { quedaLivre: 4, subir: 1 });
   I('neria', 'incomum', 34, 35, 'Lágrima de Néria', 'maravilhoso', 700, .1, 'Uma vez por dia, enche de água limpa um recipiente de até 10 litros.', { parte: 'broche', ni: true });
   I('sibil', 'incomum', 36, 37, 'Sibil', 'varinha', 700, .3, 'Conjura Dardo Arcano, 3 vezes por dia.', { p: [mg('dardo_arcano', 0, 3)] });
   I('vardem', 'incomum', 38, 39, 'Vardem', 'armadura', 700, 4, 'Gibão acolchoado, CA 12. +10 na Fortitude contra frio e doenças.', { base: 'gibao', ca: 12, resDoenca: 10 });
   I('sarn', 'incomum', 40, 41, 'Coração de Sarn', 'anel', 800, .1, 'Resistência a dano de Frio.', { meio: ['Frio'] });
   I('dorso', 'incomum', 42, 43, 'Dorso de Mula', 'maravilhoso', 800, .5, 'A carga sem esforço aumenta 20 kg.', { parte: 'cinto', carga: 20 });
   I('espinho', 'incomum', 44, 45, 'Espinho Cinzento', 'arma', 800, 1, '+1. 1d4 em corpo a corpo e 1d8 arremessada (24 m). Contra Animais, +1d6.', { base: 'azagaia', atq: 1, dano: '1d4', danoArr: '1d8', arr: 24, contra: { re: 'Animal', dano: '1d6' } });
-  I('maos_curtidas', 'incomum', 46, 47, 'Mãos Curtidas', 'maravilhoso', 900, .3, 'Manuseia objetos que feririam; resistência a dano de Ácido.', { parte: 'luvas', meio: ['Ácido'] });
-  I('bracelete_mem', 'incomum', 48, 49, 'Bracelete da Memória', 'maravilhoso', 900, .2, 'Lembra todo lugar onde esteve e soma 1 em Sobrevivência para se orientar.', { parte: 'bracelete', per: { Sobrevivência: 1 } });
+  I('maos_curtidas', 'incomum', 46, 47, 'Mãos Curtidas', 'maravilhoso', 900, .3, 'Resistência a dano de Ácido.', { parte: 'luvas', meio: ['Ácido'] });
+  I('bracelete_mem', 'incomum', 48, 49, 'Bracelete da Memória', 'maravilhoso', 900, .2, '+1 em todas as perícias de Inteligência e de Sabedoria.', { parte: 'bracelete', perAtr: { int: 1, sab: 1 } });
   I('brumaria', 'incomum', 50, 51, 'Brumária', 'varinha', 900, .3, 'Conjura Névoa (2 por dia) e Queda Suave (1 por dia).', { p: [mg('nevoa', 0, 2), mg('queda_suave', 0, 1)] });
   I('seral', 'incomum', 52, 53, 'Seral', 'escudo', 900, 1, 'Broquel, +2 na CA. Escudo Arcano com 2 sucessos, 1 vez por dia.', { base: 'broquel', ca: 2, p: [mg('escudo_arcano', 2, 1)] });
   I('colera', 'incomum', 54, 55, 'Cólera de Grom', 'arma', 900, 1, 'Machadinha +1, 1d8, arremesso de 9 m. Contra Constructos, +1d6.', { base: 'machadinha', atq: 1, dano: '1d8', contra: { re: 'Constructo', dano: '1d6' } });
-  I('edran', 'incomum', 56, 57, 'Bordão de Edran', 'arma', 900, 2, 'Bordão +1, 1d8. Quem o empunha soma 2 em Sobrevivência para prever o tempo.', { base: 'bordao', atq: 1, dano: '1d8' });
+  I('edran', 'incomum', 56, 57, 'Bordão de Edran', 'arma', 900, 2, 'Bordão +1, 1d8. Quem o empunha soma 1 nos testes de Sobrevivência em viagem.', { base: 'bordao', atq: 1, dano: '1d8' });
   I('nhal', 'incomum', 58, 59, 'Sussurro de Nhal', 'anel', 1000, .1, '+2 em Furtividade.', { per: { Furtividade: 2 } });
   I('veyr', 'incomum', 60, 61, 'Bico de Veyr', 'arma', 1000, .5, 'Adaga +1, 1d6. Arremessada a 9 m, volta à mão.', { base: 'adaga', atq: 1, dano: '1d6', volta: true });
-  I('raiz', 'incomum', 62, 63, 'Raiz de Carvalho', 'maravilhoso', 1000, 1.5, 'Não escorrega e soma 1 em Acrobacia.', { parte: 'botas', per: { Acrobacia: 1 }, firme: true });
+  I('raiz', 'incomum', 62, 63, 'Raiz de Carvalho', 'maravilhoso', 1000, 1.5, 'Imune à condição Caído e soma 1 em Acrobacia.', { parte: 'botas', per: { Acrobacia: 1 }, imune: ['caido'] });
   I('lanterna', 'incomum', 64, 65, 'Lanterna Sem Óleo', 'maravilhoso', 1000, 1, 'Ilumina 18 m sem combustível.', { luz: 12 });
   I('fulgar', 'incomum', 66, 67, 'Fulgar', 'cajado', 1000, 2, 'Cajado arcano. Faísca com 2 sucessos, 2 vezes por dia.', { p: [mg('faisca', 2, 2)] });
   I('dedo_seda', 'incomum', 68, 69, 'Dedo-de-Seda', 'maravilhoso', 1100, .3, 'Gazuas: +2 em Ladinagem para abrir fechaduras.', { ni: true });
   I('rusk', 'incomum', 70, 71, 'Rusk', 'armadura', 1200, 7, 'Couro batido, CA 13. +2 em Furtividade em florestas.', { base: 'couro', ca: 13, perFloresta: { Furtividade: 2 } });
-  I('grito_khar', 'incomum', 72, 72, 'Grito de Khar', 'anel', 300, .1, 'Amaldiçoado: a CA diminui 1, e o anel grita na primeira vez que o portador sofre dano em cada combate.', { maldito: true, parece: 'um anel que protege quem o usa', ca: -1, grito: true });
+  I('grito_khar', 'incomum', 72, 72, 'Grito de Khar', 'anel', 300, .1, 'Amaldiçoado: a CA diminui 1. Na primeira vez que o portador sofre dano em cada combate, o anel grita, e o portador fica Surdo por 3 rodadas.', { maldito: true, parece: 'um anel que protege quem o usa', ca: -1, grito: true });
   I('vargan', 'incomum', 73, 73, 'Malha de Vargan', 'armadura', 400, 16, 'Amaldiçoada: CA 14, e a cota pesa o dobro.', { base: 'cota', ca: 14, maldito: true, parece: 'uma cota de malha comum', kgMaldito: 32 });
   I('lamento', 'incomum', 74, 74, 'Lamento de Dher', 'arma', 350, 2, 'Amaldiçoada: −1 no ataque.', { base: 'espada_bastarda', atq: -1, maldito: true, parece: 'uma espada bastarda de qualidade' });
-  I('hadrik', 'incomum', 75, 75, 'Último Muro de Hadrik', 'escudo', 250, 8, 'Amaldiçoado: +1 na CA, e ressoa quando um ataque erra o portador.', { base: 'paves', ca: 1, maldito: true, parece: 'um pavês reforçado', ressoa: true });
+  I('hadrik', 'incomum', 75, 75, 'Último Muro de Hadrik', 'escudo', 250, 8, 'Amaldiçoado: +1 na CA. Quem erra um ataque contra o portador fica Surdo por 1 rodada.', { base: 'paves', ca: 1, maldito: true, parece: 'um pavês reforçado', ressoa: true });
   I('lingua', 'incomum', 76, 76, 'Língua Solta', 'maravilhoso', 200, 1.5, 'Amaldiçoado: −2 em Percepção.', { parte: 'elmo', maldito: true, parece: 'um elmo que apura os sentidos', per: { Percepção: -2 } });
   I('cobaia', 'incomum', 77, 77, 'Cobaia Indolente', 'maravilhoso', 150, .5, 'Amaldiçoado: a carga sem esforço diminui 10 kg.', { parte: 'cinto', maldito: true, parece: 'um cinto de carregador', carga: -10 });
   I('contricao', 'incomum', 78, 78, 'Contrição', 'arma', 1200, 2, 'Maça +1, 1d8. Vale como símbolo sagrado para o Clérigo.', { base: 'maca', atq: 1, dano: '1d8', sagrada: true });
@@ -65,7 +65,7 @@
   I('sentinela', 'incomum', 89, 89, 'Sentinela Rubra', 'arma', 1800, 1.5, 'Espada longa +1, 1d10. 1 vez por dia, ao acertar, o alvo faz Fortitude ou fica Lento.', { base: 'espada_longa', atq: 1, dano: '1d10', aoAcertar: { cond: 'lento', save: 'fort', n: 1 } });
   I('nerez', 'incomum', 90, 90, 'Bolsa de Nerez', 'maravilhoso', 1800, 1, 'Guarda até 25 kg sem que contem na carga.', { bolsa: 25 });
   I('vesh', 'incomum', 91, 91, 'Tear de Vesh', 'cajado', 1800, 2, 'Cajado arcano. Teia (2 sucessos, 1 por dia) e Corda Animada (1 sucesso, 3 por dia).', { p: [mg('teia', 2, 1), mg('corda_animada', 1, 3)] });
-  I('baluarte', 'incomum', 92, 92, 'Baluarte', 'escudo', 1800, 4, 'Escudo de guerra, +3 na CA. Meia Cobertura contra efeitos de área.', { base: 'guerra', ca: 3, cobertura: true });
+  I('baluarte', 'incomum', 92, 92, 'Baluarte', 'escudo', 1800, 4, 'Escudo de guerra, +3 na CA. +15 em Reflexos contra efeitos de área.', { base: 'guerra', ca: 3, cobertura: true });
   I('ingvar', 'incomum', 93, 93, 'Voz de Ingvar', 'anel', 2000, .1, '1 vez por dia, sussurra uma mensagem a até 1 km.', { ni: true });
   I('halvard', 'incomum', 94, 94, 'Cajado de Halvard', 'cajado', 2200, 2, 'Cajado divino, +1 e 1d8 como bordão. Guarda (2 sucessos, 2 por dia) e Proteção (1 sucesso, 1 por dia).', { atq: 1, dano: '1d8', p: [mg('guarda', 2, 2), mg('protecao', 1, 1)] });
   I('morv', 'incomum', 95, 95, 'Morv', 'varinha', 2400, .3, 'Conjura Lança de Gelo, 2 vezes por dia.', { p: [mg('lanca_de_gelo', 0, 2)] });
@@ -104,7 +104,7 @@
   I('quebra', 'raro', 86, 86, 'Quebra-Muralhas', 'arma', 10000, 5, 'Marreta +2, 2d8. Contra Constructos, +2d6.', { base: 'marreta', atq: 2, dano: '2d8', contra: { re: 'Constructo', dano: '2d6' } });
   I('quietude', 'raro', 87, 87, 'Quietude', 'varinha', 10000, .3, 'Conjura Imobilizar, 2 vezes por dia.', { p: [mg('imobilizar', 0, 2)] });
   I('torvald_machado', 'raro', 88, 88, 'Gume de Torvald', 'arma', 10500, 3.5, 'Machado de batalha +2, 2d8. Contra Monstros, +2d6.', { base: 'machado_batalha', atq: 2, dano: '2d8', contra: { re: 'Monstro', dano: '2d6' } });
-  I('vento_norte', 'raro', 89, 89, 'Vento Norte', 'arma', 11000, 1.5, 'Arco longo +2, 2d6, alcance de 120 m, ignora Meia Cobertura.', { base: 'arco_longo', atq: 2, dano: '2d6', alc: 120 });
+  I('vento_norte', 'raro', 89, 89, 'Vento Norte', 'arma', 11000, 1.5, 'Arco longo +2, 2d6, alcance de 120 m. Atinge alvos atrás de rochas.', { base: 'arco_longo', furaPedra: true, atq: 2, dano: '2d6', alc: 120 });
   I('vormund', 'raro', 90, 90, 'Vormund', 'cajado', 11500, 2, 'Cajado arcano. Bola de Fogo (2 sucessos, 2 por dia) e Mão Ardente (1 sucesso, 3 por dia).', { p: [mg('bola_de_fogo', 2, 2), mg('mao_ardente', 1, 3)] });
   I('hrodgar', 'raro', 91, 91, 'Hrodgar', 'arma', 11500, 4, 'Alabarda +2, 2d10. 1 vez por rodada, o alvo não adjacente faz Fortitude ou fica Caído.', { base: 'alabarda', atq: 2, dano: '2d10', aoAcertar: { cond: 'caido', save: 'fort', longe: true } });
   I('odric', 'raro', 92, 92, 'Odric', 'varinha', 12000, .3, 'Conjura Polimorfia, 2 vezes por dia.', { p: [mg('polimorfia', 0, 2)] });
@@ -163,6 +163,7 @@
       if (x.tipo === 'cajado') { a.mao = 1; a.cajado = true; a.preco = x.preco; }
       if (x.arr) a.arr = x.arr;
       if (x.alc) a.alc = x.alc;
+      if (x.furaPedra) a.furaPedra = true;
       CC.ARMAS['m~' + x.k] = a; x.id = 'A:m~' + x.k;
     } else if (x.tipo === 'armadura') {
       const b = CC.ARMADURAS[x.base];
@@ -325,6 +326,7 @@
   CC.bonusPericia = function (u, per, tags) {
     let b = perB(u, per, tags);
     for (const x of usa(u, 'per')) b += x.per[per] || 0;
+    for (const x of usa(u, 'perAtr')) b += x.perAtr[CC.PERICIAS[per]] || 0;
     if (CC.emFloresta) for (const x of usa(u, 'perFloresta')) b += x.perFloresta[per] || 0;
     if (per === 'Percepção' && u.cond && u.cond.coruja) b += 3;
     if (u.cond) { if (per === 'Atletismo') b += u.cond.atletismo || 0; if (per === 'Furtividade') b += u.cond.sombra || 0; }
@@ -405,7 +407,7 @@
       }
       if (c.nevoa && /Contus|Cortante|Perfurante/i.test(tipo || '')) { this.msg('  O golpe atravessa a névoa: ' + alvo.nome + ' não sofre dano.', 'info'); return false; }
       if (tipo === 'Fogo' || tipo === 'Ácido') alvo.trollSuspenso = true;
-      for (const x of usa(alvo, 'grito')) if (!alvo.gritou) { alvo.gritou = true; this.msg('O ' + x.nome + ' de ' + alvo.nome + ' solta um grito que se ouve a 90 m.', 'erro'); }
+      for (const x of usa(alvo, 'grito')) if (!alvo.gritou) { alvo.gritou = true; this.msg('O ' + x.nome + ' de ' + alvo.nome + ' solta um grito que se ouve a 90 m, e ' + alvo.nome + ' fica Surdo por 3 rodadas.', 'erro'); alvo.cond.surdo = { rodadas: 3 }; }
     }
     return danoB.call(this, alvo, n, tipo, fonte);
   };
@@ -436,9 +438,9 @@
       if (!u.pj || u.ajudante || !u.vivo) continue;
       const l = usa(u, 'imune').flatMap(x => x.imune).concat(u.cond.semMedo ? ['assustado', 'apavorado'] : [], usa(u, 'seco').length ? ['encharcado'] : []);
       for (const k of l) {
-        if (!u.cond[k]) continue;
+        if (!u.cond[k] || k === 'caido' && u.inconsciente) continue;
         delete u.cond[k]; if (k === 'dormindo' || u.dormindo && l.includes('dormindo')) { u.dormindo = false; u.inconsciente = false; }
-        this.msg(u.nome + ' é imune: o efeito (' + k + ') não pega.', 'info');
+        this.msg(u.nome + ' é imune: o efeito (' + (k === 'caido' ? 'Caído' : k) + ') não pega.', 'info');
       }
       if (u.dormindo && l.includes('dormindo')) { u.dormindo = false; u.inconsciente = false; this.msg(u.nome + ' não é afetado pelo sono.', 'info'); }
     }
@@ -664,6 +666,15 @@
   // A magia em curso fica anotada também quando quem conjura é um inimigo (Torre Interior)
   const efeitoB = B.efeitoMagia;
   B.efeitoMagia = function (u, id) { const antes = this.magiaAtual; this.magiaAtual = id; try { return efeitoB.apply(this, arguments); } finally { this.magiaAtual = antes; } };
+
+  // Último Muro de Hadrik: o escudo ressoa e ensurdece quem errou
+  B.aoErrar = function (u, alvo) {
+    if (!alvo.pj || alvo.ajudante || !usa(alvo, 'ressoa').length || u.lado === alvo.lado) return;
+    u.cond.surdo = { rodadas: Math.max(this.fase === u.lado ? 2 : 1, (u.cond.surdo && u.cond.surdo.rodadas) || 0) }; this.msg('  O escudo de ' + alvo.nome + ' ressoa, e ' + u.nome + ' fica Surdo por 1 rodada (Último Muro de Hadrik).', 'info'); this.ev({ tipo: 'estado', id: u.id });
+  };
+  // Gazela de Prata: só para subir, não para nadar
+  const subirB = B.bonusSubir;
+  B.bonusSubir = function (u, nado) { return subirB.call(this, u) + (nado ? 0 : soma(u, 'subir')); };
 
   /* Lente de Edmund: a até 18 m, o portador enxerga inimigos Ocultos ou invisíveis e os aponta ao grupo; as cópias de Espelho Falso não o enganam. */
   B.lenteDeEdmund = function () {

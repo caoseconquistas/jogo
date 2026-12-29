@@ -523,7 +523,7 @@
     if (atq.modo === 'corpo') { if (dist > atq.alcHex) return 'fora de alcance'; }
     else {
       if (dist > atq.alcHex * 2) return 'fora de alcance';
-      if (!this.veAlvo(u, alvo)) return 'sem linha de visão';
+      if (!this.veAlvo(u, alvo) && !(atq.arma && atq.arma.furaPedra)) return 'sem linha de visão';
     }
     if (u.pj && u.equip.arma && CC.ARMAS[u.equip.arma].recarga && u.recarregando) return 'recarregando';
     if (u.pj && !u.forma && !u.ajudante && atq.arma && atq.arma.mao === 2 && (u.cond.preso || u.cond.agarrado)) return 'Preso ou Agarrado: só armas de uma mão';
@@ -555,6 +555,7 @@
     const info = '[d20 ' + r.rolls.join('/') + (bonus >= 0 ? '+' : '') + bonus + '=' + total + ' vs CA ' + ca + (adv && !dis ? ', vantagem' : dis && !adv ? ', desvantagem' : '') + (alt ? ', ' + (alt > 0 ? '+2 de cima' : '−2 de baixo') : '') + ']';
     if (!acerta) {
       this.msg(u.nome + ' ataca ' + alvo.nome + ' com ' + atq.nome + ' e erra. ' + info, 'erro');
+      if (this.aoErrar) this.aoErrar(u, alvo);
       this.ev({ tipo: 'ataque', de: u.id, para: alvo.id, acertou: false, modo: atq.modo });
       return { acertou: false };
     }
@@ -1802,7 +1803,7 @@
       const dd = s === 1 ? 1 : s === 2 ? 2 : 4, raio = s === 1 ? 1 : s === 2 ? 2 : 3;
       const dano = dadosTxt(dd, 6); this.msg('  Dano da magia: ' + dano + ' de trovejante.', 'info'); this.fx('onda', null, null, '#e0e0ff', { ponto, raio, choque: true, faixas: CC.faixasArea('estrondo', s) });
       for (const x of this.unidades.filter(x => this.naMesa(x) && this.naExplosao(x, ponto, raio))) {
-        const falhou = danoRes(this, u, x, dano, 'Trovejante', ['fort', 'metade']); if (falhou && this.naMesa(x) && x.vivo) x.cond.surdo = 'x';
+        const falhou = danoRes(this, u, x, dano, 'Trovejante', ['fort', 'metade']); if (falhou && this.naMesa(x) && x.vivo) x.cond.surdo = { rodadas: 10 };
       }
     },
     castigo(u, alvo, s) {
