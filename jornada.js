@@ -58,14 +58,53 @@
   const FRIO = /(covil|estepe)/, CALOR = /(alto|forja)/;
   CC.terrenosDaViagem = function (destino) {
     const l = [];
-    for (const t of CC.rota(destino) || []) CC.terrenoDaTrilha(t.p, t.q, t.n).forEach(x => l.push(Object.assign({ p: t.p, q: t.q }, x)));
+    for (const t of CC.rota(destino) || []) l.push(lugarDo(t.p, t.q));
     const n = CC.diasAte(destino);
     return Array.from({ length: n }, (_, i) => l[Math.floor(i * l.length / n)] || { t: 'planicie', l: 'estrada' });
   };
+
+  /* ================= paradas da trilha ================= */
+  // Cada dia de viagem termina num ponto do mapa. As trilhas longas são divididas em trechos de um dia, com uma parada entre eles.
+  CC.TRILHAS = CC.CAMINHOS; CC.PARADAS = {};
+  const TRECHO = {};   // 'p|q' de um dia: trilha de origem, número do dia e terreno
+  CC.CAMINHOS = [];
+  // quanto cada trilha se curva, para as paradas de trilhas vizinhas não se encostarem
+  const CURVA = { 'vila-terror': .15, 'vila-pantano': -.3, 'bandidos-terror': .1, 'terror-goblinoides': .1, 'goblinoides-pantano': .3, 'oldtown-cinzas': .2, 'oldtown-colmeal': -.1, 'colmeal-celeiros': -.2, 'colmeal-fadas': .15, 'colmeal-tumulos': -.05 };
+  // ponto da curva da trilha, de 0 (primeiro lugar) a 1 (segundo)
+  const naCurva = (a, b, t) => {
+    const c = CURVA[a + '-' + b] || .05, p = CC.ponto(a), q = CC.ponto(b), mx = (p.x + q.x) / 2 + (q.y - p.y) * c, my = (p.y + q.y) / 2 - (q.x - p.x) * c, u = 1 - t;
+    return { x: u * u * p.x + 2 * u * t * mx + t * t * q.x, y: u * u * p.y + 2 * u * t * my + t * t * q.y };
+  };
+  for (const [a, b, n] of CC.TRILHAS) {
+    const ter = CC.terrenoDaTrilha(a, b, n), nos = [a];
+    for (let i = 1; i < n; i++) {
+      const id = a + '~' + b + '~' + i, z = naCurva(a, b, i / n), l = ter[i - 1];
+      CC.PARADAS[id] = { id, nome: l.t === 'mar' ? 'Mar aberto' : 'Trilha', parada: true, terreno: l, x: z.x, y: z.y }; nos.push(id);
+    }
+    nos.push(b);
+    for (let i = 0; i < n; i++) { CC.CAMINHOS.push([nos[i], nos[i + 1], 1]); TRECHO[nos[i] + '|' + nos[i + 1]] = { a, b, i, n, l: ter[i] }; }
+  }
+  const pontoP = CC.ponto, concluidaP = CC.concluida;
+  CC.ponto = id => CC.PARADAS[id] || pontoP(id);
+  CC.concluida = id => !!CC.PARADAS[id] || concluidaP(id);
+  const trechoDe = (p, q) => { const r = TRECHO[p + '|' + q]; if (r) return { t: r, inv: false }; const s = TRECHO[q + '|' + p]; return s ? { t: s, inv: true } : null; };
+  // lugar no mapa entre dois pontos vizinhos, de 0 a 1
+  CC.entrePontos = (p, q, f) => { const { t, inv } = trechoDe(p, q); return naCurva(t.a, t.b, (t.i + (inv ? 1 - f : f)) / t.n); };
+  const lugarDo = (p, q) => { const { t, inv } = trechoDe(p, q); return Object.assign(inv ? { p: t.b, q: t.a } : { p: t.a, q: t.b }, t.l); };
+  // o que se vê do terreno de um ponto do mapa, sem dizer se ali há uma aventura
+  CC.terrenoVisto = id => { const c = CC.CAMINHOS.find(c => c[1] === id || c[0] === id), l = CC.PARADAS[id] ? CC.PARADAS[id].terreno : lugarDo(c[0], c[1]); return l.t === 'mar' ? 'mar' : CC.TERRENOS[l.t].nome; };
+  // os trechos andados até o fim do dia i, numa viagem de n dias e t trechos (o Passo do Peregrino anda mais de um por dia)
+  const ateODia = (i, n, t) => Math.ceil(i * t / n);
+  CC.diasDaViagem = function (destino) {
+    const rota = CC.rota(destino) || [], n = CC.diasAte(destino), alto = /^(montanhas|alto|minas|agulhas|porta|forja)$/;
+    return Array.from({ length: n || 0 }, (_, i) => { const t = rota[Math.floor(i * rota.length / n)], o = lugarDo(t.p, t.q); return { montanha: alto.test(o.p) || alto.test(o.q), daVila: CC.diasEntre('vila', t.q) }; });
+  };
+
   // terreno em volta de um lugar do mapa (acampamento)
   const DE_BIOMA = { caverna: M, montanha: M, ruina: P, praia: L, mar: L, pantano: PA, deserto: D, campo: P, floresta: F, cemiterio: P, estepe: ES, vulcao: V, neve: N };
   const DE_PONTO = { floresta: F, alto: M, montanhas: M, bandidos: P, goblinoides: F, terror: P, pantano: PA };
   CC.terrenoDe = function (id) {
+    if (CC.PARADAS[id]) return Object.assign({ p: id, q: id }, CC.PARADAS[id].terreno);
     const p = CC.ponto(id), t = DE_PONTO[id] || DE_BIOMA[p && p.bioma] || P;
     return { t, l: p && p.bioma === 'ruina' ? 'ruina' : 'ermos', p: id, q: id };
   };
@@ -89,7 +128,7 @@
 
   /* Uma rolagem de 1d6 por dia. Num 1 há um encontro; nos ermos, um terço dos encontros é uma situação, sem combate de início. */
   CC.rolarDia = function (lugar) {
-    if (E.semRastro > 0 || d(6) !== 1) return null;
+    if (lugar.t === 'mar' || E.semRastro > 0 || d(6) !== 1) return null;
     if (E.oculto > 0 && d(6) <= 3) return null;
     if (d(3) === 1 && CC.sortearEvento) { const ev = CC.sortearEvento('ermos', lugar); if (ev) return { evento: ev.id, terreno: lugar }; }
     const enc = CC.sortearEncontro(lugar);
@@ -97,21 +136,22 @@
   };
 
   /* ---------- a viagem, um dia por vez ---------- */
-  // viajar() para no dia do encontro. seguirViagem() continua de onde parou. O grupo só muda de lugar na chegada.
-  const noMar = id => id === 'mar' || id === 'ilha';
+  // viajar() para no dia do encontro. seguirViagem() continua de onde parou. O grupo termina cada dia num ponto da trilha.
+  // Numa aventura ainda não encontrada, a viagem acaba: `descoberta` traz o id do lugar.
   let curso = null;
   CC.viagemEmCurso = () => curso;
   CC.viajar = function (destino, modo, quem) {
     const imp = CC.impedeViajar(destino, modo); if (imp) return { ok: false, txt: imp };
     CC.destinoRetorno();   // anota o templo do lugar de onde o grupo sai
-    curso = { destino, modo, quem, i: 0, n: CC.diasAte(destino), dias: CC.diasDaViagem(destino), terrenos: CC.terrenosDaViagem(destino), porMar: noMar(destino) || noMar(CC.local) };
+    if (!CC.PARADAS[CC.local] && !CC.CIDADES[CC.local]) CC.descobertas[CC.local] = true;
+    curso = { destino, modo, quem, i: 0, n: CC.diasAte(destino), dias: CC.diasDaViagem(destino), terrenos: CC.terrenosDaViagem(destino), nos: [CC.local].concat(CC.rota(destino).map(t => t.q)), no: 0 };
     return CC.seguirViagem();
   };
   CC.seguirViagem = function () {
     const c = curso; if (!c) return { ok: false, txt: 'Não há viagem em curso.' };
-    const rel = []; let achado = null;
+    const rel = [], de = c.no; let achado = null, descoberta = null;
     while (c.i < c.n && !achado) {
-      const i = ++c.i, lugar = c.terrenos[i - 1], mar = c.porMar || lugar.t === 'mar';
+      const i = ++c.i, lugar = c.terrenos[i - 1], mar = lugar.t === 'mar';
       if (c.modo === 'terra' && !mar) {
         const bt = CC.batedor(c.quem, c.destino), itens = CC.itensDeViagem(bt.e, c.dias[i - 1]), r = d(6) + d(6) + d(6), tot = r + bt.bonus + itens.length, cd = CC.TERRENOS[lugar.t].cd;
         if (itens.length) rel.push('Dia ' + i + ': ' + bt.e.nome + ' soma +' + itens.length + ' (' + itens.join(' e ') + ').');
@@ -125,14 +165,15 @@
       rel.push(...CC.pagarSalarios(1));
       CC.dia++;
       if (!mar) achado = CC.rolarDia(lugar);
+      // o grupo avança pela trilha e para se achar uma aventura
+      const alvo = ateODia(i, c.n, c.nos.length - 1);
+      while (c.no < alvo) { const id = c.nos[++c.no]; CC.veioDe = c.nos[c.no - 1]; const nova = !CC.descoberta(id) && !CC.concluida(id); CC.local = id; if (nova) { CC.descobertas[id] = true; descoberta = id; c.n = i; break; } }
       CC.passarDia();
     }
     secar();
-    const res = { ok: true, txt: rel.join(' '), dias: c.n, dia: c.i, encontro: achado && achado.enc, evento: achado && achado.evento, terreno: achado && achado.terreno, chegou: false };
+    const res = { ok: true, txt: rel.join(' '), dias: c.n, dia: c.i, encontro: achado && achado.enc, evento: achado && achado.evento, terreno: achado && achado.terreno, chegou: false, descoberta, caminho: c.nos.slice(de, c.no + 1) };
     if (c.i >= c.n) {
-      const rota = CC.rota(c.destino);
-      if (rota && rota.length) CC.veioDe = rota[rota.length - 1].p;
-      CC.local = c.destino; res.chegou = true;
+      res.chegou = true;
       if (!achado) curso = null;
     }
     return res;
@@ -147,8 +188,16 @@
   CC.retornar = function () { const id = CC.destinoRetorno(); CC.local = id; CC.veioDe = null; CC.fimDaViagem(); return id; };
   CC.EF_CIDADE.palavra_de_retorno = () => 'O grupo desaparece e reaparece em ' + CC.CIDADES[CC.retornar()].nome + '.';
   const extraR = CC.estadoExtra, restR = CC.restaurarExtra;
-  CC.estadoExtra = () => Object.assign(extraR ? extraR() : {}, { ultimoTemplo: CC.destinoRetorno() });
-  CC.restaurarExtra = x => { if (restR) restR(x); ultimoTemplo = CC.temTemplo(x.ultimoTemplo) ? x.ultimoTemplo : 'vila'; };
+  CC.estadoExtra = () => Object.assign(extraR ? extraR() : {}, { ultimoTemplo: CC.destinoRetorno(), descobertas: CC.descobertas });
+  CC.restaurarExtra = x => { if (restR) restR(x); ultimoTemplo = CC.temTemplo(x.ultimoTemplo) ? x.ultimoTemplo : 'vila';
+    CC.descobertas = Object.assign({}, x.descobertas);
+    // jogo salvo antes das paradas: o grupo veio de um lugar que hoje fica a mais de um dia
+    if (CC.veioDe && !trechoDe(CC.veioDe, CC.local)) {
+      const v = CC.veioDe, t = CC.TRILHAS.find(([a, b]) => a === v && b === CC.local || b === v && a === CC.local);
+      if (!CC.PARADAS[v] && !CC.CIDADES[v]) CC.descobertas[v] = true;
+      CC.veioDe = t ? t[0] + '~' + t[1] + '~' + (t[1] === CC.local ? t[2] - 1 : 1) : null;
+    }
+  };
   const juntar = l => l.length > 2 ? l.slice(0, -1).join(', ') + ' e ' + l[l.length - 1] : l.join(' e ');
   const secar = () => { for (const e of CC.ELENCO) e.encharcado = false; };
 

@@ -785,10 +785,27 @@
   /* ---------- mapa de Edrath ---------- */
   const mundo = $('mundo'); let pontoSel = null;
   function desenharPinos() {
-    $('pinos').innerHTML = (UI.trilhas ? UI.trilhas() : '') + CC.PONTOS.map(p => { const dom = CC.dominioDe(p.id), feito = !!(CC.concluidas || {})[p.id], fech = !!CC.bloqueioDeViagem(p.id), nv = String(p.nivel || '').split(' ')[0];
+    $('pinos').innerHTML = (UI.trilhas ? UI.trilhas() : '') + CC.PONTOS.filter(p => CC.descoberta(p.id)).map(p => { const dom = CC.dominioDe(p.id), feito = !!(CC.concluidas || {})[p.id], fech = !!CC.bloqueioDeViagem(p.id), nv = String(p.nivel || '').split(' ')[0];
       return '<g class="pino av' + (pontoSel === p ? ' sel' : '') + (dom ? ' feito dom' : feito ? ' feito' : fech ? ' fech' : '') + '" data-id="' + p.id + '" transform="translate(' + p.x + ' ' + p.y + ')"><title>' + (dom ? 'Domínio: ' + dom.nome : p.nome) + (!dom && p.nivel ? ' — nível ' + p.nivel : '') + (dom ? '' : feito ? ' (concluída)' : fech ? ' (fechada)' : '') + '</title><g class="esc"><path class="sombraP" d="M-9 2a9 3.5 0 0 0 18 0a9 3.5 0 0 0 -18 0z"/><path class="escd" d="M-13 -34h26v15q0 13 -13 19q-13 -6 -13 -19z"/><path class="fil" d="M-10 -31h20v12q0 10 -10 15.4q-10 -5.4 -10 -15.4z"/>' + (dom ? UI.torrePino(dom) : '<text class="nv" x="0" y="-15">' + (feito ? '✓' : nv) + '</text>') + '<text class="nom" x="17" y="-13">' + (dom ? dom.nome : p.nome) + '</text></g></g>'; }).join('');
     if (UI.mapa) UI.mapa.atualizar();
-    $('pinos').querySelectorAll('.pino[data-id]').forEach(g => g.onclick = () => { pontoSel = CC.PONTOS.find(p => p.id === g.dataset.id); UI.ponto = pontoSel; UI.aventura = null; UI.etapa = null; $('viajar').disabled = true; desenharPinos(); listaAventuras(); });
+    botaoViajar();
+  }
+  // Um clique em qualquer ponto do mapa (cidade, aventura conhecida ou parada da trilha) escolhe o destino. O ouvinte fica no mapa, que não se refaz.
+  function escolherDestino(id) {
+    UI.destino = id; pontoSel = CC.PONTOS.find(p => p.id === id && CC.descoberta(id)) || null; UI.ponto = pontoSel; UI.aventura = null; UI.etapa = null; UI.relato = '';
+    desenharPinos(); listaAventuras();
+  }
+  $('mapaSvg').addEventListener('click', ev => {
+    let g = ev.target.closest('.pino'); if (!g || UI.andando) return;
+    // áreas de toque sobrepostas: vale a parada mais próxima do clique
+    if (g.classList.contains('parada') && ev.clientX) { let m = 1e9; for (const x of $('pinos').querySelectorAll('.pino.parada')) { const c = x.querySelector('.pt').getBoundingClientRect(), z = Math.hypot(c.left + c.width / 2 - ev.clientX, c.top + c.height / 2 - ev.clientY); if (z < m) { m = z; g = x; } } }
+    escolherDestino(g.dataset.id);
+  });
+  // VIAJAR leva ao destino escolhido. Se o grupo já está nele, o botão entra na cidade ou na batalha escolhida.
+  function botaoViajar() {
+    const b = $('viajar'), id = UI.destino, aqui = id === CC.local, cidade = CC.CIDADES[id];
+    b.textContent = aqui && (cidade || pontoSel && !CC.dominioDe(id)) ? 'ENTRAR' : 'VIAJAR';
+    b.disabled = !id || (aqui ? !(cidade || UI.aventura) : !!CC.bloqueioDeViagem(id));
   }
   const rostos = {};
   function rostosDe(a) {   // retratos dos inimigos da batalha
@@ -797,15 +814,24 @@
     return rostos[a.id] = '<div class="rostos">' + Object.values(c).slice(0, 5).map(x => '<div title="' + CC.mon(x.u.monstroId).nome + '">' + CC.VIS.retratoU(x.u) + (x.n > 1 ? '<em>' + x.n + '</em>' : '') + '</div>').join('') + '</div>';
   }
   function listaAventuras() {
-    $('avens').innerHTML = ''; $('listaT').textContent = pontoSel ? pontoSel.nome : 'Aventuras Disponíveis';
-    $('listaSub').textContent = pontoSel ? (pontoSel.nivel ? 'Para o nível ' + pontoSel.nivel + '. ' : '') + (CC.bloqueioDeViagem(pontoSel.id) ? CC.bloqueioDeViagem(pontoSel.id) + ' ' : CC.diasAte(pontoSel.id) ? 'A ' + CC.diasAte(pontoSel.id) + ' dia(s) de trilha daqui. ' : '') + pontoSel.resumo : 'Selecione um ponto no mapa.';
+    $('avens').innerHTML = ''; botaoViajar();
+    const outro = !pontoSel && UI.destino && CC.ponto(UI.destino);
+    if (outro) {   // cidade, parada ou lugar ainda não visitado: os dois últimos aparecem iguais
+      const c = CC.CIDADES[UI.destino], n = CC.diasAte(UI.destino), ter = c ? '' : CC.terrenoVisto(UI.destino);
+      $('listaT').textContent = c ? c.nome : ter === 'mar' ? 'Mar aberto' : 'Trilha';
+      $('listaSub').textContent = (UI.destino === CC.local ? 'O grupo está aqui. ' : n === null ? CC.bloqueioDeViagem(UI.destino) + ' ' : 'A ' + n + ' dia(s) de trilha daqui. ') + (c ? c.desc || '' : ter === 'mar' ? '' : 'Terreno: ' + ter + '.');
+      if (UI.relato && UI.destino === CC.local) $('avens').innerHTML = '<div class="relato">' + UI.relato + '</div>';
+      return;
+    }
+    $('listaT').textContent = pontoSel ? pontoSel.nome : 'Edrath';
+    $('listaSub').textContent = pontoSel ? (pontoSel.nivel ? 'Para o nível ' + pontoSel.nivel + '. ' : '') + (CC.bloqueioDeViagem(pontoSel.id) ? CC.bloqueioDeViagem(pontoSel.id) + ' ' : CC.diasAte(pontoSel.id) ? 'A ' + CC.diasAte(pontoSel.id) + ' dia(s) de trilha daqui. ' : '') + pontoSel.resumo : 'Escolha no mapa a cidade ou o ponto da trilha aonde ir.';
     if (!pontoSel) return;
     if (UI.painelDominio(pontoSel, $('avens'), $('listaT'), $('listaSub'))) return;
     pontoSel.batalhas.forEach((a, i) => {
       const lib = CC.batalhaLiberada(pontoSel, i), venc = CC.batalhaVencida(pontoSel, i);
       const d = document.createElement('div'); d.className = 'aven' + (UI.aventura === a ? ' sel' : '') + (lib ? '' : ' trav');
       d.innerHTML = '<b>' + a.nome + (venc ? ' ✔' : lib ? '' : ' 🔒') + '</b><span>' + a.resumo + (venc ? ' (vencida)' : lib ? '' : ' (vença a batalha anterior)') + '</span>' + rostosDe(a);
-      if (lib) d.onclick = () => { UI.aventura = a; UI.etapa = i; listaAventuras(); $('viajar').disabled = !!CC.bloqueioDeViagem(pontoSel.id); };
+      if (lib) d.onclick = () => { UI.aventura = a; UI.etapa = i; listaAventuras(); };
       $('avens').appendChild(d);
     });
   }
@@ -818,7 +844,7 @@
     $('avbSim').onclick = () => { $('avb').style.display = 'none'; entrar(); };
     $('avbNao').onclick = () => { $('avb').style.display = 'none'; };
   };
-  function voltarMapa() { UI.aventura = null; UI.etapa = null; $('viajar').disabled = true; desenharPinos(); listaAventuras(); mostrar('mundo'); }
+  function voltarMapa() { escolherDestino(pontoSel || UI.destino && UI.destino !== CC.local && !CC.CIDADES[UI.destino] ? UI.destino : CC.local); mostrar('mundo'); }
   $('fimM').onclick = () => {
     if (UI.gameOver) { location.reload(); return; }
     const p = UI.ponto, ultimo = CC.PONTOS[CC.PONTOS.length - 1], antes = !!(CC.concluidas || {})[ultimo.id];
@@ -1358,7 +1384,7 @@
   $('btnFicha').onclick = () => { $('fichaG').style.display = 'flex'; fichaG(); };
   $('fgFechar').onclick = () => { $('fichaG').style.display = 'none'; if (telaAtual === 'taverna') taverna(); else if (telaAtual === 'ferraria') ferraria(); else if (telaAtual === 'estalagem') estalagem(); else if (telaAtual === 'templo') templo(); };
 
-  Object.assign(UI, { atualizarEstalagem: () => estalagem(), mostrar, cidade, voltarMapa, desenharPinos, listaAventuras, novaBatalha, escolher, nomesClasse: NOMES_CL, telaAtual: () => telaAtual,
+  Object.assign(UI, { atualizarEstalagem: () => estalagem(), mostrar, cidade, voltarMapa, escolherDestino, desenharPinos, listaAventuras, novaBatalha, escolher, nomesClasse: NOMES_CL, telaAtual: () => telaAtual,
     continuar: () => { if (CC.carregar()) { tvSel = null; fgSel = (CC.ELENCO.find(e => e.principal) || CC.ELENCO[0]).id; mostrar(CC.cidadeAtual() ? 'cidade' : 'mundo'); if (CC.cidadeAtual()) cidade(); else voltarMapa(); } } });
   desenharPinos(); listaAventuras(); ajustar(); UI.b = null; requestAnimationFrame(desenhar);
   mostrar('titulo');

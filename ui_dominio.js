@@ -91,7 +91,7 @@
       (imp ? '<div class="av">' + imp + '</div>' : '') + '<div class="rod">' + (longe && !CC.bloqueioDeViagem(p.id) ? '<button data-v>Viajar até lá</button>' : '') + '<button data-s' + (imp ? ' disabled' : '') + '>Construir</button><button data-x>Voltar</button></div>');
     M.liga('[data-x]', fechar);
     M.liga('[data-v]', () => UI.viagem(p.id, () => { UI.atualizarMapa(); UI.listaAventuras(); telaConverter(p, CC.impedeConverter(p.id)); }));
-    M.liga('[data-s]', () => { const r = CC.converterEmDominio(p.id); som(r.ok ? 'moeda' : 'erro'); UI.aventura = null; UI.etapa = null; $('viajar').disabled = true; UI.atualizarMapa(); UI.listaAventuras(); M.aviso('Domínio', r.txt); });
+    M.liga('[data-s]', () => { const r = CC.converterEmDominio(p.id); som(r.ok ? 'moeda' : 'erro'); UI.aventura = null; UI.etapa = null; UI.atualizarMapa(); UI.listaAventuras(); M.aviso('Domínio', r.txt); });
   }
   $('mundo').insertAdjacentHTML('beforeend', '<button id="btnDom">Entrar no domínio</button>');
   UI.botaoDominio = () => { const b = $('btnDom'); if (!b) return; const x = CC.dominioDe(CC.local); b.style.display = x ? 'block' : 'none'; if (x) { b.textContent = x.tipo ? 'Entrar no domínio' : 'Ver a obra'; b.style.bottom = x.tipo ? '92px' : '146px'; } };   // em obras, o grupo ainda acampa
@@ -233,7 +233,7 @@
   const oculto = id => !$(id) || $(id).style.display === 'none' || !$(id).style.display;
   setInterval(() => {
     if (!(CC.avisosDominio.length || CC.invasoes.length)) return;
-    if (/^(batalha|titulo|selecao)$/.test(UI.telaAtual()) || M.aberto() || UI.pendente || CC.viagemEmCurso() || !oculto('guilda') || !oculto('fichaG') || !oculto('desfecho') || !oculto('lvl')) return;
+    if (/^(batalha|titulo|selecao)$/.test(UI.telaAtual()) || M.aberto() || UI.pendente || UI.andando || CC.viagemEmCurso() || !oculto('guilda') || !oculto('fichaG') || !oculto('desfecho') || !oculto('lvl')) return;
     if (CC.avisosDominio.length) {
       const t = CC.avisosDominio.splice(0).join('<br><br>');
       if (UI.telaAtual() === 'mundo') { UI.atualizarMapa(); UI.listaAventuras(); }

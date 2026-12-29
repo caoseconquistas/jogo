@@ -18,6 +18,9 @@
   #btnBest, #btnAcampar, #btnMagias { position:absolute; right:14px; z-index:3; padding:10px 22px; font:700 17px Georgia,serif; color:#f2dfae; background:linear-gradient(#4a3010,#2a1a08); border:2px solid #c9a44c; border-radius:4px; cursor:pointer; }
   #btnBest { top:66px; } #btnAcampar { top:118px; }
   #mundoOnde { position:absolute; right:14px; bottom:18px; padding:8px 14px; background:#1c130dee; border:2px solid #8a6a2f; border-radius:4px; color:#e9d9b4; font-size:14px; max-width:340px; z-index:3; }
+  .pino.parada .toque { fill:transparent; } .pino.parada .pt { fill:#e8d7a8; stroke:#4d2c10; stroke-width:2; } .pino.parada:hover .pt { fill:#fff4c8; r:6.5px; } .pino.parada.sel .pt { fill:#c0301e; stroke:#fff4c8; r:7px; } .pino.parada.fech { opacity:.5; }
+  #mundo.longe .pino.parada:not(.sel) .pt { r:3.2px; stroke-width:1.2px; } #pinos path.rota { fill:none; stroke:#c0301e; stroke-width:4; stroke-linecap:round; opacity:.75; } .pino.vila.sel rect, .pino.vila.sel path { stroke:#fff; stroke-width:3px; }
+  #tokenMapa { position:absolute; left:0; top:0; pointer-events:none; will-change:transform; } #mundo.andando { pointer-events:none; } .relato { font-size:14px; line-height:1.5; color:#d8c493; }
   #mundo .pino.vila.outra text, #mundo.longe .pino.vila.outra text { display:block; text-anchor:start; transform:none; }
   #cidExtra { position:absolute; left:22px; top:16px; display:flex; gap:10px; z-index:3; } #cidExtra .bt { font-size:17px; padding:9px 18px; }
   .best-stats { display:grid; grid-template-columns:repeat(4,1fr); gap:6px 14px; font-size:15px; } .best-stats b { color:#e0b860; font-weight:normal; display:block; font-size:12px; }
@@ -54,26 +57,28 @@
   }
 
   /* ---------- mapa: trilhas, lugar do grupo, viagem ---------- */
+  const linha = (p, q, n) => { let s = ''; for (let i = 0; i <= n; i++) { const z = CC.entrePontos(p, q, i / n); s += (i ? 'L' : 'M') + z.x.toFixed(2) + ' ' + z.y.toFixed(2); } return s; };
   UI.trilhas = function () {
     let s = '';
-    for (const [a, b] of CC.CAMINHOS) {
-      const p = CC.ponto(a), q = CC.ponto(b), mx = (p.x + q.x) / 2 + (q.y - p.y) * .05, my = (p.y + q.y) / 2 - (q.x - p.x) * .05;
-      s += '<path class="trilha" d="M' + p.x + ' ' + p.y + ' Q' + mx + ' ' + my + ' ' + q.x + ' ' + q.y + '" fill="none" stroke="#4d2c10" stroke-width="2.5" stroke-dasharray="2 7" stroke-linecap="round"/>';
-    }
-    for (const v of Object.values(CC.CIDADES)) s += '<g class="pino vila' + (v.id === 'vila' ? '' : ' outra') + '" data-vila="' + v.id + '" transform="translate(' + v.x + ' ' + v.y + ')"><g class="esc"><rect x="-11" y="-9" width="22" height="18" fill="#5a4730" stroke="#f2dfae" stroke-width="2"/><path d="M-14 -9l14 -13 14 13z" fill="#7a1d12" stroke="#f2dfae" stroke-width="1.5"/><text x="19" y="6">' + v.nome + '</text></g></g>';
-    const aqui = CC.ponto(CC.local);
-    s += '<g transform="translate(' + aqui.x + ' ' + aqui.y + ')" style="pointer-events:none"><g class="esc"><circle cx="0" cy="-31" r="8" fill="#2b5fb3" stroke="#fff" stroke-width="2"/><path d="M-4 -24l4 8 4 -8z" fill="#2b5fb3"/></g></g>';
+    const traco = d => '<path class="trilha" d="' + d + '" fill="none" stroke="#4d2c10" stroke-width="2.5" stroke-dasharray="2 7" stroke-linecap="round"/>';
+    for (const [p, q] of CC.CAMINHOS) s += traco(linha(p, q, 6));
+    // o caminho até o destino escolhido
+    if (UI.destino && UI.destino !== CC.local) for (const t of CC.rota(UI.destino) || []) s += '<path class="trilha rota" d="' + linha(t.p, t.q, 6) + '"/>';
+    // paradas de cada dia; o lugar com uma aventura ainda não encontrada aparece como as outras
+    for (const x of Object.values(CC.PARADAS).concat(CC.PONTOS.filter(p => !CC.descoberta(p.id))))
+      s += '<g class="pino parada' + (UI.destino === x.id ? ' sel' : '') + (CC.bloqueioDeViagem(x.id) ? ' fech' : '') + '" data-id="' + x.id + '" transform="translate(' + x.x + ' ' + x.y + ')"><g class="esc"><circle class="toque" r="13"/><circle class="pt" r="5"/></g></g>';
+    for (const v of Object.values(CC.CIDADES)) s += '<g class="pino vila' + (v.id === 'vila' ? '' : ' outra') + (UI.destino === v.id ? ' sel' : '') + '" data-id="' + v.id + '" transform="translate(' + v.x + ' ' + v.y + ')"><g class="esc"><rect x="-11" y="-9" width="22" height="18" fill="#5a4730" stroke="#f2dfae" stroke-width="2"/><path d="M-14 -9l14 -13 14 13z" fill="#7a1d12" stroke="#f2dfae" stroke-width="1.5"/><text x="19" y="6">' + v.nome + '</text></g></g>';
     return s;
   };
   function atualizarMapa() {
     UI.desenharPinos();
-    $('pinos').querySelectorAll('[data-vila]').forEach(g => { g.onclick = () => irPara(g.dataset.vila); });
-    const perto = maisPerto();
-    $('btnTav').textContent = CC.cidadeAtual() ? 'Entrar em ' + CC.cidadeAtual().nome : 'Ir a ' + CC.ponto(perto).nome;
-    $('btnAcampar').style.display = CC.cidadeAtual() || CC.dominioPronto(CC.local) ? 'none' : 'block';
+    const cid = CC.cidadeAtual(), x = CC.ponto(CC.local);
+    $('btnTav').style.display = cid ? 'block' : 'none'; if (cid) $('btnTav').textContent = 'Entrar em ' + cid.nome;
+    $('btnAcampar').style.display = cid || CC.dominioPronto(CC.local) ? 'none' : 'block';
     UI.botaoDominio();
+    if (UI.token && !UI.andando) UI.token.em(CC.local);
     const aj = grupo().reduce((s, e) => s + (e.ajudantes || []).length, 0);
-    $('mundoOnde').innerHTML = 'Dia ' + CC.dia + ' · o grupo está em <b>' + (CC.dominioDe(CC.local) || CC.ponto(CC.local)).nome + '</b><br>Rações: ' + CC.racoesDoGrupo() + ' · aventureiros: ' + grupo().length + (aj ? ' · ajudantes: ' + aj : '');
+    $('mundoOnde').innerHTML = 'Dia ' + CC.dia + ' · o grupo está ' + (x.parada ? (x.nome === 'Trilha' ? 'na <b>trilha</b> (' + CC.terrenoVisto(x.id) + ')' : 'em <b>mar aberto</b>') : 'em <b>' + (CC.dominioDe(CC.local) || x).nome + '</b>') + '<br>Rações: ' + CC.racoesDoGrupo() + ' · aventureiros: ' + grupo().length + (aj ? ' · ajudantes: ' + aj : '');
   }
   const mundo = $('mundo');
   mundo.insertAdjacentHTML('beforeend', '<button id="btnBest">Bestiário</button><button id="btnMagias">Conjurar magias</button><button id="btnAcampar">Acampar (descanso longo)</button><div id="mundoOnde"></div>');
@@ -83,27 +88,42 @@
       UI.lutar(() => CC.batalhaEncontro(enc, noite), CC.climaDoEncontro(enc.terreno), depois);
     });
   }
-  // Abre a janela de viagem até o destino e chama `chegou` quando o grupo chega.
+  // Abre a janela de viagem até o destino e chama `chegou` quando o grupo chega. Se o grupo descobre uma aventura no caminho, a viagem acaba nela.
   function viagem(destino, chegou) {
     const bloqueio = CC.bloqueioDeViagem(destino); if (bloqueio) return aviso('Caminho fechado', bloqueio);
-    const n = CC.diasAte(destino), g = grupo(), p = CC.ponto(destino), bt = CC.batedor(null, destino), dias = CC.diasDaViagem(destino);
+    const n = CC.diasAte(destino), g = grupo(), p = CC.ponto(destino), oculto = !CC.CIDADES[destino] && (p.parada || !CC.descoberta(destino)), bt = CC.batedor(null, destino), dias = CC.diasDaViagem(destino);
     if (!n) return chegou();
-    const imp = CC.impedeViajar(destino, 'racoes');
+    const imp = CC.impedeViajar(destino, 'racoes'), rumo = oculto ? 'Na trilha' : 'A caminho de ' + p.nome;
     // o que estava escolhido no mapa volta a valer quando o grupo chega, mesmo depois de um combate no caminho
-    const escolhido = { ponto: UI.ponto, aventura: UI.aventura, etapa: UI.etapa };
-    const trecho = r => {
+    const escolhido = { destino, ponto: UI.ponto, aventura: UI.aventura, etapa: UI.etapa };
+    const trecho = async r => {
+      await UI.token.andar(r.caminho);
       atualizarMapa();
+      const txt = r.txt.replace(/(Dia \d+:)/g, '<br>$1').replace(/^<br>/, '');
+      const parar = () => { CC.fimDaViagem(); UI.escolherDestino(CC.local); UI.relato = txt; UI.listaAventuras(); atualizarMapa(); };
       const seguir = () => {
+        if (r.descoberta) {
+          const a = CC.ponto(r.descoberta); parar(); if (UI.som) UI.som('vitoria');
+          return aviso(a.nome, '<b>O grupo encontrou uma aventura' + (a.nivel ? ' para o nível ' + a.nivel : '') + '.</b><br><br>' + a.resumo + '<br><br>Daqui só se segue adiante depois de concluí-la.');
+        }
         if (!r.chegou) return trecho(CC.seguirViagem());
-        CC.fimDaViagem(); Object.assign(UI, escolhido); atualizarMapa(); chegou();
+        CC.fimDaViagem(); if (oculto) return parar();
+        UI.escolherDestino(destino); Object.assign(UI, escolhido); UI.listaAventuras(); atualizarMapa(); chegou();
       };
-      aviso(r.chegou ? 'A caminho de ' + p.nome : 'A caminho de ' + p.nome + ' · dia ' + r.dia + ' de ' + r.dias, r.txt.replace(/(Dia \d+:)/g, '<br>$1'), () => {
-        if (r.encontro) encontrar(r.encontro, false, seguir);
-        else if (r.evento) UI.situacao({ evento: r.evento, terreno: r.terreno }, seguir);
+      const depois = () => {   // depois de um encontro no meio do caminho, o grupo pode ficar onde está
+        if (r.chegou || r.descoberta) return seguir();
+        atualizarMapa();
+        abrir('<h3>' + rumo + '</h3><p style="font-size:16px;line-height:1.5">Dia ' + r.dia + ' de ' + r.dias + '. O grupo pode seguir viagem ou parar neste ponto da trilha.</p><div class="rod"><button data-s>Seguir viagem</button><button data-p>Parar aqui</button></div>');
+        liga('[data-s]', () => { fechar(); seguir(); }); liga('[data-p]', () => { fechar(); parar(); });
+      };
+      if (!r.encontro && !r.evento && (oculto || r.descoberta)) return seguir();   // dia sem novidade: o relato aparece no painel
+      aviso(r.chegou || r.descoberta ? rumo : rumo + ' · dia ' + r.dia + ' de ' + r.dias, txt, () => {
+        if (r.encontro) encontrar(r.encontro, false, depois);
+        else if (r.evento) UI.situacao({ evento: r.evento, terreno: r.terreno }, depois);
         else seguir();
       });
     };
-    abrir('<h3>Viagem até ' + p.nome + '</h3><p style="font-size:15px">São ' + n + ' dia(s) de trilha. O grupo tem ' + CC.racoesDoGrupo() + ' ração(ões) para ' + g.length + ' aventureiro(s). Os ajudantes recebem o salário de cada dia.</p>' +
+    abrir('<h3>' + (oculto ? 'Viagem pela trilha' : 'Viagem até ' + p.nome) + '</h3><p style="font-size:15px">São ' + n + ' dia(s) de trilha. O grupo tem ' + CC.racoesDoGrupo() + ' ração(ões) para ' + g.length + ' aventureiro(s). Os ajudantes recebem o salário de cada dia. Se houver uma aventura desconhecida no caminho, o grupo para nela.</p>' +
       '<div class="ln"><span><b>Levar rações</b><br><small>Gasta ' + (g.length * n) + ' ração(ões).' + (imp ? ' ' + imp : '') + '</small></span><button data-m="racoes"' + (imp ? ' disabled' : '') + '>Partir</button></div>' +
       '<div class="ln"><span><b>Viver da terra</b><br><small>A cada dia, quem você escolher testa Sobrevivência; a CD depende do terreno. Passando, as rações são poupadas. Falhando, o grupo come das rações ou, sem elas, cada um perde 1d4 PV.</small><br><small>Quem faz os testes: </small><select id="vjQuem">' +
       g.map(x => { const bn = CC.batedor(x.id).bonus, obj = [...new Set(dias.flatMap(d => CC.itensDeViagem(x, d)))]; return '<option value="' + x.id + '"' + (x.id === bt.e.id ? ' selected' : '') + '>' + x.nome + ' (' + (bn >= 0 ? '+' : '') + bn + (obj.length ? '; +1 com ' + obj.join(' e ') : '') + ')</option>'; }).join('') + '</select></span><button data-m="terra">Partir</button></div>' +
@@ -116,13 +136,13 @@
   }
   UI.viagem = viagem; UI.atualizarMapa = () => atualizarMapa();
   const irPara = id => viagem(id, () => { UI.mostrar('cidade'); UI.cidade(); });
-  // o povoado em que o grupo está ou, fora deles, o de viagem mais curta
-  const maisPerto = () => CC.cidadeAtual() ? CC.local : Object.keys(CC.CIDADES).map(id => [id, CC.diasAte(id)]).filter(x => x[1] !== null).sort((a, b) => a[1] - b[1]).map(x => x[0])[0] || 'vila';
-  $('btnTav').onclick = () => irPara(maisPerto());
+  $('btnTav').onclick = () => irPara(CC.local);
   const entrarBatalha = $('viajar').onclick;
   $('viajar').onclick = () => {
-    const p = UI.ponto; if (!UI.aventura || !p) return;
-    viagem(p.id, () => { atualizarMapa(); UI.antesDaBatalha(entrarBatalha); });
+    const id = UI.destino; if (!id || UI.andando) return;
+    if (CC.CIDADES[id]) return irPara(id);
+    if (id === CC.local && !UI.aventura) return;
+    viagem(id, () => { atualizarMapa(); if (UI.aventura) UI.antesDaBatalha(entrarBatalha); });
   };
   $('btnAcampar').onclick = () => {
     const imp = CC.impedeAcampar(), g = grupo();
@@ -140,6 +160,7 @@
   UI.aoMostrar = t => {
     if (aoMostrarAnt) aoMostrarAnt(t);
     if (t === 'mundo') {
+      if (!UI.destino) UI.escolherDestino(CC.local);
       atualizarMapa();
       // depois de um combate no caminho ou numa situação, o que estava em andamento continua
       if (UI.pendente) { const f = UI.pendente; UI.pendente = null; setTimeout(f, 0); }

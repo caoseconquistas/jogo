@@ -248,13 +248,24 @@
     while (abertos.size) {
       let x = null; for (const k of abertos) if (x === null || dist[k] < dist[x]) x = k;
       abertos.delete(x);
-      for (const [p, q, n] of CC.CAMINHOS) { const y = p === x ? q : q === x ? p : null; if (y && (dist[y] === undefined || dist[x] + n < dist[y])) { dist[y] = dist[x] + n; abertos.add(y); } }
+      for (const { q: y, n } of vizinhos(x)) if (dist[y] === undefined || dist[x] + n < dist[y]) { dist[y] = dist[x] + n; abertos.add(y); }
     }
     return dist[b] || 0;
   }
   CC.diasEntre = diasEntre;
   /* Por um lugar com aventura só se passa depois de concluí-la uma vez. Até lá, o grupo chega e volta por onde veio. */
-  const vizinhos = x => CC.CAMINHOS.map(([p, q, n]) => p === x ? { p, q, n } : q === x ? { p: q, q: p, n } : null).filter(Boolean);
+  let viz = null, vizDe = null, vizN = 0;   // vizinhos de cada lugar, refeitos quando as trilhas mudam
+  const vizinhos = x => {
+    if (vizDe !== CC.CAMINHOS || vizN !== CC.CAMINHOS.length) {
+      viz = {}; vizDe = CC.CAMINHOS; vizN = vizDe.length;
+      for (const [p, q, n] of vizDe) { (viz[p] = viz[p] || []).push({ p, q, n }); (viz[q] = viz[q] || []).push({ p: q, q: p, n }); }
+    }
+    return viz[x] || [];
+  };
+  /* O mapa só mostra as aventuras que o grupo já encontrou. As outras não barram a escolha do caminho: o grupo descobre o lugar ao chegar e para ali. */
+  CC.descobertas = {};
+  CC.descoberta = id => id === CC.local || !!CC.descobertas[id] || !!CC.concluidas[id] || (CC.progresso[id] || 0) > 0;
+  const barra = id => !CC.concluida(id) && CC.descoberta(id);
   CC.concluida = id => id === 'vila' || !!CC.concluidas[id];
   function saidas(x) {
     const v = vizinhos(x);
@@ -269,7 +280,7 @@
       let x = null; for (const k of abertos) if (x === null || dist[k] < dist[x]) x = k;
       abertos.delete(x);
       if (x === destino) return ate[x];
-      if (x !== CC.local && !CC.concluida(x)) continue;   // chega-se até ali, mas não se passa
+      if (x !== CC.local && barra(x)) continue;   // chega-se até ali, mas não se passa
       for (const t of saidas(x)) if (dist[t.q] === undefined || dist[x] + t.n < dist[t.q]) { dist[t.q] = dist[x] + t.n; ate[t.q] = ate[x].concat(t); abertos.add(t.q); }
     }
     return null;
@@ -278,14 +289,13 @@
   CC.bloqueioDeViagem = function (destino) {
     if (destino === CC.local || CC.rota(destino)) return '';
     if (!CC.concluida(CC.local)) {
-      const volta = saidas(CC.local).map(t => CC.ponto(t.q).nome).join(' ou ');
-      return 'A aventura de ' + CC.ponto(CC.local).nome + ' ainda não foi concluída: daqui só se volta por onde o grupo veio (' + volta + ').';
+      return 'A aventura de ' + CC.ponto(CC.local).nome + ' ainda não foi concluída: daqui só se volta por onde o grupo veio.';
     }
     // o primeiro lugar por concluir no caminho mais curto
     let x = CC.local;
     while (x !== destino) {
       const t = vizinhos(x).find(t => t.n + diasEntre(t.q, destino) === diasEntre(x, destino)); if (!t) break;
-      x = t.q; if (x !== destino && !CC.concluida(x)) return 'O caminho passa por ' + CC.ponto(x).nome + '. Conclua essa aventura uma vez para seguir adiante.';
+      x = t.q; if (x !== destino && barra(x)) return 'O caminho passa por ' + CC.ponto(x).nome + '. Conclua essa aventura uma vez para seguir adiante.';
     }
     return 'Não há caminho aberto até lá.';
   };
