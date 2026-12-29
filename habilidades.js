@@ -345,7 +345,7 @@
     else if (cond === 'atordoado') this.atordoar(alvo, d(4));
     else if (cond === 'sangrando') { alvo.cond.sangrando = (+alvo.cond.sangrando || 0) + 1; this.msg('  ' + alvo.nome + ' fica Sangrando.', 'erro'); }
     else if (cond === 'lento') alvo.cond.lento = { rodadas: d(4) };
-    else if (cond === 'cego') alvo.cond.cego = { rodadas: d(4) };
+    else if (cond === 'cego') { if (!(alvo.cond.cego && alvo.cond.cego.perm)) alvo.cond.cego = { rodadas: d(4) }; }
     this.ev({ tipo: 'estado', id: alvo.id });
   };
   B.drenarAtributo = function (u, alvo, h) {
@@ -588,7 +588,7 @@
       if (h.olharParalisante && !x.cond.paralisado) { const t = this.salvar(x, 'von'); if (!t.ok) this.paralisar(x, d(4)); else { passou(); this.msg(x.nome + ' resiste ao olhar de ' + u.nome + '.', 'info'); } }
       if (h.olharMortal && this.temEspelho(x)) this.msg('  ' + x.nome + ' acompanha ' + u.nome + ' pelo reflexo no espelho e não sofre o Olhar mortal.', 'info');
       else if (h.olharMortal && !x.cond.atordoado) { const t = this.salvar(x, 'fort'); if (!t.ok) { this.msg(x.nome + ' falha diante do Olhar mortal de ' + u.nome + '.', 'morte'); this.atordoar(x, d(4)); const n = Math.floor(x.pv / 2); if (n) this.dano(x, n, '', u); } else { passou(); this.msg(x.nome + ' resiste ao olhar de ' + u.nome + '.', 'info'); } }
-      if (h.olharBeleza && !x.cond.cego) { const t = this.salvar(x, 'fort'); if (t.ok) passou(); else { x.cond.cego = { rodadas: 0 }; this.msg(x.nome + ' fica Cego diante da beleza de ' + u.nome + '.', 'erro'); this.ev({ tipo: 'estado', id: x.id }); } }
+      if (h.olharBeleza && !x.cond.cego) { const t = this.salvar(x, 'fort'); if (t.ok) passou(); else { x.cond.cego = { rodadas: 0, perm: true }; this.msg(x.nome + ' fica Cego diante da beleza de ' + u.nome + '.', 'erro'); this.ev({ tipo: 'estado', id: x.id }); } }
     }
   };
   const fimVezB = B.fimVez;

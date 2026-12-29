@@ -74,6 +74,7 @@
     // estado que o grupo carrega de uma batalha para a outra
     if (e.pvAtual !== undefined && e.pvAtual !== null) u.pv = Math.max(1, Math.min(u.pvMax, e.pvAtual));
     if (e.doente) { u.cond.doente = Object.assign({}, e.doente); CC.efeitoDoenca(u.cond, CC.doencaDe(e)); }
+    if (e.cego) u.cond.cego = { rodadas: 0, perm: true };   // cegueira permanente, até a Restauração
     if (e.encharcado) u.cond.encharcado = true;
     if (CC.semAtributo(u)) u.inconsciente = true;
     if (e.licantropia) u.licantropia = Object.assign({}, e.licantropia);
@@ -99,6 +100,7 @@
     const e = u.elenco; if (!e) return;
     for (const x of (u.drenos || []).filter(x => x.fica && x.n > 0)) { e.drenos = e.drenos || {}; e.drenos[x.attr] = (e.drenos[x.attr] || 0) + x.n; }
     if (u.drenos) u.drenos = u.drenos.filter(x => !x.fica);
+    if (u.cond.cego && u.cond.cego.perm) e.cego = true;
     e.pvAtual = Math.max(1, u.pv);   // quem terminou inconsciente volta a si com 1 PV
     e.doente = u.cond.doente ? Object.assign({}, u.cond.doente) : null;
     e.licantropia = u.licantropia ? Object.assign({}, u.licantropia) : null;
@@ -182,7 +184,7 @@
     return { ok: true, txt: e.nome + ' troca ' + CC.MAGIAS[velha].nome + ' por ' + CC.MAGIAS[nova].nome + ' (Prece Diária).' };
   };
   CC.PRECOS_TEMPLO = { doenca: 30, maldicao: 100, ressurreicao: 1000 };   // maldição: 100 mo por sucesso que ela carrega
-  CC.custoTemplo = function (tipo, e) { return tipo === 'restauracao' ? CC.custoRestauracao(e) : tipo === 'doenca' ? ((CC.doencaDe(e) || {}).persistente ? 200 : 30) :   // a Podridão da múmia é maldição de 2 sucessos
+  CC.custoTemplo = function (tipo, e) { return tipo === 'cegueira' ? 200 : tipo === 'restauracao' ? CC.custoRestauracao(e) : tipo === 'doenca' ? ((CC.doencaDe(e) || {}).persistente ? 200 : 30) :   // a Podridão da múmia é maldição de 2 sucessos
     tipo === 'maldicao' ? 100 * ((e.licantropia && e.licantropia.sucessos) || 2) : 1000; };
   /* Restauração (Livro do Jogador, Magia): 1 sucesso devolve 1 ponto drenado, 2 devolvem até 2, e 3 devolvem todos. Uma vez por mês em cada pessoa.
      O templo só oferece o rito nas cidades, a 100 mo por sucesso necessário, como na quebra de maldição (preço do jogo). */
@@ -198,14 +200,16 @@
     if (!CC.pontosDrenados(e)) delete e.drenos;
     e.restauradoDia = CC.dia || 1; return l.join(' e ');
   };
+  CC.curarCegueira = e => { e.cego = false; e.restauradoDia = CC.dia || 1; return e.nome + ' volta a enxergar.'; };
   CC.servicoTemplo = function (tipo, alvoId, pagadorId, dividir) {
     const e = CC.ELENCO.find(x => x.id === alvoId), p = CC.ELENCO.find(x => x.id === pagadorId);
     if (!e || !p) return { ok: false, txt: 'Escolha quem paga.' };
     if (tipo === 'doenca' && !e.doente) return { ok: false, txt: e.nome + ' não está Doente.' };
     if (tipo === 'maldicao' && !e.licantropia) return { ok: false, txt: e.nome + ' não está amaldiçoado.' };
     if (tipo === 'ressurreicao' && !(e.morto && !e.perdido && (e.mortoDias || 0) <= 2)) return { ok: false, txt: e.nome + ' não pode ser ressuscitado.' };
-    if (tipo === 'restauracao') {
-      if (!CC.pontosDrenados(e)) return { ok: false, txt: e.nome + ' não tem atributo drenado.' };
+    if (tipo === 'restauracao' || tipo === 'cegueira') {
+      if (tipo === 'cegueira' && !e.cego) return { ok: false, txt: e.nome + ' enxerga bem.' };
+      if (tipo === 'restauracao' && !CC.pontosDrenados(e)) return { ok: false, txt: e.nome + ' não tem atributo drenado.' };
       if (!CC.temRestauracao()) return { ok: false, txt: 'Só o templo de uma cidade conhece o rito da Restauração.' };
       if (CC.esperaRestauracao(e)) return { ok: false, txt: 'A Restauração só vale uma vez por mês em cada pessoa. Faltam ' + CC.esperaRestauracao(e) + ' dia(s) para ' + e.nome + '.' };
     }
@@ -221,6 +225,7 @@
       if ((p.ouro || 0) < c) return { ok: false, txt: p.nome + ' não tem ' + c + ' mo.' };
       p.ouro -= c;
     }
+    if (tipo === 'cegueira') return { ok: true, txt: 'Com o rito da Restauração, por ' + c + ' mo, ' + CC.curarCegueira(e) };
     if (tipo === 'restauracao') return { ok: true, txt: 'O rito da Restauração devolve a ' + e.nome + ' ' + CC.restaurar(e, 3) + ', por ' + c + ' mo.' };
     if (tipo === 'doenca') { const n = e.doente.nome; e.doente = null; return { ok: true, txt: 'O sacerdote cura a doença ' + n + ' de ' + e.nome + ' por ' + c + ' mo.' }; }
     if (tipo === 'maldicao') { const n = e.licantropia.tipo; e.licantropia = null; return { ok: true, txt: 'O sacerdote quebra a maldição de licantropia (' + n + ') de ' + e.nome + ' por ' + c + ' mo.' }; }

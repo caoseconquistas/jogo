@@ -628,7 +628,7 @@
     if (c.paralisado) add('', 'Paralisado', 'não age nem se move; ataques corpo a corpo contra ele acertam e são críticos.');
     if (c.lento) add('🐌', 'Lento', 'deslocamento pela metade e não pode correr' + (c.lento.rodadas ? ' (' + c.lento.rodadas + ' rodada(s))' : '') + '. Um novo olhar do basilisco o petrifica.');
     if (c.caido) add('⤓', 'Caído', 'ataca com Desvantagem; ataques corpo a corpo contra ele têm Vantagem e à distância, Desvantagem. Levantar-se custa metade do deslocamento.');
-    if (c.cego) add('', 'Cego', 'ataca com Desvantagem, os ataques contra ele têm Vantagem e o deslocamento cai pela metade.');
+    if (c.cego) add('', 'Cego', 'ataca com Desvantagem, os ataques contra ele têm Vantagem e o deslocamento cai pela metade.' + (c.cego.perm ? ' Só a Restauração cura esta cegueira.' : ''));
     if (c.surdo) add('', 'Surdo', 'Desvantagem em testes de Percepção' + (c.surdo.rodadas ? ' por mais ' + c.surdo.rodadas + ' rodada(s)' : '') + '.');
     if (c.assustado) add('', 'Assustado', 'ataca com Desvantagem enquanto vir a fonte do medo e não pode se aproximar dela.');
     if (c.apavorado) add('', 'Apavorado', 'deve se afastar da fonte do medo e não pode atacar nem conjurar.');
@@ -917,7 +917,7 @@
     const b0 = CC.ARMAS[p.equip.arma], atq = CC.bonusAtaque(p, b0, b0.cat === 'disparo' ? 'disparo' : 'corpo');
     $('tvFicha').innerHTML = '<div class="cab"><div class="ret">' + retrato(e) + '</div><div><h2>' + e.nome + '</h2><div class="cl">' + NOMES_CL[e.classe] + ' · ' + (e.sexo === 'F' ? 'Feminino' : 'Masculino') + ' · Nível ' + e.nivel + (e.principal ? '<br>personagem principal' : '') + '</div></div></div>' +
       '<table>' + A.map(([n, k]) => '<tr><td>' + n + '</td><td>' + p.attr[k] + '</td><td>(' + modTxt(p.attr[k]) + ')</td></tr>').join('') + '</table>' +
-      '<div class="der"><span>PV</span><span>' + p.pv + '/' + p.pvMax + '</span></div><div class="der"><span>Ouro</span><span>' + (e.ouro || 0) + ' mo</span></div>' + (e.doente ? '<div class="der"><span>Doente</span><span>' + e.doente.nome + '</span></div>' : '') + (e.licantropia ? '<div class="der"><span>Maldição</span><span>Licantropia</span></div>' : '') + '<div class="der"><span>CA</span><span>' + p.caBase + '</span></div><div class="der"><span>Ataque</span><span>' + (atq >= 0 ? '+' : '') + atq + ' · ' + b0.nome + ' ' + b0.dano + '</span></div><div class="der"><span>Deslocamento</span><span>' + (p.deslM) + ' m</span></div>' +
+      '<div class="der"><span>PV</span><span>' + p.pv + '/' + p.pvMax + '</span></div><div class="der"><span>Ouro</span><span>' + (e.ouro || 0) + ' mo</span></div>' + (e.cego ? '<div class="der"><span>Cego</span><span>até a Restauração</span></div>' : '') + (e.doente ? '<div class="der"><span>Doente</span><span>' + e.doente.nome + '</span></div>' : '') + (e.licantropia ? '<div class="der"><span>Maldição</span><span>Licantropia</span></div>' : '') + '<div class="der"><span>CA</span><span>' + p.caBase + '</span></div><div class="der"><span>Ataque</span><span>' + (atq >= 0 ? '+' : '') + atq + ' · ' + b0.nome + ' ' + b0.dano + '</span></div><div class="der"><span>Deslocamento</span><span>' + (p.deslM) + ' m</span></div>' +
       '<div class="hab">' + resumoHab(e) + '</div>' +
       '<button id="tvBtn">' + (e.principal ? 'Personagem principal' : dentro ? 'Dispensar' : 'Contratar' + (CC.custoContratacao(e) ? ' (' + CC.custoContratacao(e) + ' mo)' : ' (grátis)')) + '</button>';
     const bt = $('tvBtn'); bt.disabled = !!e.principal || (!dentro && g.length >= 4);
@@ -942,7 +942,7 @@
     const g = CC.grupoIds.map(elenco).filter(e => e && !e.morto);
     $('esL').innerHTML = g.map(e => {
       const p = CC.criarDoElenco(e.id, 0), pl = esPlano[e.id] === undefined ? Math.min(1, (e.ouro || 0) >= 1 ? 1 : 0) : esPlano[e.id], falta = p.pvMax - p.pv;
-      const tags = (e.doente ? '<span class="tag">Doente: ' + e.doente.nome + '</span>' : '') + (e.licantropia ? '<span class="tag">Licantropia</span>' : '');
+      const tags = (e.doente ? '<span class="tag">Doente: ' + e.doente.nome + '</span>' : '') + (e.licantropia ? '<span class="tag">Licantropia</span>' : '') + (e.cego ? '<span class="tag">Cego</span>' : '');
       return '<div class="pc"><div class="rosto">' + CC.VIS.retratoE(e) + '</div><h4>' + e.nome + '</h4><small>' + NOMES_CL[e.classe] + ' · Nível ' + e.nivel + ' · ' + (e.ouro || 0) + ' mo</small><div class="pvb"><i style="width:' + Math.round(100 * p.pv / p.pvMax) + '%"></i></div>PV ' + p.pv + '/' + p.pvMax + (p.vidaExtra ? ' · +' + p.vidaExtra + ' de Vida Extra' : '') + tags +
         '<div class="mo" data-id="' + e.id + '">' + [0, 1, 2, 3].map(m => '<button data-m="' + m + '"' + (pl === m ? ' class="on"' : '') + ((e.ouro || 0) < m ? ' disabled' : '') + '>' + (m ? m + ' mo · +' + Math.min(falta, m * e.nivel) + ' PV' : 'Não descansa') + '</button>').join('') + (e.sexo === 'M' && CC.local === 'vila' ? '<button data-m="merey"' + (pl === 'merey' ? ' class="on"' : '') + ((e.ouro || 0) < CC.PRECO_MEREY ? ' disabled' : '') + '>Visitar Casa de Merey · ' + CC.PRECO_MEREY + ' mo · todos os PV</button>' : '') + '</div>' + (CC.podeVisitar(e.id) ? '<button class="srv visitar" data-id="' + e.id + '">' + UI.rotuloVisita(e.id) + '</button>' : '') + prece(e) + trabalhoHtml(e) + '</div>';
     }).join('') || '<div class="pc">Nenhum aventureiro no grupo.</div>';
@@ -972,14 +972,15 @@
         (e.doente ? '<span class="tag">Doente: ' + e.doente.nome + '</span><button class="srv" data-t="doenca" data-id="' + e.id + '">Curar doença · ' + CC.custoTemplo('doenca', e) + ' mo</button>' : '') +
         (e.licantropia ? '<span class="tag">Licantropia</span><button class="srv" data-t="maldicao" data-id="' + e.id + '">Quebrar a maldição · ' + CC.custoTemplo('maldicao', e) + ' mo</button>' : '') +
         (CC.pontosDrenados(e) ? '<span class="tag">Drenado: ' + CC.txtDrenos(e) + '</span>' + (!CC.temRestauracao() ? '<small>A Restauração só é oferecida no templo de uma cidade.</small>' : CC.esperaRestauracao(e) ? '<small>Restauração: uma por mês. Faltam ' + CC.esperaRestauracao(e) + ' dia(s).</small>' : '<button class="srv" data-t="restauracao" data-id="' + e.id + '">Restauração · ' + CC.custoTemplo('restauracao', e) + ' mo</button>') : '') +
-        (!e.doente && !e.licantropia && !CC.pontosDrenados(e) ? '<small>Sem doença nem maldição.</small>' : '') + '</div>';
+        (e.cego ? '<span class="tag">Cego</span>' + (!CC.temRestauracao() ? '<small>A Restauração só é oferecida no templo de uma cidade.</small>' : CC.esperaRestauracao(e) ? '<small>Restauração: uma por mês. Faltam ' + CC.esperaRestauracao(e) + ' dia(s).</small>' : '<button class="srv" data-t="cegueira" data-id="' + e.id + '">Curar a cegueira (Restauração) · ' + CC.custoTemplo('cegueira', e) + ' mo</button>') : '') +
+        (!e.doente && !e.licantropia && !e.cego && !CC.pontosDrenados(e) ? '<small>Sem doença nem maldição.</small>' : '') + '</div>';
     }).join('');
     h += mortos.map(e => {
       const pode = !e.perdido && (e.mortoDias || 0) <= 2, rest = 3 - (e.mortoDias || 0);
       return '<div class="pc morto"><div class="rosto">' + CC.VIS.retratoE(e) + '</div><h4>' + e.nome + '</h4><small>' + NOMES_CL[e.classe] + ' · Nível ' + e.nivel + '</small>' + (pode ? 'Morto há ' + (e.mortoDias || 0) + ' descanso(s) longo(s). Pode ser ressuscitado até o fim do 2º.' + '<button class="srv" data-t="ressurreicao" data-id="' + e.id + '">Pagar · 1000 mo</button><button class="srv" data-t="ressurreicao" data-div="1" data-id="' + e.id + '">Dividir pagamento</button>' : '<span class="tag">Morto definitivamente</span>') + '</div>';
     }).join('');
     $('tmL').innerHTML = h;
-    const ps = document.querySelector('#templo .psub'); if (ps) ps.textContent = 'Doença 30 mo · maldição 100 mo por sucesso (licantropia: 200 mo)' + (CC.temRestauracao() ? ' · Restauração 100 mo por ponto drenado, até 300' : '') + ' · ressurreição 1000 mo, até o 2º descanso longo depois da morte.';
+    const ps = document.querySelector('#templo .psub'); if (ps) ps.textContent = 'Doença 30 mo · maldição 100 mo por sucesso (licantropia: 200 mo)' + (CC.temRestauracao() ? ' · Restauração 100 mo por ponto drenado, até 300; cegueira, 200' : '') + ' · ressurreição 1000 mo, até o 2º descanso longo depois da morte.';
     $('tmMochilas').innerHTML = pagam.map(e => '<div class="moc' + (e.id === tmQuem ? ' sel' : '') + '" data-id="' + e.id + '"><div class="mi">' + CC.VIS.retratoE(e) + '</div><b>' + e.nome + '</b><small>' + NOMES_CL[e.classe] + '</small><div class="ou">' + (e.ouro || 0) + ' mo</div></div>').join('');
     $('tmMochilas').querySelectorAll('.moc').forEach(m => m.onclick = () => { tmQuem = m.dataset.id; templo(); });
     $('tmL').querySelectorAll('.srv').forEach(b => b.onclick = () => { const r = CC.servicoTemplo(b.dataset.t, b.dataset.id, tmQuem, !!b.dataset.div); $('tmMsg').textContent = r.txt; templo(); });

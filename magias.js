@@ -547,8 +547,10 @@
   EF.curar_cegueira_e_surdez = function (u, x, s) {
     const qual = this.escolha || (x.cond.cego ? 'cego' : 'surdo');
     varios(this, u, 'curar_cegueira_e_surdez', x, s >= 3 ? this.aliadosDe(u, x, 6) : [x], s >= 3 ? 3 : 1, y => {
-      for (const c of s >= 3 ? ['cego', 'surdo'] : [qual]) delete y.cond[c];
-      this.msg('  ' + y.nome + (s >= 3 ? ' volta a enxergar e a ouvir.' : qual === 'cego' ? ' volta a enxergar.' : ' volta a ouvir.'), 'cura'); this.ev({ tipo: 'estado', id: y.id });
+      const perm = y.cond.cego && y.cond.cego.perm;   // a cegueira permanente só cede à Restauração
+      if (perm && s < 3 && qual === 'cego') { semEfeito(this, y, 'a cegueira é permanente e só cede à Restauração'); return; }
+      for (const c of s >= 3 ? ['cego', 'surdo'] : [qual]) if (c !== 'cego' || !perm) delete y.cond[c];
+      this.msg('  ' + y.nome + (s >= 3 ? (perm ? ' volta a ouvir. A cegueira é permanente.' : ' volta a enxergar e a ouvir.') : qual === 'cego' ? ' volta a enxergar.' : ' volta a ouvir.'), 'cura'); this.ev({ tipo: 'estado', id: y.id });
     });
   };
   EF.discernir = function (u, a, s) {
@@ -697,7 +699,7 @@
       if (u.cond.fascinado || u.cond.sugestao) { u.acao = false; u.mov = 0; this.msg(u.nome + (u.cond.fascinado ? ' está Fascinado.' : ' segue a sugestão e não luta.'), 'info'); u.confusoAgiu = true; }
       if (u.cond.passoRapido && u.cond.passoRapido.extra) u.acaoExtra = 1; else u.acaoExtra = 0;
       if (u.cond.verOculto) this.revelarTodos(u, 99);
-      for (const x of this.inimigos(u)) if (x.cond.luzCega && morto(u) && u.pv <= 24 && this.dist(u, x) <= (x.luz ? x.luz.raio : 0)) u.cond.cego = { rodadas: 1 };
+      for (const x of this.inimigos(u)) if (x.cond.luzCega && morto(u) && u.pv <= 24 && this.dist(u, x) <= (x.luz ? x.luz.raio : 0) && !(u.cond.cego && u.cond.cego.perm)) u.cond.cego = { rodadas: 1 };
     }
   };
   B.confusao = function (u) {
@@ -963,7 +965,7 @@
     if (m === 'palavra_de_retorno' && CC.destinoRetorno() === CC.local) return 'o grupo já está em ' + CC.CIDADES[CC.local].nome;
     if (m === 'ler_as_estrelas' && CC.efeitosDia.estrelasUsada > 0) return 'só uma vez por semana';
     if (m === 'ressurreicao') { if (e.xp - CC.XP_NIVEL[e.nivel - 1] < 5000) return 'exige 5.000 XP acima do mínimo do nível'; if (!CC.ELENCO.some(x => x.morto && !x.perdido && (x.mortoDias || 0) <= 2)) return 'ninguém morto há três dias ou menos'; }
-    if (alvo !== undefined && alvo !== null) { const a = elen(alvo); if (m === 'quebrar_a_febre' && !a.doente) return a.nome + ' não está Doente'; if (m === 'quebrar_a_febre' && (CC.doencaDe(a) || {}).persistente) return 'a ' + a.doente.nome + ' só cede a Restauração ou Quebrar a Maldição'; if (m === 'quebrar_a_maldicao' && !(CC.doencaDe(a) || {}).persistente && !a.licantropia && !((a.equip || {}).maldito || []).length) return a.nome + ' não carrega maldição'; if (m === 'restauracao' && !a.doente && !CC.pontosDrenados(a)) return a.nome + ' não tem lesão que a magia desfaça'; if (m === 'restauracao' && CC.esperaRestauracao(a)) return a.nome + ' só pode recebê-la de novo em ' + CC.esperaRestauracao(a) + ' dia(s)'; }
+    if (alvo !== undefined && alvo !== null) { const a = elen(alvo); if (m === 'quebrar_a_febre' && !a.doente) return a.nome + ' não está Doente'; if (m === 'quebrar_a_febre' && (CC.doencaDe(a) || {}).persistente) return 'a ' + a.doente.nome + ' só cede a Restauração ou Quebrar a Maldição'; if (m === 'quebrar_a_maldicao' && !(CC.doencaDe(a) || {}).persistente && !a.licantropia && !((a.equip || {}).maldito || []).length) return a.nome + ' não carrega maldição'; if (m === 'restauracao' && !a.doente && !a.cego && !CC.pontosDrenados(a)) return a.nome + ' não tem lesão que a magia desfaça'; if (m === 'restauracao' && CC.esperaRestauracao(a)) return a.nome + ' só pode recebê-la de novo em ' + CC.esperaRestauracao(a) + ' dia(s)'; }
     return '';
   };
   const EF_CIDADE = {
@@ -972,7 +974,7 @@
     criar_agua_e_alimento: (e, a, s) => { const n = por(s, 2, 6, 12), g = grupo(); for (let i = 0; i < n; i++) CC.darRacoes(g[i % g.length], 1); return 'Surgem água e pão: ' + n + ' dia(s) de ração, divididos entre o grupo.'; },
     quebrar_a_febre: (e, a) => { const n = a.doente.nome; a.doente = null; return a.nome + ' deixa de estar Doente (' + n + ').'; },
     quebrar_a_maldicao: (e, a, s) => { const itens = (a.equip || {}).maldito || []; if (itens.length) { const forca = Math.max(...itens.map(k => ({ incomum: 1, raro: 2, lendario: 3 })[CC.ENC[k].rar])); if (s <= forca) return 'A maldição do item carrega ' + forca + ' sucesso(s) e resiste: é preciso obter mais que isso.'; const l = CC.quebrarMaldicaoItens(a); return 'A maldição de ' + a.nome + ' é desfeita: ' + l.join(', ') + ' já pode ser removido. O item continua amaldiçoado.'; } if (s < 3) return 'A maldição carrega 2 sucessos e resiste: é preciso obter mais que isso.'; if ((CC.doencaDe(a) || {}).persistente) a.doente = null; a.licantropia = null; return 'A maldição de ' + a.nome + ' é desfeita.'; },
-    restauracao: (e, a, s) => { if (CC.pontosDrenados(a)) return a.nome + ' recupera ' + CC.restaurar(a, s) + '.'; const n = a.doente.nome; a.doente = null; a.restauradoDia = CC.dia || 1; return 'A lesão de ' + a.nome + ' é desfeita (' + n + ').'; },
+    restauracao: (e, a, s) => { if (a.cego && s >= 2) return CC.curarCegueira(a); if (CC.pontosDrenados(a)) return a.nome + ' recupera ' + CC.restaurar(a, s) + '.'; if (!a.doente) return 'A cegueira de ' + a.nome + ' resiste: a magia precisa de 2 sucessos.'; const n = a.doente.nome; a.doente = null; a.restauradoDia = CC.dia || 1; return 'A lesão de ' + a.nome + ' é desfeita (' + n + ').'; },
     ressurreicao: (e, a) => { a.morto = false; a.perdido = false; a.mortoDias = null; a.pvAtual = 1; a.doente = null; a.licantropia = null; return (CC.voltaAoDominio && CC.voltaAoDominio(a)) || a.nome + ' volta à vida com 1 PV e espera na Taverna.'; },
     ler_as_estrelas: (e, a, s, esc) => { const l = String(esc).split('|'), per = l[0]; const lista = s >= 3 ? [...new Set(l.concat(CC.periciasTodas().filter(p => CC.treinada(CC.criarDoElenco(e.id, 0), p))))].slice(0, 3) : [per]; e.estrelas = lista; CC.efeitosDia.estrelasUsada = 7; return e.nome + ' soma 4 a um teste de ' + lista.join(', ') + ' nos próximos sete dias.'; },
     voto_de_ferro: (e, a, s) => { e.voto = s >= 3 ? 3 : 1; e.votoUsos = e.voto; return e.nome + ' jura em voz alta: +2 em ' + (e.voto === 1 ? 'um ataque' : 'três ataques') + ' por dia, enquanto o voto durar.'; },

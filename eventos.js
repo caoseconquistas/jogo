@@ -272,10 +272,13 @@
       ramo = teste.ok ? op.ok : op.no;
     }
     const [txt, ef] = ramo, linhas = osvald ? [osvald] : [], g = grupo();
-    if (op.res === 'ref') {   // cada aventureiro testa Reflexos; a cegueira dura 1 hora e acaba antes de a viagem continuar
-      let cegos = 0;
-      for (const x of g) { const u = CC.criarDoElenco(x.id, 0); if (u.inconsciente) continue; const t = CC.testeRes(u.res.ref || 40); if (!t.ok) cegos++; linhas.push(x.nome + (t.ok ? ' desvia os olhos a tempo (Reflexos ' + t.r + ' ≤ ' + t.v + ').' : ' olha para ela e fica Cego por 1 hora (Reflexos ' + t.r + ' > ' + t.v + ').')); }
-      if (cegos) linhas.push('O grupo espera longe dali até a visão voltar.');
+    if (op.res === 'ref') {   // cada aventureiro testa Reflexos; quem falha fica Cego até a Restauração
+      for (const x of g) {
+        const u = CC.criarDoElenco(x.id, 0); if (u.inconsciente) continue;
+        if (x.cego) { linhas.push(x.nome + ' já está Cego e nada vê.'); continue; }
+        const t = CC.testeRes(u.res.ref || 40); if (!t.ok) x.cego = true;
+        linhas.push(x.nome + (t.ok ? ' desvia os olhos a tempo (Reflexos ' + t.r + ' ≤ ' + t.v + ').' : ' olha para ela e fica Cego até receber a Restauração (Reflexos ' + t.r + ' > ' + t.v + ').'));
+      }
     }
     if (ef.xp) { CC.aplicarRecompensa(g, ef.xp * g.length, null); linhas.push('Cada aventureiro recebe ' + ef.xp + ' XP.'); }
     if (ef.mo > 0) { const c = Math.floor(ef.mo / g.length), resto = ef.mo - c * g.length; g.forEach(x => { x.ouro = (x.ouro || 0) + c + (x === e ? resto : 0); }); linhas.push('O grupo ganha ' + ef.mo + ' mo.'); }

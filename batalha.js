@@ -1830,7 +1830,7 @@
     cegar(u, alvo, s) {
       const t = this.salvar(alvo, 'fort');
       if (t.ok) { this.msg('  ' + alvo.nome + ' resiste (' + t.r + '≤' + t.v + ').', 'info'); return; }
-      alvo.cond.cego = s === 1 ? { rodadas: 3 } : { rodadas: 0 };
+      if (!(alvo.cond.cego && alvo.cond.cego.perm)) alvo.cond.cego = s === 1 ? { rodadas: 3 } : { rodadas: 0 };
       this.fx('burst', alvo, null, '#f0f0ff');
       this.msg('  ' + alvo.nome + ' falha (' + t.r + '>' + t.v + ') e fica Cego' + (s === 1 ? ' por 3 rodadas.' : ' até o fim da batalha.'), 'acerto');
     },
