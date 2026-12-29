@@ -36,10 +36,10 @@
     deva_movanico: 'anjo', deva_monadico: ['anjo', 'hue-rotate(20deg)'], deva_astral: ['anjo', 'hue-rotate(60deg)'], planetar: ['anjo', 'hue-rotate(90deg)'], solar: ['anjo', 'brightness(1.15)'], golem_de_carne: 'golem_carne', golem_de_argila: ['golem', ''], golem_de_pedra: 'golem_pedra', golem_de_ferro: 'golem_ferro', homunculo: ['imp', 'sepia(.7)'], armadura_animada: 'armadura'
   };
   M.ciclope = 'gigante_colina'; M.mimico = 'mimico';
-  const DRG = { vermelho: 'dragao_verm', azul: 'dragao_azul', verde: 'dragao_verde', negro: 'dragao_negro', branco: 'dragao_branco', dourado: 'dragao_ouro', bronze: 'dragao_bronze', prata: ['dragao_branco', 'grayscale(.8) brightness(.9)'], latao: ['dragao_bronze', 'hue-rotate(15deg) brightness(1.2)'], cobre: ['dragao_bronze', 'hue-rotate(-18deg) saturate(1.4)'] };
+  const DRG = { vermelho: 'dragao_vermelho', azul: 'dragao_azul', verde: 'dragao_verde', negro: 'dragao_negro', branco: 'dragao_branco', dourado: 'dragao_dourado', prata: 'dragao_prata', bronze: 'dragao_bronze', latao: 'dragao_latao', cobre: 'dragao_cobre' };
   // Sem modelo próprio, vale o do ícone que a criatura já usava.
   const DINO = { tiranossauro: 'tiranos_sauro', velociraptor: 'veloci_raptor', triceratops: 'trice_ratops', estegossauro: 'estegos_sauro', elasmossauro: 'elasmos_sauro', pteranodonte: 'pterano_donte' };   // nome corrente -> id da ficha
-  const POR_ICONE = { dragao: 'dragao_verm', cavaleiromorte: 'cavaleiro_morte', carnical: 'carnical', fantasma: 'poltergeist', lican: 'lobisomem', reptil: 'homem_lagarto', tritao: 'tritao', gigante: 'gigante_colina', fada: 'pixie', cavaloalado: 'pegaso', bandido: 'salteador', felino: 'leao', elefante: 'elefante', inseto: 'besouro', ave: 'ave', macaco: 'yeti', peixe: 'tubarao', serpentemar: 'serpente_mar', tentaculo: 'roper', cao: 'cao', monstro: 'demonio', ajudante: 'guarda', armadura: 'armadura' };
+  const POR_ICONE = { dragao: 'dragao_vermelho', cavaleiromorte: 'cavaleiro_morte', carnical: 'carnical', fantasma: 'poltergeist', lican: 'lobisomem', reptil: 'homem_lagarto', tritao: 'tritao', gigante: 'gigante_colina', fada: 'pixie', cavaloalado: 'pegaso', bandido: 'salteador', felino: 'leao', elefante: 'elefante', inseto: 'besouro', ave: 'ave', macaco: 'yeti', peixe: 'tubarao', serpentemar: 'serpente_mar', tentaculo: 'roper', cao: 'cao', monstro: 'demonio', ajudante: 'guarda', armadura: 'armadura' };
   const cacheM = {};
   const feito = v => Array.isArray(v) ? v : [v, ''];
   function porId(id, nome) {
