@@ -231,6 +231,19 @@
     T('Mostrar que sabem andar sem estragar', 'Sobrevivência', 14, ['Ele abre a despensa para vocês.', { xp: 100, racoes: 10 }], ['Vocês quebram o galho errado.', { combate: 'lobo*4 urso' }])
   ], 'floresta');
 
+  // As três cenas da Ninfa (C&C Viagens). Ela só vira inimiga se o grupo insistir em entrar na clareira.
+  E('e_ninfa_banho', 'A mulher na fonte', 'Atrás dos salgueiros, uma mulher de beleza extraordinária se banha numa fonte. Ela ainda não vos viu.', [
+    { r: 'Desviar os olhos e ir embora', res: 'ref', ok: ['Vocês viram o rosto e voltam por onde vieram.', {}] }
+  ], 'floresta montanha planicie');
+  E('e_ninfa_nascente', 'A nascente suja', 'Uma ninfa barra o caminho. A água da nascente dela corre escura e cheira a podre, e ela exige que vocês a livrem do que a sujou.', [
+    S('Aceitar', 'Vocês seguem a água escura até a origem, e algo se ergue do fundo.', { combate: ['kelpie', 'scrag', 'merrow*2'], planta: 'nascente' }),
+    S('Recusar', 'A ninfa vos dá as costas, e o cheiro de podre vos acompanha até a próxima curva.')
+  ], 'floresta montanha planicie');
+  E('e_ninfa_clareira', 'A clareira escondida', 'As árvores se abrem numa clareira que nenhum mapa mostra, com um lago no meio. Uma ninfa se põe entre vocês e a água e manda que voltem.', [
+    S('Afastar-se', 'Vocês recuam sem lhe dar as costas. Quando olham de novo, só há árvores.'),
+    S('Entrar na clareira', 'Ela não repete a ordem.', { combate: 'ninfa', planta: 'nascente' })
+  ], 'floresta montanha planicie');
+
   /* ================= motor ================= */
   CC.evento = id => L.find(x => x.id === id);
   // onde: 'ermos' ou o identificador de um povoado. Não repete as últimas situações vistas.
@@ -259,6 +272,11 @@
       ramo = teste.ok ? op.ok : op.no;
     }
     const [txt, ef] = ramo, linhas = osvald ? [osvald] : [], g = grupo();
+    if (op.res === 'ref') {   // cada aventureiro testa Reflexos; a cegueira dura 1 hora e acaba antes de a viagem continuar
+      let cegos = 0;
+      for (const x of g) { const u = CC.criarDoElenco(x.id, 0); if (u.inconsciente) continue; const t = CC.testeRes(u.res.ref || 40); if (!t.ok) cegos++; linhas.push(x.nome + (t.ok ? ' desvia os olhos a tempo (Reflexos ' + t.r + ' ≤ ' + t.v + ').' : ' olha para ela e fica Cego por 1 hora (Reflexos ' + t.r + ' > ' + t.v + ').')); }
+      if (cegos) linhas.push('O grupo espera longe dali até a visão voltar.');
+    }
     if (ef.xp) { CC.aplicarRecompensa(g, ef.xp * g.length, null); linhas.push('Cada aventureiro recebe ' + ef.xp + ' XP.'); }
     if (ef.mo > 0) { const c = Math.floor(ef.mo / g.length), resto = ef.mo - c * g.length; g.forEach(x => { x.ouro = (x.ouro || 0) + c + (x === e ? resto : 0); }); linhas.push('O grupo ganha ' + ef.mo + ' mo.'); }
     if (ef.mo < 0) {
@@ -281,7 +299,7 @@
       else { let falta = -ef.racoes; for (const x of g) { const p = Math.min(falta, CC.cargaRestante(x, 'racoes')); if (p) CC.darRacoes(x, -p); falta -= p; } linhas.push('O grupo perde ' + (-ef.racoes - falta) + ' ração(ões).'); }
     }
     if (ef.item) { e.inv.push(ef.item); linhas.push(e.nome + ' recebe: ' + CC.itemInfo(ef.item).d.nome + '.'); }
-    return { txt, linhas, teste, combate: ef.combate || null, planta: ef.planta || null };
+    return { txt, linhas, teste, combate: (Array.isArray(ef.combate) ? um(ef.combate) : ef.combate) || null, planta: ef.planta || null };
   };
 
   /* ---------- o terreno dos combates em povoado ---------- */
@@ -298,6 +316,7 @@
   const SOB_TETO = ['salao', 'porao'];
   // Monta o combate de uma situação. ctx: {evento, planta, terreno}
   CC.batalhaEvento = function (grupoTxt, ctx) {
+    if (ctx.planta === 'nascente') return CC.montarEncontro(grupoTxt, { terreno: ctx.terreno ? ctx.terreno.t : 'floresta', nascente: true, msg: ctx.titulo + ': o combate começa.' });   // campo do terreno, com um olho-d’água no meio
     const planta = ctx.planta && CC.PLANTAS[ctx.planta];
     const t = ctx.terreno && ctx.terreno.t;
     return CC.montarEncontro(grupoTxt, { planta: planta || (ctx.planta ? [] : null), terreno: t, msg: ctx.titulo + ': o combate começa.' });

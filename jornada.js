@@ -215,6 +215,7 @@
     else for (const [t, frac] of [['pedra', T.pedra], ['lama', T.lama], ['agua', T.agua]]) {
       for (let n = Math.round(frac * 70); n > 0;) { let c = 4 + Math.floor(rnd() * 10), r = 1 + Math.floor(rnd() * 11); for (let j = 1 + Math.floor(rnd() * 3); j > 0; j--, n--) { por(c, r, t); if (rnd() < .5) c++; else r++; } }
     }
+    if (o.nascente) for (const [c, r] of [[9, 5], [10, 5], [9, 6], [10, 6], [11, 6], [9, 7], [10, 7], [10, 8], [11, 9]]) por(c, r, 'agua');
     for (const [c, r] of HEROIS) { const p = hex(c, r); delete tipos[K(p.q, p.r)]; }
     const mapa = CC.criarMapa(W, H, tipos); mapa.luz = o.noite ? 'escuro' : 'plena';
     const b = new CC.Batalha(mapa, []);
