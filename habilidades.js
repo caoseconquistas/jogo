@@ -497,7 +497,7 @@
     if (!this.podeEsconder(u)) return false;
     u.acao = false;
     const f = this.furtividade(u), alerta = this.observadoresPotenciais(u).some(x => x.hab && x.hab.alerta);
-    const t = this.rolar3d6(f.desv) + f.bonus, rp = this.rolar3d6(false) + (alerta ? 4 : 0);
+    const rp = this.rolar3d6(false) + (alerta ? 4 : 0), t = this.osvald(u, this.rolar3d6(f.desv) + f.bonus, rp + 1, f.desv, f.bonus);
     if (t > rp) { u.furtTotal = t; u.cond.oculto = true; this.fx('aura', u, null, '#6a6a90'); this.msg(u.nome + ' se esconde e fica Oculto. [Furtividade ' + t + ' vs Percepção ' + rp + ']', 'info'); this.ev({ tipo: 'oculto', id: u.id, v: true }); }
     else this.msg(u.nome + ' tenta se esconder, mas é notado. [Furtividade ' + t + ' vs Percepção ' + rp + ']', 'erro');
     return true;

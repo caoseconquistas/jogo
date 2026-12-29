@@ -42,6 +42,7 @@
   /* ---------- situações ---------- */
   // ctx: {evento, terreno}. depois(houveCombate) é chamada quando tudo termina.
   UI.situacao = function (ctx, depois) {
+    CC.emFloresta = !!(ctx.terreno && ctx.terreno.t === 'floresta');
     const ev = CC.evento(ctx.evento), cx = M.cx;
     let quem = null, vantagem = false, aviso = '';
     const tentou = {};

@@ -313,6 +313,7 @@
     const reg = ['covil', 'estepe', 'porta'].includes(ponto.id) && x.t !== 'estepe' ? 'frio' : ['alto', 'forja', 'dunas'].includes(ponto.id) ? 'calor' : regiao(x);
     return CC.sortearClima(reg, x.t);
   };
+  const baseArm = a => (CC.ARMADURAS[a] || {}).base || a || '';   // uma armadura encantada conta como a comum
   const PESADAS = /cota|brunea|placas|peitoral|talas|brigantina|completa/;
   // aplicado quando a batalha começa, com os ajudantes já no mapa
   const rodadaB = B.novaRodada;   // a primeira rodada é o começo da batalha, na tela e fora dela
@@ -326,8 +327,8 @@
         if ((c === 'chuva' || c === 'tempestade') && !manto) { u.cond.encharcado = true; delete u.cond.emChamas; }
         if ((c === 'frio' || c === 'calor') && u.pj && !manto && u.elenco && u.elenco.tempera) { this.msg('  ' + u.nome + ' está sob Têmpera e passa automaticamente.', 'info'); continue; }
         if ((c === 'frio' || c === 'calor') && u.pj && !manto) {
-          const arm = u.equip && u.equip.arm, pesada = c === 'calor' && PESADAS.test(arm || ''), la = c === 'frio' && u.elenco && CC.temObjeto(u.elenco, 'manto_la');
-          const t = this.salvar(u, 'fort', la ? 10 : pesada ? -10 : 0);
+          const arm = u.equip && u.equip.arm, pesada = c === 'calor' && PESADAS.test(baseArm(arm)), la = c === 'frio' && u.elenco && CC.temObjeto(u.elenco, 'manto_la');
+          const vardem = c === 'frio' && arm === 'm~vardem', t = this.salvar(u, 'fort', (la ? 10 : 0) + (vardem ? 10 : 0) + (pesada ? -10 : 0));
           if (!t.ok) u.cond.fatigado = true;
           this.msg('  ' + u.nome + (t.ok ? ' resiste ao ' : ' não resiste ao ') + (c === 'frio' ? 'frio' : 'calor') + (t.ok ? '.' : ' e começa Fatigado.') + ' [Fort ' + t.r + (t.ok ? ' ≤ ' : ' > ') + t.v + ']', t.ok ? 'info' : 'erro');
         }
@@ -396,7 +397,8 @@
     if (pericia === 'Atletismo' && CC.temObjeto(e, 'pe_cabra')) { bonus += 2; extra.push('pé de cabra +2'); }
     if (pericia === 'Ladinagem' && usa(e, 'dedo_seda')) { bonus += 2; extra.push('Dedo-de-Seda +2'); }
     const desv = !!e.doente && pericia !== 'Persuasão';
-    const r = B.rolar3d6(desv), t = r + bonus;
+    let t = B.rolar3d6(desv) + bonus;
+    if (t < CC.CD_PORTA && CC.usarOsvald(e)) { const n = B.rolar3d6(desv) + bonus; extra.push('Dado de Osvald: ' + t + ' → ' + n); t = Math.max(t, n); }
     return { ok: t >= CC.CD_PORTA, total: t, extra };
   };
 

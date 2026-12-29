@@ -44,7 +44,7 @@
   I('lanterna', 'incomum', 64, 65, 'Lanterna Sem Óleo', 'maravilhoso', 1000, 1, 'Ilumina 18 m sem combustível.', { luz: 12 });
   I('fulgar', 'incomum', 66, 67, 'Fulgar', 'cajado', 1000, 2, 'Cajado arcano. Faísca com 2 sucessos, 2 vezes por dia.', { p: [mg('faisca', 2, 2)] });
   I('dedo_seda', 'incomum', 68, 69, 'Dedo-de-Seda', 'maravilhoso', 1100, .3, 'Gazuas: +2 em Ladinagem para abrir fechaduras.', { ni: true });
-  I('rusk', 'incomum', 70, 71, 'Rusk', 'armadura', 1200, 7, 'Couro batido, CA 13. +2 em Furtividade em florestas.', { base: 'couro', ca: 13, per: { Furtividade: 2 } });
+  I('rusk', 'incomum', 70, 71, 'Rusk', 'armadura', 1200, 7, 'Couro batido, CA 13. +2 em Furtividade em florestas.', { base: 'couro', ca: 13, perFloresta: { Furtividade: 2 } });
   I('grito_khar', 'incomum', 72, 72, 'Grito de Khar', 'anel', 300, .1, 'Amaldiçoado: a CA diminui 1, e o anel grita na primeira vez que o portador sofre dano em cada combate.', { maldito: true, parece: 'um anel que protege quem o usa', ca: -1, grito: true });
   I('vargan', 'incomum', 73, 73, 'Malha de Vargan', 'armadura', 400, 16, 'Amaldiçoada: CA 14, e a cota pesa o dobro.', { base: 'cota', ca: 14, maldito: true, parece: 'uma cota de malha comum', kgMaldito: 32 });
   I('lamento', 'incomum', 74, 74, 'Lamento de Dher', 'arma', 350, 2, 'Amaldiçoada: −1 no ataque.', { base: 'espada_bastarda', atq: -1, maldito: true, parece: 'uma espada bastarda de qualidade' });
@@ -59,7 +59,7 @@
   I('aster_anel', 'incomum', 83, 83, 'Anel de Aster', 'anel', 1500, .1, '+1 na CA.', { ca: 1 });
   I('sono_leve', 'incomum', 84, 84, 'Sono Leve', 'maravilhoso', 1500, 1.5, '+1 em Percepção; a magia Sono não o afeta.', { parte: 'elmo', per: { Percepção: 1 }, imune: ['dormindo'] });
   I('falcao', 'incomum', 85, 85, 'Falcão da Fronteira', 'arma', 1500, 1, 'Arco curto +1, 1d8, alcance de 70 m.', { base: 'arco_curto', atq: 1, dano: '1d8', alc: 70 });
-  I('kharvek', 'incomum', 86, 86, 'Dente de Kharvek', 'maravilhoso', 1500, .5, '1 vez por dia, afia a arma: por 1 hora, +1d4 de dano em cada acerto.', { at: [{ id: 'afiar', nome: 'Afiar a arma', n: 1 }] });
+  I('kharvek', 'incomum', 86, 86, 'Dente de Kharvek', 'maravilhoso', 1500, .5, '1 vez por dia, afia uma arma cortante ou perfurante: por 1 hora, +1d4 de dano em cada acerto.', { at: [{ id: 'afiar', nome: 'Afiar a arma', n: 1 }] });
   I('solvar', 'incomum', 87, 87, 'Solvar', 'arma', 1600, 2, 'Martelo de guerra +1, 1d8. Contra mortos-vivos, +1d6.', { base: 'martelo_guerra', atq: 1, dano: '1d8', contra: { re: 'Morto-vivo', dano: '1d6' } });
   I('ninar', 'incomum', 88, 88, 'Canção de Ninar', 'varinha', 1600, .3, 'Conjura Sono, 2 vezes por dia.', { p: [mg('sono', 0, 2)] });
   I('sentinela', 'incomum', 89, 89, 'Sentinela Rubra', 'arma', 1800, 1.5, 'Espada longa +1, 1d10. 1 vez por dia, ao acertar, o alvo faz Fortitude ou fica Lento.', { base: 'espada_longa', atq: 1, dano: '1d10', aoAcertar: { cond: 'lento', save: 'fort', n: 1 } });
@@ -128,7 +128,7 @@
   I('pregador', 'lendario', 64, 66, 'Pregador', 'arma', 30000, 5, 'Besta pesada +3, 3d6. 3 vezes por dia, o alvo faz Fortitude ou fica Preso (CD 16).', { base: 'besta_pesada', atq: 3, dano: '3d6', alc: 90, aoAcertar: { cond: 'preso', save: 'fort', n: 3 } });
   I('skadi', 'lendario', 67, 69, 'Skadi', 'cajado', 32000, 2, 'Cajado arcano. Lança de Gelo (3 sucessos, 3 por dia) e Pele de Pedra (3 sucessos, 1 por dia).', { p: [mg('lanca_de_gelo', 3, 3), mg('pele_de_pedra', 3, 1)] });
   I('espelho_aco', 'lendario', 70, 72, 'Espelho de Aço', 'escudo', 34000, 4, 'Escudo de guerra, +4 na CA. 1 vez por dia, reflete uma magia que tem o portador como alvo.', { base: 'guerra', ca: 4, reflete: 1 });
-  I('linhagem', 'lendario', 73, 74, 'Fim da Linhagem', 'arma', 3000, 3, 'Amaldiçoado: −3 no ataque.', { base: 'montante', atq: -3, maldito: true, parece: 'um montante que nunca perde o fio' });
+  I('linhagem', 'lendario', 73, 74, 'Fim da Linhagem', 'arma', 3000, 3, 'Amaldiçoado: −3 no ataque, e o grupo do portador não consegue fugir de um combate.', { base: 'montante', atq: -3, maldito: true, parece: 'um montante que nunca perde o fio' });
   I('orm', 'lendario', 75, 76, 'Sina de Orm', 'maravilhoso', 2000, .1, 'Amaldiçoado: Fortitude, Reflexos e Vontade −10.', { parte: 'amuleto', maldito: true, parece: 'um amuleto que guarda contra o mal', res: { fort: -10, ref: -10, von: -10 } });
   I('aurora', 'lendario', 77, 79, 'Aurora', 'arma', 36000, 2, 'Maça +3, 2d6, símbolo sagrado. Contra mortos-vivos e espíritos, +2d6 Radiante.', { base: 'maca', atq: 3, dano: '2d6', sagrada: true, contra: { re: 'Morto-vivo|Espírito', dano: '2d6', tipo: 'Radiante' } });
   I('despedida', 'lendario', 80, 82, 'Despedida', 'arma', 38000, .5, 'Adaga +3, 1d8. Com Vantagem, +3d6.', { base: 'adaga', atq: 3, dano: '1d8', comVantagem: '3d6' });
@@ -325,6 +325,8 @@
   CC.bonusPericia = function (u, per, tags) {
     let b = perB(u, per, tags);
     for (const x of usa(u, 'per')) b += x.per[per] || 0;
+    if (CC.emFloresta) for (const x of usa(u, 'perFloresta')) b += x.perFloresta[per] || 0;
+    if (per === 'Percepção' && u.cond && u.cond.coruja) b += 3;
     if (u.cond) { if (per === 'Atletismo') b += u.cond.atletismo || 0; if (per === 'Furtividade') b += u.cond.sombra || 0; }
     return b;
   };
@@ -395,21 +397,26 @@
   const danoB = B.dano;
   B.dano = function (alvo, n, tipo, fonte) {
     if (alvo.pj && !alvo.ajudante && n > 0) {
-      const c = alvo.cond;
+      const c = alvo.cond, visto = alvo.golpeVisto; alvo.golpeVisto = false;
+      // Manto de Aster contra magia, sopro, armadilha e queda: age sozinho enquanto estiver pronto (nos ataques, o jogador já respondeu)
+      if (!visto && n >= 4 && c.manto !== false && this.temReacao(alvo) && !alvo.inconsciente && usa(alvo, 'reacao').some(x => x.k === 'manto_aster') && (alvo.usos.it_manto_aster_r || 0) < 3) {
+        alvo.reacao = false; alvo.usos.it_manto_aster_r = (alvo.usos.it_manto_aster_r || 0) + 1; const novo = Math.floor(n / 2);
+        this.msg(alvo.nome + ' usa o Manto de Aster: o dano cai de ' + n + ' para ' + novo + '.', 'magia'); n = novo;
+      }
       if (c.nevoa && /Contus|Cortante|Perfurante/i.test(tipo || '')) { this.msg('  O golpe atravessa a névoa: ' + alvo.nome + ' não sofre dano.', 'info'); return false; }
       if (tipo === 'Fogo' || tipo === 'Ácido') alvo.trollSuspenso = true;
       for (const x of usa(alvo, 'grito')) if (!alvo.gritou) { alvo.gritou = true; this.msg('O ' + x.nome + ' de ' + alvo.nome + ' solta um grito que se ouve a 90 m.', 'erro'); }
     }
     return danoB.call(this, alvo, n, tipo, fonte);
   };
-  const MENTAIS = /enfeiticar|sugestao|marionete|confundir|fascinar|pavor|ordem|detectar_pensamentos|palavra_dolorosa|nome_verdadeiro/;
+  const MENTAIS = /enfeiticar|sugestao|marionete|confundir|fascinar|ordem|detectar_pensamentos|nome_verdadeiro/;
   const salvarB = B.salvar;
   B.salvar = function (alvo, tipo, mod, medo) {
     let m = mod || 0;
     if (alvo.pj && !alvo.ajudante) {
       if (tipo === 'ref' && this.emArea && usa(alvo, 'cobertura').length) m += 15;   // Baluarte: Meia Cobertura (+15 em Reflexos contra área)
       if (medo) m += soma(alvo, 'resMedo') + (alvo.cond.brio || 0) + (alvo.cond.tambor ? 10 : 0);
-      if (this.magiaAtual && MENTAIS.test(this.magiaAtual)) m += soma(alvo, 'resMente');
+      if (tipo === 'von' && (this.ctxMente || this.ctxEncanto || this.magiaAtual && MENTAIS.test(this.magiaAtual))) m += soma(alvo, 'resMente');
       if (this.ctxDoenca) m += soma(alvo, 'resDoenca');
       if (tipo === 'fort' && (this.ctxVeneno || this.ctxDoenca)) m += alvo.cond.resVeneno || 0;
     }
@@ -449,6 +456,8 @@
   const faseB = B.comecarFase;
   B.comecarFase = function () {
     faseB.apply(this, arguments);
+    CC.emFloresta = this.mapa.bioma === 'floresta' || this.mapa.tema === 'floresta'; for (const u of this.unidades) u.golpeVisto = false;
+    this.lenteDeEdmund();
     const lado = this.fase;
     this.limparImunes();
     for (const u of this.unidades) {
@@ -560,8 +569,8 @@
     const v = {
       id: 'est' + (b.contEst = (b.contEst || 0) + 1), nome: nome || e.nome, lado: u.lado, pj: true, ajudante: true, estatua: true, patrao: u.elenco && u.elenco.id, ficha: { tipo: 'servo_estatua', pv: e.pv }, classe: 'ajudante', nivel: 1,
       attr: { for: 10, des: 10, con: 10, int: 10, sab: 10, car: 10 }, inv: [], ouro: 0, xp: 0, equip: { arma: 'desarmado', arma2: null, arm: 'nenhuma', esc: 'nenhum' }, magias: [], bloqueadas: new Set(), cond: {}, tamanho: 'Médio', vivo: true, inconsciente: false, usos: {}, usosMax: {},
-      cor: '#a58a55', tipoTxt: 'Constructo (ajudante)', visaoEscuro: true, luz: null, per: { treinadas: [], espec: [] }, pvMax: e.pv, pv: e.pv, caBase: e.ca, atqBase: e.atq, res: { fort: 60, ref: 50, von: 60 }, deslM: e.desl || 9, dados: 0, peso: 0, faixaCarga: 0,
-      atqAj: { nome: 'Golpe', n: 1, bonus: e.atq, dano: dn, modo: 'corpo', alcHex: 1, mon: true }, meioFisico: !!e.meioFisico, alto: !!e.voa, deslVoo: e.voa ? e.desl : 0, estatuaRod: 600, mov: h, acao: true
+      cor: '#a58a55', tipoTxt: 'Constructo (ajudante)', visaoEscuro: true, luz: null, per: { treinadas: [], espec: [] }, pvMax: e.pv, pv: e.pv, caBase: e.ca, atqBase: e.atq, res: { fort: 60, ref: 50, von: 60 }, deslM: e.desl || 9, dados: 0, peso: 0, faixaCarga: 0, hab: e.voa ? { voo: true } : null,
+      atqAj: { nome: 'Golpe', n: 1, bonus: e.atq, dano: dn, modo: 'corpo', alcHex: 1, mon: true }, meioFisico: !!e.meioFisico, alto: false, deslVoo: e.voa ? e.desl : 0, estatuaRod: 600, mov: h, acao: true
     };
     v.pos = { q: livres[0].q, r: livres[0].r }; b.unidades.push(v); b.fx('burst', v, null, '#ffe9a0'); return v;
   };
@@ -599,6 +608,7 @@
 
   /* ---------- reação dos itens contra um ataque (Ferro do Vau, Manto de Aster) ---------- */
   B.reacaoItemG = function* (atacante, alvo, atq, dano) {
+    if (alvo.pj) alvo.golpeVisto = true;
     if (!alvo.pj || alvo.ajudante || !this.temReacao(alvo) || !this.ativo(alvo)) return dano;
     const l = usa(alvo, 'reacao').filter(x => (alvo.usos['it_' + x.k + '_r'] || 0) < x.reacao.n);
     if (!l.length || !this.escolheAlvos) return dano;
@@ -626,15 +636,59 @@
     if (x.pj && soma(x, 'quedaLivre') && x.pos && (h - this.nivel(x)) <= soma(x, 'quedaLivre')) { this.msg(x.nome + ' cai sem se ferir (item encantado).', 'info'); return; }
     return quedaB.apply(this, arguments);
   };
-  const monstroB = B.conjurarMonstro;
-  B.conjurarMonstro = function (u, magiaId, alvo, inata) {
-    const m = CC.MAGIAS[magiaId];
-    if (m && m.alvo === 'inimigo' && alvo && alvo.pj && usa(alvo, 'reflete').length && !alvo.usos.it_espelho && u.acao) {
-      alvo.usos.it_espelho = 1; this.msg('O Espelho de Aço de ' + alvo.nome + ' reflete ' + m.nome + ' de volta para ' + u.nome + '.', 'magia');
-      u.acao = false; if (inata) u.usosInatos[magiaId]--;
-      this.efeitoMagia(u, magiaId, u, Math.max(m.min || 1, 1)); return true;
+  /* Magias de reação guardadas em itens (Escudo Arcano, Passo Nebuloso, Contramagia, Queda Suave, Guarda): entram na mesma pergunta das magias do personagem. */
+  const doItem = (b, h, serve) => {
+    if (!h.pj || h.ajudante || h.forma || !b.ativo(h) || !b.temReacao(h) || h.cond.nevoa || h.cond.paralisado || h.cond.atordoado || h.submerso) return [];
+    return b.poderesDe(h).filter(P => P.tipo === 'magia' && P.resta > 0 && serve(P.m)).map(P => ({ magia: P.m, nome: P.x.nome + ': ' + CC.MAGIAS[P.m].nome + ' (' + (P.s ? P.s + ' suc.' : Math.max(1, h.dados || 0) + 'd6') + ' · ' + P.resta + ' uso(s))', desc: CC.MAGIAS[P.m].desc, perg: { poder: P.x.k, i: P.i, s: P.s || undefined } }));
+  };
+  const reacaoB = B.opcoesReacao;
+  B.opcoesReacao = function (alvo, atacante, quando) {
+    const l = reacaoB.apply(this, arguments); if (quando !== 'antes') return l;
+    return l.concat(doItem(this, alvo, m => CC.MAGIAS[m].reacao === 'antes' && !(alvo.cond.escudoArc && alvo.cond.escudoArc.ate === 'vez')));
+  };
+  const contraB = B.opcoesContra;
+  B.opcoesContra = function (h, id) {
+    const l = contraB.apply(this, arguments).concat(doItem(this, h, m => m === id));
+    if (id === 'refletir' && h.pj && !h.ajudante && !h.forma && this.ativo(h) && this.temReacao(h) && usa(h, 'reflete').length && !h.usos.it_espelho) l.push({ magia: id, nome: 'Espelho de Aço', desc: 'O escudo reflete a magia sem teste: ela não afeta o portador e volta para quem a lançou. 1 vez por dia.', espelho: true, perg: {} });
+    return l;
+  };
+  B.usarEspelho = function (h, u, m) { h.reacao = false; h.usos.it_espelho = 1; this.msg('O Espelho de Aço de ' + h.nome + ' reflete ' + m.nome + ' de volta para ' + u.nome + '.', 'cura'); this.fx('aura', h, null, '#cfe8ff'); };
+  const sucessosB = B.sucessosReacao;
+  B.sucessosReacao = function (h, op) {
+    if (!(op.perg && op.perg.poder)) return sucessosB.apply(this, arguments);
+    const k = 'it_' + op.perg.poder + '_' + op.perg.i, x = ENC[op.perg.poder]; h.reacao = false; h.usos[k] = (h.usos[k] || 0) + 1;
+    let s = op.perg.s, rol = ''; if (!s) { const c = CC.conjuracao(Math.max(1, h.dados || 0), 5); s = c.sucessos; rol = ' (' + c.rolls.join(',') + ' → ' + s + ')'; }
+    this.msg(h.nome + ' usa ' + x.nome + ': ' + CC.MAGIAS[op.magia].nome + (rol || ' (' + s + ' sucesso' + (s === 1 ? '' : 's') + ')') + '.', 'magia'); this.ev({ tipo: 'magia', de: h.id, magia: op.magia, alvo: h.id, falha: !s });
+    return s;
+  };
+  // A magia em curso fica anotada também quando quem conjura é um inimigo (Torre Interior)
+  const efeitoB = B.efeitoMagia;
+  B.efeitoMagia = function (u, id) { const antes = this.magiaAtual; this.magiaAtual = id; try { return efeitoB.apply(this, arguments); } finally { this.magiaAtual = antes; } };
+
+  /* Lente de Edmund: a até 18 m, o portador enxerga inimigos Ocultos ou invisíveis e os aponta ao grupo; as cópias de Espelho Falso não o enganam. */
+  B.lenteDeEdmund = function () {
+    for (const h of this.unidades) {
+      if (!h.pj || h.ajudante || h.forma || !this.naMesa(h) || !this.ativo(h) || h.cond.cego) continue;
+      const alc = soma(h, 'veOculto'); if (!alc) continue;
+      for (const x of this.unidades) if (x.lado !== h.lado && x.vivo && this.naMesa(x) && x.cond.oculto && this.dist(h, x) <= alc && this.veAlvo(h, x)) {
+        delete x.cond.oculto; if (x.cond.invisivel) x.cond.invisivel.visivel = true;
+        this.msg(h.nome + ' enxerga ' + x.nome + ' pela Lente de Edmund e mostra ao grupo onde está.', 'info'); this.ev({ tipo: 'oculto', id: x.id, v: false });
+      }
     }
-    this.magiaAtual = magiaId; try { return monstroB.call(this, u, magiaId, alvo, inata); } finally { this.magiaAtual = null; }
+  };
+  B.veIlusao = function (u, alvo) { return !!u.pj && !u.ajudante && soma(u, 'veOculto') >= this.dist(u, alvo) && soma(u, 'veOculto') > 0; };
+  const moverE = B.mover;
+  B.mover = function () { const r = moverE.apply(this, arguments); this.lenteDeEdmund(); return r; };
+
+  /* Dado de Osvald em testes de perícia: no combate, o jogador o arma antes; fora dele, age no primeiro teste que falhar. */
+  B.osvald = function (u, t, cd, desv, bonus) {
+    if (t >= cd || !u.pj || !u.cond || !u.cond.osvald || u.usos.it_osvald >= 1) return t;
+    delete u.cond.osvald; u.usos.it_osvald = 1; const n = this.rolar3d6(desv) + bonus;
+    this.msg('Dado de Osvald: ' + u.nome + ' refaz o teste e tira ' + n + ' (antes ' + t + ').', 'magia'); return Math.max(t, n);
+  };
+  CC.usarOsvald = function (e) {
+    const u = CC.criarDoElenco(e.id, 0); if (!usa(u, 'dado').length || u.usos.it_osvald >= 1) return false;
+    e.usos = Object.assign({}, u.usos, { it_osvald: 1 }); return true;
   };
   const moralB = B.moralAjudante;
   if (moralB) B.moralAjudante = function (u, quando) {

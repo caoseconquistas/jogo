@@ -248,18 +248,19 @@
   // Resolve a opção escolhida. Retorna {txt, linhas, combate, planta, teste}.
   CC.resolverEvento = function (evId, iOp, quem, vantagem) {
     const ev = CC.evento(evId), op = ev.ops[iOp], e = CC.ELENCO.find(x => x.id === quem) || grupo()[0];
-    let ramo = op.ok, teste = null;
+    let ramo = op.ok, teste = null, osvald = '';
     if (op.p) {
       const u = CC.criarDoElenco(e.id, 0), desv = !!e.doente || (!!u.cond.fatigado);
       const bonus = CC.bonusPericia(u, op.p), vant = !!vantagem && CC.PERICIAS[op.p] === 'car';
       let r = CC.Batalha.prototype.rolar3d6(desv);
       if (vant && !desv) { const v = [CC.d(6), CC.d(6), CC.d(6), CC.d(6)].sort((a, b) => a - b); r = v[1] + v[2] + v[3]; }   // Vantagem: 4d6 descartando o menor
       else if (vant) r = CC.Batalha.prototype.rolar3d6(false);   // Vantagem e Desvantagem se anulam
-      const t = r + bonus;
+      let t = r + bonus;
+      if (t < op.cd && CC.usarOsvald(e)) { osvald = 'Dado de Osvald: ' + e.nome + ' rola de novo (antes, ' + t + ').'; t = Math.max(t, CC.Batalha.prototype.rolar3d6(desv) + bonus); }
       teste = { quem: e.nome, pericia: op.p, cd: op.cd, total: t, ok: t >= op.cd };
       ramo = teste.ok ? op.ok : op.no;
     }
-    const [txt, ef] = ramo, linhas = [], g = grupo();
+    const [txt, ef] = ramo, linhas = osvald ? [osvald] : [], g = grupo();
     if (ef.xp) { CC.aplicarRecompensa(g, ef.xp * g.length, null); linhas.push('Cada aventureiro recebe ' + ef.xp + ' XP.'); }
     if (ef.mo > 0) { const c = Math.floor(ef.mo / g.length), resto = ef.mo - c * g.length; g.forEach(x => { x.ouro = (x.ouro || 0) + c + (x === e ? resto : 0); }); linhas.push('O grupo ganha ' + ef.mo + ' mo.'); }
     if (ef.mo < 0) {

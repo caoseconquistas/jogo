@@ -794,6 +794,16 @@
     if (this.podeLer0(h) && h.elenco) { const inv = h.elenco.inv.find(x => x.startsWith('S:' + id + ':')); if (inv) { const it = CC.itemInfo(inv); op.push({ magia: id, nome: 'Pergaminho: ' + CC.MAGIAS[id].nome + ' (' + it.n + ' suc.)', desc: CC.MAGIAS[id].desc, perg: { id: inv, s: it.n } }); } }
     return op;
   };
+  // Quem conhece a Contramagia e não pode usá-la agora: o registro diz por quê.
+  B.motivoSemContra = function (h, u, op) {
+    if (!h.pj || h.ajudante || !this.ativo(h) || !(h.magias || []).includes('contramagia')) return '';
+    if (op.length) return this.veAlvo(h, u) ? '' : 'não enxerga ' + u.nome;
+    if (!this.temReacao(h)) return 'já usou a reação nesta rodada';
+    if (h.bloqueadas.has('contramagia')) return 'a magia está bloqueada até o descanso longo';
+    if (this.naZona(h, 'silencio')) return 'está em silêncio';
+    const a = CC.ARMAS[h.equip.arma] || {}, maos = (h.equip.arma === 'desarmado' ? 0 : a.mao === 2 ? 2 : 1) + (h.equip.esc !== 'nenhum' || h.equip.arma2 ? 1 : 0);
+    return maos >= 2 ? 'não tem uma mão livre' : 'não pode conjurar agora';
+  };
   B.sucessosReacao = function (h, op) {
     h.reacao = false; const id = op.magia;
     if (op.perg) { this.guardarMaos(h); const k = h.elenco.inv.indexOf(op.perg.id); if (k >= 0) h.elenco.inv.splice(k, 1); this.msg(h.nome + ' lê o pergaminho de ' + CC.MAGIAS[id].nome + ' (' + op.perg.s + ').', 'magia'); return op.perg.s; }
@@ -816,7 +826,9 @@
     this.ev({ tipo: 'magia', de: u.id, magia: id, alvo: e.alvo.q !== undefined ? e.alvo : e.alvo.id, falha: s === 0 });
     if (s === 0) { u.bloqueadas.add(id); this.msg(m.nome + ' falha.', 'info'); return true; }
     for (const h of this.unidades.filter(x => x.pj && x.lado !== u.lado)) {
-      const op = this.opcoesContra(h, 'contramagia'); if (!op.length || !this.veAlvo(h, u)) continue;
+      const op = this.opcoesContra(h, 'contramagia'), motivo = this.motivoSemContra(h, u, op);
+      if (motivo) this.msg('  ' + h.nome + ' não pode usar Contramagia: ' + motivo + '.', 'info');
+      if (!op.length || !this.veAlvo(h, u)) continue;
       const i = yield { tipo: 'reacao', quando: 'contramagia', alvo: h, atacante: u, magia: id, sucessos: s, opcoes: op };
       if (i === null || i === undefined || !op[i]) continue;
       if (this.sucessosReacao(h, op[i]) > s) { this.msg('A Contramagia desfaz ' + m.nome + '.', 'cura'); return true; }
@@ -827,6 +839,7 @@
       const op = this.opcoesContra(alvo, 'refletir');
       if (op.length) {
         const i = yield { tipo: 'reacao', quando: 'refletir', alvo, atacante: u, magia: id, sucessos: s, opcoes: op };
+        if (i !== null && i !== undefined && op[i] && op[i].espelho) { this.usarEspelho(alvo, u, m); this.efeitoMagia(alvo, id, u, s); yield* this.escolhasG(); return true; }
         const sr = i !== null && i !== undefined && op[i] ? this.sucessosReacao(alvo, op[i]) : 0;
         if (sr > s) {
           let novo = u;

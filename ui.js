@@ -342,6 +342,7 @@
       el.appendChild(btn('Defesa total', 'ataques c/ desvantagem', () => executar(() => b.defesaTotal(u)), { off: !tem }));
       el.appendChild(btn('Correr', b.motivoNaoCorrer(u) || 'troca a ação por +' + b.deslHex(u) + ' hex', () => executar(() => b.correr(u)).then(() => { UI.modo = 'mover'; atualizar(); }), { off: !!b.motivoNaoCorrer(u) }));
       if (u.cond.preso) el.appendChild(btn('Escapar', u.cond.preso.res ? 'repete o teste de Fortitude' : 'Atletismo ou Acrobacia CD ' + (u.cond.preso.cd || 12), () => executar(() => b.escapar(u)).then(() => proximoOuFim()), { off: !tem }));
+      if (u.hab && u.hab.voo) el.appendChild(u.alto ? btn('Descer', 'pousa; gasta todo o movimento', () => executar(() => b.descer(u)), { off: u.mov <= 0 }) : btn('Subir', 'só voadores o atingem em corpo a corpo; gasta todo o movimento', () => executar(() => b.subir(u)), { off: u.mov <= 0 }));
       el.appendChild(btn('Terminar vez', '', () => passarVez(u), { cls: 'fim' }));
     } else if (u && u.pj && !u.inconsciente && !u.cond.petrificado) {
       const aqs = b.ataquesDe(u), tem = u.acao;
@@ -419,8 +420,9 @@
       } else if (P.tipo === 'ativo') el.appendChild(btn(P.a.nome, P.bloqueio || P.x.nome + ' · ' + P.resta + ' uso(s)', () => executar(() => b.usarPoder(u, P.x.k, P.a.id)).then(() => proximoOuFim()), { off: !tem || P.resta <= 0 || !!P.bloqueio }));
       else el.appendChild(btn('Soprar fogo', P.resta + ' uso(s) · cone de 4,5 m', () => { UI.modo = 'halito'; dica('Clique na direção do sopro.'); atualizar(); }, { on: UI.modo === 'halito', off: !tem }));
     }
-    if (CC.emUso(u).some(x => x.dado) && !(u.usos.it_osvald >= 1)) el.appendChild(btn(u.cond.osvald ? 'Dado de Osvald: armado' : 'Usar o Dado de Osvald', 'rola de novo o próximo ataque que errar', () => { u.cond.osvald = !u.cond.osvald; atualizar(); }, { on: !!u.cond.osvald }));
+    if (CC.emUso(u).some(x => x.dado) && !(u.usos.it_osvald >= 1)) el.appendChild(btn(u.cond.osvald ? 'Dado de Osvald: armado' : 'Usar o Dado de Osvald', 'rola de novo o próximo ataque ou teste de perícia que falhar', () => { u.cond.osvald = !u.cond.osvald; atualizar(); }, { on: !!u.cond.osvald }));
     if (CC.emUso(u).some(x => x.refaz) && !u.usos.it_sigrun) el.appendChild(btn(u.cond.sigrun === false ? 'Estrela de Sigrun: guardada' : 'Estrela de Sigrun: pronta', 'refaz o próximo teste que falhar', () => { u.cond.sigrun = u.cond.sigrun === false; atualizar(); }, { on: u.cond.sigrun !== false }));
+    if (CC.emUso(u).some(x => x.k === 'manto_aster') && (u.usos.it_manto_aster_r || 0) < 3) el.appendChild(btn(u.cond.manto === false ? 'Manto de Aster: guardado' : 'Manto de Aster: pronto', (3 - (u.usos.it_manto_aster_r || 0)) + ' uso(s) · reduz à metade o próximo dano que não venha de um ataque; nos ataques, o jogo pergunta', () => { u.cond.manto = u.cond.manto === false; atualizar(); }, { on: u.cond.manto !== false }));
     if (u.acaoExtra && !u.acao) el.appendChild(btn('Ação adicional', 'Relâmpago Líquido', () => executar(() => b.acaoAdicional(u))));
   }
   function rodadaPainel() { const b = UI.b; $('rodada').innerHTML = b.fase ? '<b>Rodada ' + b.rodada + '</b><div>' + (b.fase === 'a' ? 'Sua vez' : 'Vez dos inimigos') + '</div>' : '<b>Preparação</b><div>Iniciativa pendente</div>'; }

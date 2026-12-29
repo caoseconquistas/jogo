@@ -68,7 +68,7 @@
     if (!u.vivo || u.fugiu || !this.noMar(u) || this.dispensaNado(u)) return emerge(u);
     const cd = this.mar || 10, bonus = u.pj ? this.bonusSubir(u) : ((u.ataques && u.ataques[0] && u.ataques[0].bonus) || 0);
     let ok = false, t = 0;
-    if (!u.inconsciente && !u.cond.paralisado && !u.cond.petrificado) { t = this.rolar3d6(false) + bonus; ok = t >= cd; }
+    if (!u.inconsciente && !u.cond.paralisado && !u.cond.petrificado) { t = this.osvald(u, this.rolar3d6(false) + bonus, cd, false, bonus); ok = t >= cd; }
     if (ok) { if (u.submerso) this.msg(u.nome + ' volta à tona e respira. [Atletismo ' + t + ' vs CD ' + cd + ']', 'info'); else this.msg(u.nome + ' nada. [Atletismo ' + t + ' vs CD ' + cd + ']', 'info'); return emerge(u); }
     u.submerso = true; u.cond.submerso = true; u.semAr = (u.semAr || 0) + 1; u.mov = 0;
     this.msg(u.nome + ' afunda e prende a respiração (' + u.semAr + 'ª rodada sem ar; aguenta 6).' + (t ? ' [Atletismo ' + t + ' vs CD ' + cd + ']' : ''), 'erro');

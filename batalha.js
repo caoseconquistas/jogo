@@ -409,14 +409,14 @@
         const bl = this.bloqueiaInimigo(u, caminho[i]); if (!bl.length) continue;
         const inim = bl[0], dif = this.tamIdx(inim) - this.tamIdx(u), cd = { '0': 12, '-1': 10, '-2': 8, '1': 14, '2': 16 }[dif];
         const m = CC.bonusPericia(u, 'Acrobacia'), desv = this.desvPericia(u, 'Acrobacia') || !!ARM_FURT[(CC.ARMADURAS[u.equip.arm] || {}).base || u.equip.arm] && !(CC.ARMADURAS[u.equip.arm] || {}).silenciosa;
-        const t = this.rolar3d6(desv) + m;
+        const t = this.osvald(u, this.rolar3d6(desv) + m, cd, desv, m);
         if (t >= cd) this.msg(u.nome + ' passa por ' + inim.nome + ' com Acrobacia. [' + t + ' vs CD ' + cd + ']', 'info');
         else { falhou = inim; caminho = caminho.slice(0, i); this.msg(u.nome + ' tenta passar por ' + inim.nome + ', falha e para ao lado dele, perdendo o resto do movimento. [Acrobacia ' + t + ' vs CD ' + cd + ']', 'erro'); }
       }
     }
     if (!u.alto && !this.sobeSemTeste(u)) for (let i = 1; i < caminho.length; i++) {   // subir: Atletismo CD 10; falhando, perde o resto do movimento
       if (!(this.nivelPos(u, caminho[i]) === 2 && this.nivelPos(u, caminho[i - 1]) === 0)) continue;
-      const m = this.bonusSubir(u), t = this.rolar3d6(!!(u.cond.doente || u.cond.exausto)) + m;
+      const m = this.bonusSubir(u), ds = !!(u.cond.doente || u.cond.exausto), t = this.osvald(u, this.rolar3d6(ds) + m, CD_SUBIR, ds, m);
       if (t >= CD_SUBIR) { this.msg(u.nome + ' sobe na plataforma. [Atletismo ' + t + ' vs CD ' + CD_SUBIR + ']', 'info'); continue; }
       falhou = true; caminho = caminho.slice(0, i);
       while (caminho.length > 1 && !this.cels(u, caminho[caminho.length - 1]).every(c => this.podeTerminar(u, this.ocupantes(c.q, c.r, u)))) caminho.pop();
@@ -560,7 +560,7 @@
     }
     let dn = atq.dano;
     if (atq.arma && atq.arma.id === 'pique' && atq.modo === 'corpo' && this.dist(u, alvo) <= 1) dn = CC.lerDano('1d4 Perfurante');
-    if (alvo.cond.espelho > 0) {   // Espelho Falso: cada acerto gasta uma cópia
+    if (alvo.cond.espelho > 0 && !(this.veIlusao && this.veIlusao(u, alvo))) {   // Espelho Falso: cada acerto gasta uma cópia
       alvo.cond.espelho--; if (!alvo.cond.espelho) delete alvo.cond.espelho;
       this.msg(u.nome + ' acerta ' + alvo.nome + ' com ' + atq.nome + ', mas atinge uma cópia, que some. ' + (alvo.cond.espelho ? 'Restam ' + alvo.cond.espelho + ' cópia(s). ' : 'Não restam cópias. ') + info, 'erro');
       this.ev({ tipo: 'ataque', de: u.id, para: alvo.id, acertou: false, modo: atq.modo, espelho: true }); this.fx('burst', alvo, null, '#d0b8ff');
@@ -1132,7 +1132,7 @@
     if (pr && pr.res) { const t = this.salvar(u, pr.res); if (t.ok) { delete u.cond.preso; this.msg(u.nome + ' se liberta. [' + t.r + ' ≤ ' + t.v + ']', 'info'); } else this.msg(u.nome + ' continua Preso. [' + t.r + ' > ' + t.v + ']', 'erro'); return true; }
     const per = u.pj && !u.ajudante && u.attr ? ['Atletismo', 'Acrobacia'].sort((a, b) => CC.bonusPericia(u, b) - CC.bonusPericia(u, a))[0] : null, bonus = per ? CC.bonusPericia(u, per) : 0;
     const oQue = pr.teia || pr.teiaMagica ? ' da teia' : pr.grilhao ? ' dos grilhões' : ' do que o prendia';
-    const t = this.rolar3d6(per ? this.desvPericia(u, per) : false) + bonus, cd = (pr && pr.cd) || 12;
+    const cd = (pr && pr.cd) || 12, ds = per ? this.desvPericia(u, per) : false, t = this.osvald(u, this.rolar3d6(ds) + bonus, cd, ds, bonus);
     if (t >= cd) { delete u.cond.preso; this.fx('burst', u, null, '#f4f4ff'); this.msg(u.nome + ' se livra' + oQue + '. [' + (per || '3d6') + ' ' + t + ' vs CD ' + cd + ']', 'info'); }
     else this.msg(u.nome + ' se debate e continua Preso. [' + (per || '3d6') + ' ' + t + ' vs CD ' + cd + ']', 'erro');
     return true;
@@ -1381,7 +1381,7 @@
     if (!this.podeEsconder(u)) return false;
     u.acao = false;
     const f = this.furtividade(u);
-    const t = this.rolar3d6(f.desv) + f.bonus, rp = this.rolar3d6(false); // as criaturas rolam Percepção sem modificador
+    const rp = this.rolar3d6(false), t = this.osvald(u, this.rolar3d6(f.desv) + f.bonus, rp + 1, f.desv, f.bonus); // as criaturas rolam Percepção sem modificador
     if (t > rp) { u.furtTotal = t; u.cond.oculto = true; this.fx('aura', u, null, '#6a6a90'); this.msg(u.nome + ' se esconde e fica Oculto. [Furtividade ' + t + ' vs Percepção ' + rp + ']', 'info'); this.ev({ tipo: 'oculto', id: u.id, v: true }); }
     else this.msg(u.nome + ' tenta se esconder, mas é notado. [Furtividade ' + t + ' vs Percepção ' + rp + ']', 'erro');
     return true;
@@ -1500,7 +1500,7 @@
     if (!u.pj || !u.acao || u.forma || !alvo.cond.sangrando || !alvo.vivo || (alvo !== u && (alvo.lado !== u.lado || this.dist(u, alvo) > 1))) return false;
     u.acao = false;
     const e = u.elenco, maleta = !!(e && CC.temObjeto(e, 'maleta'));
-    const r = this.rolar3d6(!maleta || this.desvPericia(u, 'Medicina')), bn = CC.bonusPericia(u, 'Medicina'), tot = r + bn;
+    const ds = !maleta || this.desvPericia(u, 'Medicina'), bn = CC.bonusPericia(u, 'Medicina'), tot = this.osvald(u, this.rolar3d6(ds) + bn, 12, ds, bn), r = tot - bn;
     if (maleta) CC.gastarCarga(e, 'maleta');   // cada maleta rende dez usos
     const txt = u.nome + ' tenta estancar o sangramento' + (alvo !== u ? ' de ' + alvo.nome : '') + (maleta ? ' (maleta: ' + CC.cargaRestante(e, 'maleta') + ' uso(s) restante(s))' : ' (sem maleta: Desvantagem)') + ': ' + r + (bn >= 0 ? '+' : '') + bn + ' = ' + tot + ' contra CD 12.';
     if (tot >= 12) { delete alvo.cond.sangrando; this.msg(txt + ' Consegue.', 'cura'); this.fx('aura', alvo, null, '#7aeaa0'); }
@@ -1549,7 +1549,7 @@
     if (p.cura) { const q = p.cura === 'tudo' ? alvo.pvMax - alvo.pv : CC.rolarDano(CC.lerDano(p.cura + ' x')); this.curar(alvo, Math.max(0, q)); txt += ' Recupera ' + (p.cura === 'tudo' ? 'todos os PV' : q + ' PV') + '.'; }
     if (p.tira) p.tira.forEach(c => { if (alvo.cond[c]) { delete alvo.cond[c]; txt += ' Deixa de estar ' + c + '.'; } });
     if (p.ca) { alvo.cond.peleDura = p.ca; txt += ' CA +' + p.ca + ' por 10 minutos.'; }
-    if (p.visaoEscuro) { alvo.visaoEscuro = true; txt += ' Enxerga no escuro.'; }
+    if (p.visaoEscuro) { alvo.visaoEscuro = alvo.visaoEscuro === true ? true : Math.max(36, alvo.visaoEscuro || 0); alvo.cond.coruja = true; txt += ' Enxerga no escuro.'; }
     this.msg(txt, 'cura');
     return true;
   };
@@ -1907,7 +1907,7 @@
     u.acao = false; this.revelar(u, 'usa Enfeitiçar');
     if (alvo.cond.protecao && alvo.cond.protecao.imune && /Morto-vivo|Maligno/.test(u.tipoTxt || '')) { this.fx('aura', alvo, null, '#ffeaa0'); this.flutuar(alvo, 'Proteção!', '#ffeaa0'); this.msg(alvo.nome + ' está sob Proteção (3 sucessos) e não pode ser enfeitiçado por ' + u.nome + '.', 'info'); return true; }
     this.fx('proj', u, alvo, '#ff5fa2', { forma: 'coracao' });
-    const t = this.salvar(alvo, 'von', alvo.cond.menteLivre ? 20 : 0);
+    this.ctxEncanto = true; let t; try { t = this.salvar(alvo, 'von', alvo.cond.menteLivre ? 20 : 0); } finally { this.ctxEncanto = false; }
     if (t.ok) { this.msg(alvo.nome + ' resiste ao Enfeitiçar de ' + u.nome + '. [Vontade ' + t.r + ' ≤ ' + t.v + ']', 'info'); return true; }
     for (const x of this.unidades) if (x.cond.enfeiticado && x.cond.enfeiticado.por === u.id) delete x.cond.enfeiticado;   // um alvo por vez
     alvo.cond.enfeiticado = { por: u.id }; this.fx('burst', alvo, null, '#ff5fa2', { forma: 'coracao' }); this.fx('aura', alvo, null, '#ff8fc0');
