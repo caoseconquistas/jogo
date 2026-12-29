@@ -22,12 +22,9 @@
 
   /* ---------- qual modelo desenha cada criatura: [modelo, filtro de cor] ---------- */
   const M = {
-    worg: ['worg', 'brightness(1.5)'], lobo_do_inverno: 'lobo_inverno', leucrotta: 'hiena', cao_infernal: 'caoinfernal', cao_intermitente: ['cao', 'hue-rotate(20deg) saturate(1.6)'], cao_de_guerra: 'cao',
-    anfisbena: ['cobra', 'hue-rotate(-40deg)'],
-    aranha_de_fase: 'aranha_fase', remorhaz: ['centopeia', 'hue-rotate(170deg) saturate(1.3)'],
-    roca: ['aguia', 'brightness(.85)'], fenix: ['aguia', 'sepia(.7) saturate(5) hue-rotate(-25deg)'], hipogrifo: ['grifo', 'saturate(.6)'], kraken: ['polvo', 'brightness(.75) saturate(1.3)'], ixitxachitl: ['tubarao', 'hue-rotate(-40deg)'],
-    ciclope: ['ettin1', ''], gigante_da_colina: 'gigante_colina', gigante_da_pedra: ['gigante_colina', 'grayscale(.85) brightness(.95)'], gigante_do_gelo: 'gigante_gelo', gigante_do_fogo: 'gigante_fogo', gigante_das_nuvens: ['gigante_gelo', 'brightness(1.15) saturate(.7)'], gigante_da_tempestade: ['gigante_gelo', 'hue-rotate(40deg) brightness(.85)'],
-    lagarto_de_fogo: 'lagartofogo', troll_do_deserto: ['troll', 'sepia(.75) saturate(1.2)'], monticulo_ambulante: 'planta', plantas_carnivoras: ['planta', 'hue-rotate(-40deg) saturate(1.3)'], mofo_marrom: ['fungo', 'sepia(.8) brightness(.8)'], gritador: ['fungo', 'saturate(.5)'], fungo_violeta: ['fungo', 'hue-rotate(260deg) saturate(1.4)'], arvore_ambulante: 'arvore', kelpie: ['cavalo', 'hue-rotate(90deg) saturate(1.5)'], hipocampo: ['cavalo', 'hue-rotate(160deg) saturate(1.4)'], naga_d_agua: ['constritora', 'hue-rotate(110deg)'], couatl: ['constritora', 'hue-rotate(60deg) saturate(1.8) brightness(1.2)'],
+    worg: ['worg', 'brightness(1.5)'], cao_infernal: 'caoinfernal', cao_intermitente: ['cao', 'hue-rotate(20deg) saturate(1.6)'], cao_de_guerra: 'cao',
+    roca: ['aguia', 'brightness(.85)'], fenix: ['aguia', 'sepia(.7) saturate(5) hue-rotate(-25deg)'], hipogrifo: ['grifo', 'saturate(.6)'],
+    plantas_carnivoras: ['planta', 'hue-rotate(-40deg) saturate(1.3)'], mofo_marrom: ['fungo', 'sepia(.8) brightness(.8)'], gritador: ['fungo', 'saturate(.5)'], fungo_violeta: ['fungo', 'hue-rotate(260deg) saturate(1.4)'], arvore_ambulante: 'arvore', couatl: ['constritora', 'hue-rotate(60deg) saturate(1.8) brightness(1.2)'],
     gorgon: ['touro', 'grayscale(.8) brightness(.9)'], catoblepas: ['touro', 'hue-rotate(50deg)'], quimera: 'manticora', esfinge: ['manticora', 'brightness(1.15)'], urso_coruja: 'ursocoruja', verme_purpura: 'verme', manto_sombrio: ['estirge', 'brightness(.5)'], mimico: 'mimico', monstro_da_ferrugem: 'ferrugem', otyugh: ['roper', 'hue-rotate(40deg)'], pescador_das_cavernas: 'pescador_cavernas', perfurador: ['roper', 'grayscale(.7)'],
     cubo_gelatinoso: 'gelatina', gelatina_ocre: ['gelatina', 'sepia(1) saturate(3)'], gosma_cinzenta: ['gelatina', 'grayscale(1)'], lodo_verde: ['gelatina', 'hue-rotate(-60deg) saturate(1.5)'], pudim_negro: ['gelatina', 'grayscale(1) brightness(.35)'],
     doppelganger: ['zumbi', 'grayscale(.9) brightness(1.4)'], bruxa_verde: 'bruxa', annis: ['bruxa', 'hue-rotate(160deg)'], bruxa_do_mar: ['bruxa', 'hue-rotate(90deg)'], espectro: ['aparicao', 'hue-rotate(60deg)'], fantasma: 'poltergeist', banshee: ['aparicao', 'brightness(1.35) saturate(.6)'], cavaleiro_da_morte: 'cavaleiro_morte',
@@ -35,11 +32,11 @@
     manes: ['zumbi', 'hue-rotate(-70deg) saturate(1.4)'], quasit: ['imp', 'hue-rotate(110deg)'], vrock: ['harpia', 'saturate(.5) brightness(.8)'], marilith: ['lamia', 'hue-rotate(-20deg) saturate(1.4)'], balor: ['demonio', 'saturate(1.5) brightness(.9)'], lemure: ['ghast', 'hue-rotate(-60deg)'], barbazu: ['demonio', 'hue-rotate(90deg)'], erinyes: ['sucubo', 'brightness(1.12) saturate(.8)'], cornugon: ['demonio', 'hue-rotate(40deg) brightness(.85)'], pit_fiend: ['demonio', 'saturate(1.8)'],
     deva_movanico: 'anjo', deva_monadico: ['anjo', 'hue-rotate(20deg)'], deva_astral: ['anjo', 'hue-rotate(60deg)'], planetar: ['anjo', 'hue-rotate(90deg)'], solar: ['anjo', 'brightness(1.15)'], golem_de_carne: 'golem_carne', golem_de_argila: ['golem', ''], golem_de_pedra: 'golem_pedra', golem_de_ferro: 'golem_ferro', homunculo: ['imp', 'sepia(.7)'], armadura_animada: 'armadura'
   };
-  M.ciclope = 'gigante_colina'; M.mimico = 'mimico';
+  M.mimico = 'mimico';
   const DRG = { vermelho: 'dragao_vermelho', azul: 'dragao_azul', verde: 'dragao_verde', negro: 'dragao_negro', branco: 'dragao_branco', dourado: 'dragao_dourado', prata: 'dragao_prata', bronze: 'dragao_bronze', latao: 'dragao_latao', cobre: 'dragao_cobre' };
   // Sem modelo próprio, vale o do ícone que a criatura já usava.
   const DINO = { tiranossauro: 'tiranos_sauro', velociraptor: 'veloci_raptor', triceratops: 'trice_ratops', estegossauro: 'estegos_sauro', elasmossauro: 'elasmos_sauro', pteranodonte: 'pterano_donte' };   // nome corrente -> id da ficha
-  const POR_ICONE = { dragao: 'dragao_vermelho', cavaleiromorte: 'cavaleiro_morte', carnical: 'carnical', fantasma: 'poltergeist', lican: 'lobisomem', reptil: 'homem_lagarto', tritao: 'tritao', gigante: 'gigante_colina', fada: 'pixie', cavaloalado: 'pegaso', bandido: 'salteador', felino: 'leao', elefante: 'elefante', inseto: 'besouro', ave: 'ave', macaco: 'yeti', peixe: 'tubarao', serpentemar: 'serpente_mar', tentaculo: 'roper', cao: 'cao', monstro: 'demonio', ajudante: 'guarda', armadura: 'armadura' };
+  const POR_ICONE = { dragao: 'dragao_vermelho', cavaleiromorte: 'cavaleiro_morte', carnical: 'carnical', fantasma: 'poltergeist', lican: 'lobisomem', reptil: 'homem_lagarto', tritao: 'tritao', gigante: 'gigante_da_colina', fada: 'pixie', cavaloalado: 'pegaso', bandido: 'salteador', felino: 'leao', elefante: 'elefante', inseto: 'besouro', ave: 'ave', macaco: 'yeti', peixe: 'tubarao', serpentemar: 'serpente_mar', tentaculo: 'roper', cao: 'cao', monstro: 'demonio', ajudante: 'guarda', armadura: 'armadura' };
   const cacheM = {};
   const feito = v => Array.isArray(v) ? v : [v, ''];
   function porId(id, nome) {
@@ -84,9 +81,12 @@
   const ALVO = { 'Minúsculo': [.5, .9], 'Pequeno': [.95, 1.75], 'Médio': [1.45, 2.9], 'Grande': [2.5, 3.9], 'Enorme': [4.0, 5.4], 'Colossal': [5.8, 7.4] };
   // Fadas miúdas: altura fixa de 70% da de um anão, para continuarem visíveis no campo. Os halflings têm a altura dos anões.
   const FIXA = new Set(['grig', 'brownie', 'leprechaun', 'pixie', 'sprite']);
+  // Gigantes: altura na mesa na ordem do livro (5 / 5,5 / 5,5 / 6 / 6,5 / 7 / 8 m), reduzida para caber no campo.
+  const PORTE = { gigante_da_colina: 4.5, gigante_da_pedra: 4.8, gigante_do_fogo: 4.8, ciclope: 5, gigante_do_gelo: 5.3, gigante_das_nuvens: 5.6, gigante_da_tempestade: 6.2 };
   const esc = {};
   function escala(m, tam) {   // metros do modelo -> metros na mesa, conforme a categoria de tamanho
     const k = m + tam; if (esc[k]) return esc[k]; if (FIXA.has(m)) return esc[k] = 1;
+    if (PORTE[m]) return esc[k] = PORTE[m] * A.spr[m].e / A.spr[m].p[0][3];
     const J = A.spr[m], p = J.p[0], d = Math.max(p[2], p[3]) / J.e, a = ALVO[tam] || ALVO['Médio'];
     // Colossal: acima do teto, o tamanho real continua contando, em proporção reduzida, para a baleia de 20 m ficar maior que a aranha de 9 m. A altura para em 5,4 m, para não esconder o campo.
     if (tam === 'Colossal' && d > a[1]) return esc[k] = Math.min(a[1] * Math.pow(d / a[1], .4) / d, 5.4 * J.e / p[3]);
