@@ -240,7 +240,7 @@
   };
   CC.contratarOferta = function (id, eid, cid, onde) {
     const imp = CC.impedeAjudanteOferta(id, eid, cid, onde); if (imp) return { ok: false, txt: imp };
-    const x = CC.dominios[id], e = elen(eid), c = x.ofertas.find(y => y.id === cid), t = CC.AJUDANTES[c.tipo], bn = CC.bonusPericia(CC.criarDoElenco(eid, 0), 'Persuasão'), r = d(6) + d(6) + d(6), tot = r + bn;
+    const x = CC.dominios[id], e = elen(eid), c = x.ofertas.find(y => y.id === cid), t = CC.AJUDANTES[c.tipo], bn = CC.bonusPericia(CC.criarDoElenco(eid, 0), 'Persuasão'), r = CC.Batalha.prototype.rolarPericia(e, 'Persuasão'), tot = r + bn;
     const conta = 'Persuasão ' + r + (bn >= 0 ? '+' : '') + bn + ' = ' + tot + ' contra CD 10';
     if (tot < 10) { c.recusou.push(eid); return { ok: false, txt: c.nome + ' recusa o serviço de ' + e.nome + ' (' + conta + ').' }; }
     x.ofertas = x.ofertas.filter(y => y !== c);

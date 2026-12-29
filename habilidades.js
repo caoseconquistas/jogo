@@ -470,7 +470,7 @@
     for (const u of this.unidades) {
       const h = u.hab; if (u.pj || !h || u.cond.oculto || !(h.invisivel || h.emboscador || h.furtiva || h.camuflagem)) continue;
       if (h.invisivel) { u.cond.oculto = true; u.cond.emboscada = true; this.ev({ tipo: 'oculto', id: u.id, v: true }); continue; }
-      if (perc === null) perc = Math.max(0, ...herois.map(x => this.rolar3d6(false) + (CC.bonusPericia ? CC.bonusPericia(x, 'Percepção') : 0)));
+      if (perc === null) perc = Math.max(0, ...herois.map(x => this.rolar3d6(this.modoPericia(x, 'Percepção')) + (CC.bonusPericia ? CC.bonusPericia(x, 'Percepção') : 0)));
       const t = this.rolar3d6(false) + (h.furtiva || 0) + (h.camuflagem ? 4 : 0);
       if (t > perc) { u.cond.oculto = true; u.cond.emboscada = true; this.ev({ tipo: 'oculto', id: u.id, v: true }); }
     }
@@ -496,8 +496,8 @@
   B.esconder = function (u) {
     if (!this.podeEsconder(u)) return false;
     u.acao = false;
-    const f = this.furtividade(u), alerta = this.observadoresPotenciais(u).some(x => x.hab && x.hab.alerta);
-    const rp = this.rolar3d6(false) + (alerta ? 4 : 0), t = this.osvald(u, this.rolar3d6(f.desv) + f.bonus, rp + 1, f.desv, f.bonus);
+    const f = this.furtividade(u), quem = this.observadoresPotenciais(u), alerta = quem.some(x => x.hab && x.hab.alerta), mf = this.modoPericia(u, 'Furtividade', f.desv);
+    const rp = this.rolar3d6(this.modoPercebem(quem)) + (alerta ? 4 : 0), t = this.osvald(u, this.rolar3d6(mf) + f.bonus, rp + 1, mf, f.bonus);
     if (t > rp) { u.furtTotal = t; u.cond.oculto = true; this.fx('aura', u, null, '#6a6a90'); this.msg(u.nome + ' se esconde e fica Oculto. [Furtividade ' + t + ' vs Percepção ' + rp + ']', 'info'); this.ev({ tipo: 'oculto', id: u.id, v: true }); }
     else this.msg(u.nome + ' tenta se esconder, mas é notado. [Furtividade ' + t + ' vs Percepção ' + rp + ']', 'erro');
     return true;

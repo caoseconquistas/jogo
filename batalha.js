@@ -196,7 +196,11 @@
   B.ameaca = function (x, u) { return this.dist(x, u) <= 1 && this.alturaOk(Math.max(1, this.alcanceCorpo(x)), this.nivel(x), this.nivel(u)); };   // inimigo colado que de fato alcança u
   B.sobeSemTeste = u => !!((u.hab && u.hab.escala) || (u.cond && u.cond.escalando));
   B.bonusSubir = function (u) { return u.pj && !u.ajudante && !u.forma ? CC.bonusPericia(u, 'Atletismo') + (CC.temObjeto(u.elenco, 'kit_escalada') ? 1 : 0) : 0; };
-  B.chanceSubir = function (u) { const m = this.bonusSubir(u); let n = 0; for (let a = 1; a <= 6; a++) for (let b = 1; b <= 6; b++) for (let c = 1; c <= 6; c++) if (a + b + c + m >= CD_SUBIR) n++; return n / 216; };
+  B.chanceSubir = function (u) {
+    const m = this.bonusSubir(u), modo = u.pj ? this.modoPericia(u, 'Atletismo') : ''; let n = 0;
+    for (let a = 1; a <= 6; a++) for (let b = 1; b <= 6; b++) for (let c = 1; c <= 6; c++) for (let e = 1; e <= 6; e++) { const s = a + b + c + (modo ? e - (modo === 'vant' ? Math.min(a, b, c, e) : Math.max(a, b, c, e)) : 0); if (s + m >= CD_SUBIR) n++; }
+    return n / 1296;
+  };
   // Queda de quem foi empurrado ou puxado para fora de uma plataforma: 1d6 por 3 m e Caído.
   // Amortecer queda (Acrobacia, só treinado) é testado sozinho; Queda Suave é uma reação, perguntada no momento em que a queda começa.
   const CD_AMORTECER = 12;
@@ -213,7 +217,7 @@
   B.aterrissar = function (x) {
     let n = d(6), amorteceu = false;
     if (x.pj && !x.ajudante && !x.forma && !x.inconsciente && !x.cond.paralisado && !x.cond.atordoado && this.treinadoAcrobacia(x)) {
-      const bonus = CC.bonusPericia(x, 'Acrobacia'), r = CC.rolarTxt(3, 6); amorteceu = r + bonus >= CD_AMORTECER;
+      const bonus = CC.bonusPericia(x, 'Acrobacia'), r = this.rolar3d6(this.modoPericia(x, 'Acrobacia')); amorteceu = r + bonus >= CD_AMORTECER;
       this.msg('  ' + x.nome + ' tenta Amortecer a queda: ' + (r + bonus) + ' contra CD ' + CD_AMORTECER + (amorteceu ? '. Sucesso: metade do dano e continua de pé.' : '. Falha.'), amorteceu ? 'cura' : 'erro');
     }
     if (amorteceu) n = Math.floor(n / 2); else x.cond.caido = true;
@@ -408,7 +412,7 @@
       for (let i = 1; i < caminho.length && !falhou; i++) {
         const bl = this.bloqueiaInimigo(u, caminho[i]); if (!bl.length) continue;
         const inim = bl[0], dif = this.tamIdx(inim) - this.tamIdx(u), cd = { '0': 12, '-1': 10, '-2': 8, '1': 14, '2': 16 }[dif];
-        const m = CC.bonusPericia(u, 'Acrobacia'), desv = this.desvPericia(u, 'Acrobacia') || !!ARM_FURT[(CC.ARMADURAS[u.equip.arm] || {}).base || u.equip.arm] && !(CC.ARMADURAS[u.equip.arm] || {}).silenciosa;
+        const m = CC.bonusPericia(u, 'Acrobacia'), desv = this.modoPericia(u, 'Acrobacia', !!ARM_FURT[(CC.ARMADURAS[u.equip.arm] || {}).base || u.equip.arm] && !(CC.ARMADURAS[u.equip.arm] || {}).silenciosa);
         const t = this.osvald(u, this.rolar3d6(desv) + m, cd, desv, m);
         if (t >= cd) this.msg(u.nome + ' passa por ' + inim.nome + ' com Acrobacia. [' + t + ' vs CD ' + cd + ']', 'info');
         else { falhou = inim; caminho = caminho.slice(0, i); this.msg(u.nome + ' tenta passar por ' + inim.nome + ', falha e para ao lado dele, perdendo o resto do movimento. [Acrobacia ' + t + ' vs CD ' + cd + ']', 'erro'); }
@@ -416,7 +420,7 @@
     }
     if (!u.alto && !this.sobeSemTeste(u)) for (let i = 1; i < caminho.length; i++) {   // subir: Atletismo CD 10; falhando, perde o resto do movimento
       if (!(this.nivelPos(u, caminho[i]) === 2 && this.nivelPos(u, caminho[i - 1]) === 0)) continue;
-      const m = this.bonusSubir(u), ds = !!(u.cond.doente || u.cond.exausto), t = this.osvald(u, this.rolar3d6(ds) + m, CD_SUBIR, ds, m);
+      const m = this.bonusSubir(u), ds = this.modoPericia(u, 'Atletismo'), t = this.osvald(u, this.rolar3d6(ds) + m, CD_SUBIR, ds, m);
       if (t >= CD_SUBIR) { this.msg(u.nome + ' sobe na plataforma. [Atletismo ' + t + ' vs CD ' + CD_SUBIR + ']', 'info'); continue; }
       falhou = true; caminho = caminho.slice(0, i);
       while (caminho.length > 1 && !this.cels(u, caminho[caminho.length - 1]).every(c => this.podeTerminar(u, this.ocupantes(c.q, c.r, u)))) caminho.pop();
@@ -1133,7 +1137,7 @@
     if (pr && pr.res) { const t = this.salvar(u, pr.res); if (t.ok) { delete u.cond.preso; this.msg(u.nome + ' se liberta. [' + t.r + ' ≤ ' + t.v + ']', 'info'); } else this.msg(u.nome + ' continua Preso. [' + t.r + ' > ' + t.v + ']', 'erro'); return true; }
     const per = u.pj && !u.ajudante && u.attr ? ['Atletismo', 'Acrobacia'].sort((a, b) => CC.bonusPericia(u, b) - CC.bonusPericia(u, a))[0] : null, bonus = per ? CC.bonusPericia(u, per) : 0;
     const oQue = pr.teia || pr.teiaMagica ? ' da teia' : pr.grilhao ? ' dos grilhões' : ' do que o prendia';
-    const cd = (pr && pr.cd) || 12, ds = per ? this.desvPericia(u, per) : false, t = this.osvald(u, this.rolar3d6(ds) + bonus, cd, ds, bonus);
+    const cd = (pr && pr.cd) || 12, ds = per ? this.modoPericia(u, per) : '', t = this.osvald(u, this.rolar3d6(ds) + bonus, cd, ds, bonus);
     if (t >= cd) { delete u.cond.preso; this.fx('burst', u, null, '#f4f4ff'); this.msg(u.nome + ' se livra' + oQue + '. [' + (per || '3d6') + ' ' + t + ' vs CD ' + cd + ']', 'info'); }
     else this.msg(u.nome + ' se debate e continua Preso. [' + (per || '3d6') + ' ' + t + ' vs CD ' + cd + ']', 'erro');
     return true;
@@ -1354,10 +1358,15 @@
     return { bonus, treinado: trein, desv: this.desvPericia(u, 'Furtividade') || !!(u.pj && ARM_FURT[(CC.ARMADURAS[u.equip.arm] || {}).base || u.equip.arm] && !(CC.ARMADURAS[u.equip.arm] || {}).silenciosa) };
   };
   // Doente e Exausto: Desvantagem em toda perícia. Fatigado: nas de Força e de Destreza.
-  B.desvPericia = (u, per) => { const c = u.cond || {}; return !!(c.doente || c.exausto || (c.fatigado && /^(for|des)$/.test(CC.PERICIAS[per] || ''))); };
-  B.rolar3d6 = function (desv, extra) {   // 3d6; com Desvantagem, 4d6 descartando o maior
-    const n = desv ? 4 : 3, r = []; for (let i = 0; i < n; i++) r.push(d(6));
-    if (desv) { r.sort((a, b) => a - b); r.pop(); }
+  B.desvPericia = (u, per) => { const c = u.cond || {}; return !!(c.doente || c.exausto || (c.surdo && per === 'Percepção') || (c.fatigado && /^(for|des)$/.test(CC.PERICIAS[per] || ''))); };
+  // Vantagem em perícia: poções (c.vantPer). Vantagem e Desvantagem no mesmo teste se anulam.
+  B.vantPericia = (u, per) => !!(u.cond && u.cond.vantPer && u.cond.vantPer[per]);
+  B.modoPericia = function (u, per, desv, vant) { const x = !!desv || this.desvPericia(u, per), v = !!vant || this.vantPericia(u, per); return x === v ? '' : x ? 'desv' : 'vant'; };
+  // Percepção de um grupo de criaturas, numa só rolagem: tem Desvantagem quando todas estão Surdas
+  B.modoPercebem = l => l.length && l.every(x => x.cond && x.cond.surdo) ? 'desv' : '';
+  B.rolar3d6 = function (modo) {   // 3d6; com Desvantagem ('desv' ou true), 4d6 descartando o maior; com Vantagem ('vant'), 4d6 descartando o menor
+    const r = []; for (let i = 0; i < (modo ? 4 : 3); i++) r.push(d(6));
+    if (modo) { r.sort((a, b) => a - b); if (modo === 'vant') r.shift(); else r.pop(); }
     return r.reduce((s, x) => s + x, 0);
   };
   B.emCobertura = function (u) {
@@ -1382,7 +1391,7 @@
     if (!this.podeEsconder(u)) return false;
     u.acao = false;
     const f = this.furtividade(u);
-    const rp = this.rolar3d6(false), t = this.osvald(u, this.rolar3d6(f.desv) + f.bonus, rp + 1, f.desv, f.bonus); // as criaturas rolam Percepção sem modificador
+    const mf = this.modoPericia(u, 'Furtividade', f.desv), rp = this.rolar3d6(false), t = this.osvald(u, this.rolar3d6(mf) + f.bonus, rp + 1, mf, f.bonus); // as criaturas rolam Percepção sem modificador
     if (t > rp) { u.furtTotal = t; u.cond.oculto = true; this.fx('aura', u, null, '#6a6a90'); this.msg(u.nome + ' se esconde e fica Oculto. [Furtividade ' + t + ' vs Percepção ' + rp + ']', 'info'); this.ev({ tipo: 'oculto', id: u.id, v: true }); }
     else this.msg(u.nome + ' tenta se esconder, mas é notado. [Furtividade ' + t + ' vs Percepção ' + rp + ']', 'erro');
     return true;
@@ -1402,8 +1411,8 @@
       if (!u.pj || !u.cond.oculto || u.cond.invisivel || !this.naMesa(u)) continue;
       const obs = this.observadores(u).filter(x => !x.cond.cego); if (!obs.length) continue;
       if (!this.emCobertura(u)) { this.revelar(u, 'está fora da cobertura, é visto'); continue; }
-      if (u.furtTotal === undefined) { const f = this.furtividade(u); u.furtTotal = this.rolar3d6(f.desv) + f.bonus; }
-      const rp = this.rolar3d6(false) + (obs.some(x => x.hab && x.hab.alerta) ? 4 : 0), placar = ' [Percepção ' + rp + ' vs Furtividade ' + u.furtTotal + ']';
+      if (u.furtTotal === undefined) { const f = this.furtividade(u); u.furtTotal = this.rolar3d6(this.modoPericia(u, 'Furtividade', f.desv)) + f.bonus; }
+      const rp = this.rolar3d6(this.modoPercebem(obs)) + (obs.some(x => x.hab && x.hab.alerta) ? 4 : 0), placar = ' [Percepção ' + rp + ' vs Furtividade ' + u.furtTotal + ']';
       if (rp >= u.furtTotal) this.revelar(u, 'é percebido' + placar);
       else this.msg('Os inimigos não percebem ' + u.nome + '.' + placar, 'info');
     }
@@ -1501,7 +1510,7 @@
     if (!u.pj || !u.acao || u.forma || !alvo.cond.sangrando || !alvo.vivo || (alvo !== u && (alvo.lado !== u.lado || this.dist(u, alvo) > 1))) return false;
     u.acao = false;
     const e = u.elenco, maleta = !!(e && CC.temObjeto(e, 'maleta'));
-    const ds = !maleta || this.desvPericia(u, 'Medicina'), bn = CC.bonusPericia(u, 'Medicina'), tot = this.osvald(u, this.rolar3d6(ds) + bn, 12, ds, bn), r = tot - bn;
+    const ds = this.modoPericia(u, 'Medicina', !maleta), bn = CC.bonusPericia(u, 'Medicina'), tot = this.osvald(u, this.rolar3d6(ds) + bn, 12, ds, bn), r = tot - bn;
     if (maleta) CC.gastarCarga(e, 'maleta');   // cada maleta rende dez usos
     const txt = u.nome + ' tenta estancar o sangramento' + (alvo !== u ? ' de ' + alvo.nome : '') + (maleta ? ' (maleta: ' + CC.cargaRestante(e, 'maleta') + ' uso(s) restante(s))' : ' (sem maleta: Desvantagem)') + ': ' + r + (bn >= 0 ? '+' : '') + bn + ' = ' + tot + ' contra CD 12.';
     if (tot >= 12) { delete alvo.cond.sangrando; this.msg(txt + ' Consegue.', 'cura'); this.fx('aura', alvo, null, '#7aeaa0'); }
@@ -1550,7 +1559,7 @@
     if (p.cura) { const q = p.cura === 'tudo' ? alvo.pvMax - alvo.pv : CC.rolarDano(CC.lerDano(p.cura + ' x')); this.curar(alvo, Math.max(0, q)); txt += ' Recupera ' + (p.cura === 'tudo' ? 'todos os PV' : q + ' PV') + '.'; }
     if (p.tira) p.tira.forEach(c => { if (alvo.cond[c]) { delete alvo.cond[c]; txt += ' Deixa de estar ' + c + '.'; } });
     if (p.ca) { alvo.cond.peleDura = p.ca; txt += ' CA +' + p.ca + ' por 10 minutos.'; }
-    if (p.visaoEscuro) { alvo.visaoEscuro = alvo.visaoEscuro === true ? true : Math.max(36, alvo.visaoEscuro || 0); alvo.cond.coruja = true; txt += ' Enxerga no escuro.'; }
+    if (p.visaoEscuro) { alvo.visaoEscuro = alvo.visaoEscuro === true ? true : Math.max(36, alvo.visaoEscuro || 0); alvo.cond.vantPer = Object.assign({}, alvo.cond.vantPer, { Percepção: true }); txt += ' Enxerga no escuro.'; }
     this.msg(txt, 'cura');
     return true;
   };

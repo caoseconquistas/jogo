@@ -72,7 +72,7 @@
   };
 
   const bonus = (u, per) => CC.bonusPericia(u, per);
-  const teste = (b, m, desv) => b.rolar3d6(!!desv) + m;
+  const teste = (b, m, modo) => b.rolar3d6(modo) + m;
   const distArm = (b, u, a, pos) => Math.min(...a.hexes.map(c => pos ? hd(pos, c) : b.distPonto(u, c)));
   // Percepção do grupo ao passar: um teste por armadilha, rolado por quem tem o maior bônus.
   B.notarArmadilhas = function (u, pos) {
@@ -81,9 +81,10 @@
       if (!viva(a) || a.achada || a.testada || distArm(this, u, a, pos) > CC.DIST_NOTAR) continue;
       const g = this.unidades.filter(x => x.pj && !x.ajudante && this.ativo(x) && !x.cond.cego);
       if (!g.length) continue;
-      const quem = g.reduce((m, x) => bonus(x, 'Percepção') > bonus(m, 'Percepção') ? x : m, g[0]);
+      const nota = x => { const md = this.modoPericia(x, 'Percepção', u.corrida); return bonus(x, 'Percepção') + (md === 'vant' ? 1.7 : md === 'desv' ? -1.7 : 0); };   // rola quem tem mais chance
+      const quem = g.reduce((m, x) => nota(x) > nota(m) ? x : m, g[0]);
       a.testada = true;
-      const bn = bonus(quem, 'Percepção') + (quem.classe === 'anao' ? 1 : 0), t = teste(this, bn, u.corrida);
+      const bn = bonus(quem, 'Percepção') + (quem.classe === 'anao' ? 1 : 0), t = teste(this, bn, this.modoPericia(quem, 'Percepção', u.corrida));
       if (t >= a.cd) { a.achada = true; achou.push(a); this.msg(quem.nome + ' percebe uma armadilha: ' + ARM[a.tipo].nome + '. [Percepção ' + t + ' vs CD ' + a.cd + ']', 'acerto'); }
     }
     return achou;
@@ -190,7 +191,7 @@
   B.procurarArmadilhas = function (u) {
     if (!u.acao || !u.pj) return false;
     u.acao = false;
-    const m = bonus(u, 'Investigação') + (u.classe === 'anao' ? 1 : 0), t = teste(this, m, false);
+    const m = bonus(u, 'Investigação') + (u.classe === 'anao' ? 1 : 0), t = teste(this, m, this.modoPericia(u, 'Investigação'));
     const l = (this.armadilhas || []).filter(a => viva(a) && !a.achada && distArm(this, u, a) <= CC.DIST_PROCURAR);
     const achou = l.filter(a => t >= a.cd); achou.forEach(a => { a.achada = true; });
     this.msg(u.nome + ' procura armadilhas a até 6 m. [Investigação ' + t + '] ' + (achou.length ? 'Encontra: ' + achou.map(a => ARM[a.tipo].nome).join(', ') + '.' : 'Não encontra nada.'), achou.length ? 'acerto' : 'info');
@@ -204,7 +205,7 @@
     const a = this.desarmaveis(u).find(x => x.id === id);
     if (!a || !u.acao || !u.pj || !CC.treinada(u, 'Ladinagem')) return false;
     u.acao = false;
-    const m = bonus(u, 'Ladinagem'), t = teste(this, m, false), info = ' [Ladinagem ' + t + ' vs CD ' + a.cd + ']';
+    const m = bonus(u, 'Ladinagem'), t = teste(this, m, this.modoPericia(u, 'Ladinagem')), info = ' [Ladinagem ' + t + ' vs CD ' + a.cd + ']';
     if (t >= a.cd) { a.desarmada = true; this.msg(u.nome + ' desarma a armadilha: ' + ARM[a.tipo].nome + '.' + info, 'acerto'); }
     else if (t <= a.cd - 4) { this.msg(u.nome + ' erra feio e a armadilha dispara.' + info, 'erro'); this.disparar(a, null, u); }
     else this.msg(u.nome + ' não consegue desarmar a armadilha.' + info, 'erro');

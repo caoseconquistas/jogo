@@ -59,7 +59,7 @@
     if (fim) { txt = 'O relacionamento com ' + fim.nome + ' termina. '; p.relacao = null; }
     if (!p.relacao) p.relacao = { com: id, sucessos: 0, firme: false };
     p.visitou = true;
-    const r = p.relacao, dado = d(6) + d(6) + d(6), bn = CC.bonusPericia(CC.criarDoElenco(p.id, 0), per), tot = dado + bn, ok = tot >= CC.REL.cd;
+    const r = p.relacao, dado = CC.Batalha.prototype.rolarPericia(p, per), bn = CC.bonusPericia(CC.criarDoElenco(p.id, 0), per), tot = dado + bn, ok = tot >= CC.REL.cd;
     if (ok) { r.sucessos++; if (r.sucessos >= CC.REL.sucessos) r.firme = true; }
     txt += ok ? PASSOS[Math.min(r.sucessos, PASSOS.length) - 1](x.nome) : FALHAS[d(FALHAS.length) - 1](x.nome);
     return { feito: true, ok, firme: r.firme, txt, conta: per + ' ' + dado + (bn >= 0 ? '+' : '') + bn + ' = ' + tot + ' contra CD ' + CC.REL.cd };

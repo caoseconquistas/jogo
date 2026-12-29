@@ -21,8 +21,8 @@
   P('brio', 'incomum', 13, 15, 'Brio do Soldado', 250, 'Por 1 hora, 5 de Vida Extra e +20 na Vontade contra medo.', { ef: { vidaExtra: 5, resMedo: 20 } });
   P('balsamo', 'incomum', 16, 18, 'Bálsamo do Samaritano', 250, '');
   P('antidoto_mil', 'incomum', 19, 21, 'Antídoto dos Mil Males', 300, '', { ef: { resVeneno: 20 } });
-  P('braco_forte', 'incomum', 22, 24, 'Poção do Braço Forte', 300, 'Por 1 hora, +3 em Atletismo (valor adotado para a Vantagem) e o dobro da carga sem esforço.', { ef: { atletismo: 3, cargaDobro: true } });
-  P('sombra', 'incomum', 25, 27, 'Sombra Rasteira', 400, 'Por 10 minutos, +3 em Furtividade (valor adotado para a Vantagem).', { ef: { furtivo: 3 } });
+  P('braco_forte', 'incomum', 22, 24, 'Poção do Braço Forte', 300, 'Por 1 hora, Vantagem em testes de Atletismo e o dobro da carga sem esforço.', { ef: { vant: 'Atletismo', cargaDobro: true } });
+  P('sombra', 'incomum', 25, 27, 'Sombra Rasteira', 400, 'Por 10 minutos, Vantagem em testes de Furtividade.', { ef: { vant: 'Furtividade' } });
   I('manto_vaelorn', 'incomum', 28, 29, 'Manto de Vaelorn', 'maravilhoso', 600, 2, 'Não fica Encharcado nem Fatigado por frio ou calor. O portador faz o descanso longo nos ermos mesmo sem Kit de sobrevivência; o resto do grupo, não.', { parte: 'capa', seco: true, abrigo: true });
   I('aurelume', 'incomum', 30, 31, 'Aurelume', 'cajado', 600, 2, 'Cajado arcano. Luz (3 sucessos, 3 por dia) e Visão no Escuro (3 sucessos, 1 por dia).', { p: [mg('luz', 3, 3), mg('visao_no_escuro', 3, 1)] });
   I('gazela', 'incomum', 32, 33, 'Gazela de Prata', 'anel', 700, .1, '+1 em Atletismo para subir em rochas e plataformas; queda de até 6 m não causa dano.', { quedaLivre: 4, subir: 1 });
@@ -266,8 +266,8 @@
     let quem = null, melhor = -99;
     for (const m of grupo) { const u = CC.criarDoElenco(m.id, 0); if (!CC.treinada(u, 'Ocultismo')) continue; const b = CC.bonusPericia(u, 'Ocultismo'); if (b > melhor && (m.tentativas || {})[x.k] !== CC.dia) { melhor = b; quem = m; } }
     if (!quem) return { ok: false, txt: 'Ninguém treinado em Ocultismo pode tentar agora. Uma nova tentativa só depois do próximo descanso longo.' };
-    const rolls = [d(6), d(6), d(6)], t = rolls[0] + rolls[1] + rolls[2] + melhor, cd = CC.CD_IDENTIFICAR[x.rar];
-    const info = ' [' + rolls.join('+') + (melhor >= 0 ? '+' : '') + melhor + ' = ' + t + ' vs CD ' + cd + ']';
+    const r3 = B.rolarPericia(quem, 'Ocultismo'), t = r3 + melhor, cd = CC.CD_IDENTIFICAR[x.rar];
+    const info = ' [' + r3 + (melhor >= 0 ? '+' : '') + melhor + ' = ' + t + ' vs CD ' + cd + ']';
     if (t >= cd) { CC.identificados[x.k] = true; return { ok: true, txt: quem.nome + ' identifica o objeto: ' + x.nome + '. ' + x.desc + info }; }
     quem.tentativas = quem.tentativas || {}; quem.tentativas[x.k] = CC.dia;
     if (x.maldito && t <= cd - 4) {
@@ -328,8 +328,6 @@
     for (const x of usa(u, 'per')) b += x.per[per] || 0;
     for (const x of usa(u, 'perAtr')) b += x.perAtr[CC.PERICIAS[per]] || 0;
     if (CC.emFloresta) for (const x of usa(u, 'perFloresta')) b += x.perFloresta[per] || 0;
-    if (per === 'Percepção' && u.cond && u.cond.coruja) b += 3;
-    if (u.cond) { if (per === 'Atletismo') b += u.cond.atletismo || 0; if (per === 'Furtividade') b += u.cond.sombra || 0; }
     return b;
   };
   const ataquesB = B.ataquesDe;
@@ -494,9 +492,8 @@
     if (f.vidaExtra) a.vidaExtra = Math.max(a.vidaExtra || 0, f.vidaExtra);
     if (f.resMedo) c.brio = f.resMedo;
     if (f.resVeneno) c.resVeneno = f.resVeneno;
-    if (f.atletismo) c.atletismo = f.atletismo;
+    if (f.vant) c.vantPer = Object.assign({}, c.vantPer, { [f.vant]: true });
     if (f.cargaDobro) { c.cargaDobro = true; CC.recalcular(a); }
-    if (f.furtivo) c.sombra = f.furtivo;
     if (f.atq) c.nectar = true;
     if (f.semMedo) { c.semMedo = true; delete c.assustado; delete c.apavorado; }
     if (f.halito) c.halito = f.halito;
@@ -690,6 +687,9 @@
   B.veIlusao = function (u, alvo) { return !!u.pj && !u.ajudante && soma(u, 'veOculto') >= this.dist(u, alvo) && soma(u, 'veOculto') > 0; };
   const moverE = B.mover;
   B.mover = function () { const r = moverE.apply(this, arguments); this.lenteDeEdmund(); return r; };
+
+  // Teste de perícia fora do combate: a condição do personagem (Doente, por exemplo) também vale
+  B.rolarPericia = (e, per) => B.rolar3d6(B.modoPericia(CC.criarDoElenco(e.id, 0), per));
 
   /* Dado de Osvald em testes de perícia: no combate, o jogador o arma antes; fora dele, age no primeiro teste que falhar. */
   B.osvald = function (u, t, cd, desv, bonus) {

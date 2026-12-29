@@ -60,7 +60,7 @@
     if (imp) return { ok: false, txt: imp };
     if (escolha === 'cao') { e.ouro -= CC.AJUDANTES.cao.preco; novo(e, 'cao'); return { ok: true, txt: e.nome + ' compra um cão de guerra por ' + CC.AJUDANTES.cao.preco + ' mo.' }; }
     const c = CC.listaCandidatos().find(x => x.id === escolha), t = CC.AJUDANTES[c.tipo];
-    const r = d3(), bn = CC.bonusPericia(CC.criarDoElenco(id, 0), 'Persuasão'), tot = r + bn, conta = 'Persuasão ' + r + (bn >= 0 ? '+' : '') + bn + ' = ' + tot + ' contra CD 10';
+    const r = CC.Batalha.prototype.rolarPericia(CC.ELENCO.find(x => x.id === id), 'Persuasão'), bn = CC.bonusPericia(CC.criarDoElenco(id, 0), 'Persuasão'), tot = r + bn, conta = 'Persuasão ' + r + (bn >= 0 ? '+' : '') + bn + ' = ' + tot + ' contra CD 10';
     if (tot < 10) { c.recusou.push(id); return { ok: false, txt: c.nome + ' recusa o serviço de ' + e.nome + ' (' + conta + ').' }; }
     e.ouro -= t.salario; const a = novo(e, c.tipo, { nome: c.nome + ' (' + t.nome.toLowerCase() + ')' });
     CC.candidatos = CC.candidatos.filter(x => x !== c);

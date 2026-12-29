@@ -250,13 +250,11 @@
     const ev = CC.evento(evId), op = ev.ops[iOp], e = CC.ELENCO.find(x => x.id === quem) || grupo()[0];
     let ramo = op.ok, teste = null, osvald = '';
     if (op.p) {
-      const u = CC.criarDoElenco(e.id, 0), desv = !!e.doente || (!!u.cond.fatigado);
+      const u = CC.criarDoElenco(e.id, 0), P = CC.Batalha.prototype;
       const bonus = CC.bonusPericia(u, op.p), vant = !!vantagem && CC.PERICIAS[op.p] === 'car';
-      let r = CC.Batalha.prototype.rolar3d6(desv);
-      if (vant && !desv) { const v = [CC.d(6), CC.d(6), CC.d(6), CC.d(6)].sort((a, b) => a - b); r = v[1] + v[2] + v[3]; }   // Vantagem: 4d6 descartando o menor
-      else if (vant) r = CC.Batalha.prototype.rolar3d6(false);   // Vantagem e Desvantagem se anulam
+      const modo = P.modoPericia(u, op.p, false, vant), r = P.rolar3d6(modo);
       let t = r + bonus;
-      if (t < op.cd && CC.usarOsvald(e)) { osvald = 'Dado de Osvald: ' + e.nome + ' rola de novo (antes, ' + t + ').'; t = Math.max(t, CC.Batalha.prototype.rolar3d6(desv) + bonus); }
+      if (t < op.cd && CC.usarOsvald(e)) { osvald = 'Dado de Osvald: ' + e.nome + ' rola de novo (antes, ' + t + ').'; t = Math.max(t, P.rolar3d6(modo) + bonus); }
       teste = { quem: e.nome, pericia: op.p, cd: op.cd, total: t, ok: t >= op.cd };
       ramo = teste.ok ? op.ok : op.no;
     }

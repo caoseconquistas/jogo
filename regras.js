@@ -494,7 +494,7 @@
   CC.POCOES = {
     cura: { nome: 'Poção de cura', preco: 50, rar: 'comum', nivel: 1, desc: 'Recupera 2d4+2 PV. Beber exige uma ação.', cura: '2d4+2' },
     antidoto: { nome: 'Antídoto', preco: 30, rar: 'comum', nivel: 1, desc: 'Encerra a condição Envenenado.', tira: ['envenenado'] },
-    olhos_coruja: { nome: 'Olhos da Coruja', preco: 150, rar: 'incomum', nivel: 3, desc: 'Por 1 hora, enxerga na escuridão completa até 36 m e soma 3 em Percepção (valor adotado para a Vantagem).', visaoEscuro: true },
+    olhos_coruja: { nome: 'Olhos da Coruja', preco: 150, rar: 'incomum', nivel: 3, desc: 'Por 1 hora, enxerga na escuridão completa até 36 m e tem Vantagem em testes de Percepção.', visaoEscuro: true },
     pele_dura: { nome: 'Essência da Pele Dura', preco: 200, rar: 'incomum', nivel: 3, desc: 'Por 10 minutos, a CA sobe 2.', ca: 2 },
     balsamo: { nome: 'Bálsamo do Samaritano', preco: 250, rar: 'incomum', nivel: 3, desc: 'Recupera 4d4+4 PV e encerra Sangrando.', cura: '4d4+4' },
     antidoto_mil: { nome: 'Antídoto dos Mil Males', preco: 300, rar: 'incomum', nivel: 3, desc: 'Encerra Envenenado ou Doente. Por 1 dia, soma 20 à Fortitude contra venenos e doenças.', tira: ['envenenado', 'doente'] },

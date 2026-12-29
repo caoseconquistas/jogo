@@ -618,7 +618,7 @@
     if (c.lento) add('🐌', 'Lento', 'deslocamento pela metade e não pode correr' + (c.lento.rodadas ? ' (' + c.lento.rodadas + ' rodada(s))' : '') + '. Um novo olhar do basilisco o petrifica.');
     if (c.caido) add('⤓', 'Caído', 'ataca com Desvantagem; ataques corpo a corpo contra ele têm Vantagem e à distância, Desvantagem. Levantar-se custa metade do deslocamento.');
     if (c.cego) add('', 'Cego', 'ataca com Desvantagem, os ataques contra ele têm Vantagem e o deslocamento cai pela metade.');
-    if (c.surdo) add('', 'Surdo', 'não ouve nada' + (c.surdo.rodadas ? ' por mais ' + c.surdo.rodadas + ' rodada(s)' : '') + '.');
+    if (c.surdo) add('', 'Surdo', 'Desvantagem em testes de Percepção' + (c.surdo.rodadas ? ' por mais ' + c.surdo.rodadas + ' rodada(s)' : '') + '.');
     if (c.assustado) add('', 'Assustado', 'ataca com Desvantagem enquanto vir a fonte do medo e não pode se aproximar dela.');
     if (c.apavorado) add('', 'Apavorado', 'deve se afastar da fonte do medo e não pode atacar nem conjurar.');
     if (c.ordem) add('', 'Sob ordem', 'cumprirá a palavra "' + c.ordem + '" na próxima vez dele.');
@@ -649,6 +649,7 @@
     if (c.sugestao) add('', 'Sugestão', 'segue a sugestão recebida e não luta.');
     if (c.marionete) add('', 'Marionete', 'o conjurador controla o corpo dele.');
     if (c.polimorfo) add('', 'Polimorfo', 'transformado em um animal inofensivo: não ataca nem conjura.');
+    if (c.vantPer) add('', 'Vantagem', 'em testes de ' + Object.keys(c.vantPer).join(' e ') + ': rola 4d6 e descarta o menor.');
     if (c.tapete) add('', 'Sobre o tapete', 'flutua a 1 m do chão, move-se 9 m por rodada e passa sobre lama, água e armadilhas de chão. Luta em corpo a corpo normalmente.');
     if (c.levita) add('', 'Levitando', 'está no ar por magia.');
     if (c.escalando) add('', 'Atravessa rochas', 'move-se sobre pedra sem teste.');

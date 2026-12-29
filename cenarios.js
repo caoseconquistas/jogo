@@ -129,10 +129,10 @@
     if (!op) return { ok: false, txt: e.nome + ' não é treinado em ' + per + '.' };
     if (op.falta) return { ok: false, txt: e.nome + ' precisa de ' + op.falta.toLowerCase() + ' para trabalhar com ' + per + '.' };
     let usoTxt = ''; if (op.ferr === 'maleta') { CC.gastarCarga(e, 'maleta'); usoTxt = ' (maleta: ' + CC.cargaRestante(e, 'maleta') + ' uso(s) restante(s))'; }
-    const u = CC.criarDoElenco(id, 0), d = [1, 2, 3].map(() => 1 + Math.floor(Math.random() * 6)), bn = CC.bonusPericia(u, per) + (per === 'Erudição' && CC.temObjeto(e, 'livros') ? 2 : 0), tot = d[0] + d[1] + d[2] + bn;   // a coleção de livros dá +2 em Erudição
+    const u = CC.criarDoElenco(id, 0), d = CC.Batalha.prototype.rolarPericia(e, per), bn = CC.bonusPericia(u, per) + (per === 'Erudição' && CC.temObjeto(e, 'livros') ? 2 : 0), tot = d + bn;   // a coleção de livros dá +2 em Erudição
     const passou = tot >= 10, ganho = passou ? op.mo : Math.floor(op.mo / 2);
     e.trabalhou = true; e.ouro = (e.ouro || 0) + ganho;
-    return { ok: true, passou, ganho, txt: e.nome + ' trabalhou como ' + op.ofi + ' (' + per + '): ' + d.join('+') + (bn >= 0 ? '+' : '') + bn + ' = ' + tot + ' contra CD 10. ' + (passou ? 'Recebeu ' + ganho + ' mo.' : 'Falhou e recebeu só ' + ganho + ' mo.') + usoTxt };
+    return { ok: true, passou, ganho, txt: e.nome + ' trabalhou como ' + op.ofi + ' (' + per + '): ' + d + (bn >= 0 ? '+' : '') + bn + ' = ' + tot + ' contra CD 10. ' + (passou ? 'Recebeu ' + ganho + ' mo.' : 'Falhou e recebeu só ' + ganho + ' mo.') + usoTxt };
   };
   CC.descansar = function (planos) {
     planos = planos.map(p => p.merey ? { id: p.id, mo: CC.PRECO_MEREY, merey: true } : p);

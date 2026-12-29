@@ -153,7 +153,7 @@
     while (c.i < c.n && !achado) {
       const i = ++c.i, lugar = c.terrenos[i - 1], mar = lugar.t === 'mar';
       if (c.modo === 'terra' && !mar) {
-        const bt = CC.batedor(c.quem, c.destino), itens = CC.itensDeViagem(bt.e, c.dias[i - 1]), r = d(6) + d(6) + d(6), tot = r + bt.bonus + itens.length, cd = CC.TERRENOS[lugar.t].cd;
+        const bt = CC.batedor(c.quem, c.destino), itens = CC.itensDeViagem(bt.e, c.dias[i - 1]), r = B.rolarPericia(bt.e, 'Sobrevivência'), tot = r + bt.bonus + itens.length, cd = CC.TERRENOS[lugar.t].cd;
         if (itens.length) rel.push('Dia ' + i + ': ' + bt.e.nome + ' soma +' + itens.length + ' (' + itens.join(' e ') + ').');
         if (tot >= cd) rel.push('Dia ' + i + ': em ' + CC.TERRENOS[lugar.t].nome + ', ' + bt.e.nome + ' acha comida e água (Sobrevivência ' + tot + ' contra CD ' + cd + ').');
         else {
@@ -357,7 +357,6 @@
   // Fatigado (Livro do Jogador): −10 na Fortitude e Desvantagem nos testes de perícia de Força e de Destreza.
   const salvarB = B.salvar;
   B.salvar = function (alvo, tipo, mod, medo) { return salvarB.call(this, alvo, tipo, (mod || 0) - (tipo === 'fort' && alvo.cond && alvo.cond.fatigado ? 10 : 0), medo); };
-  for (const nome of ['bonusSubir']) { const f = B[nome]; B[nome] = function (u) { const v = f.apply(this, arguments); return v && u.cond && u.cond.fatigado ? v - 2 : v; }; }
   const furtB = B.furtividade;
   if (furtB) B.furtividade = function (u) { const f = furtB.apply(this, arguments); if (u.cond && u.cond.fatigado) f.desv = true; return f; };
 
