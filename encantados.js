@@ -25,7 +25,7 @@
   P('sombra', 'incomum', 25, 27, 'Sombra Rasteira', 400, 'Por 10 minutos, +3 em Furtividade (valor adotado para a Vantagem).', { ef: { furtivo: 3 } });
   I('manto_vaelorn', 'incomum', 28, 29, 'Manto de Vaelorn', 'maravilhoso', 600, 2, 'Não fica Encharcado nem Fatigado por frio ou calor, e dorme ao relento sem teste.', { parte: 'capa', seco: true, abrigo: true });
   I('aurelume', 'incomum', 30, 31, 'Aurelume', 'cajado', 600, 2, 'Cajado arcano. Luz (3 sucessos, 3 por dia) e Visão no Escuro (3 sucessos, 1 por dia).', { p: [mg('luz', 3, 3), mg('visao_no_escuro', 3, 1)] });
-  I('gazela', 'incomum', 32, 33, 'Gazela de Prata', 'anel', 700, .1, '+1 em Atletismo para saltar; queda de até 6 m não causa dano.', { quedaLivre: 2 });
+  I('gazela', 'incomum', 32, 33, 'Gazela de Prata', 'anel', 700, .1, '+1 em Atletismo para saltar; queda de até 6 m não causa dano.', { quedaLivre: 4 });
   I('neria', 'incomum', 34, 35, 'Lágrima de Néria', 'maravilhoso', 700, .1, 'Uma vez por dia, enche de água limpa um recipiente de até 10 litros.', { parte: 'broche', ni: true });
   I('sibil', 'incomum', 36, 37, 'Sibil', 'varinha', 700, .3, 'Conjura Dardo Arcano, 3 vezes por dia.', { p: [mg('dardo_arcano', 0, 3)] });
   I('vardem', 'incomum', 38, 39, 'Vardem', 'armadura', 700, 4, 'Gibão acolchoado, CA 12. +10 na Fortitude contra frio e doenças.', { base: 'gibao', ca: 12, resDoenca: 10 });
@@ -73,7 +73,7 @@
   I('brann_cao', 'incomum', 97, 97, 'Melhor Amigo de Brann', 'maravilhoso', 2500, 2, '1 vez por dia, a estatueta vira um cão de madeira (12 PV, CA 13, +3, 1d6).', { at: [{ id: 'estatua', nome: 'Chamar o cão', n: 1, est: { nome: 'Cão de madeira', pv: 12, ca: 13, atq: 3, dano: '1d6 Perfurante' } }] });
   I('ferro_vau', 'incomum', 98, 98, 'Ferro do Vau', 'armadura', 2500, 16, 'Cota de malha, CA 16. 3 vezes por dia, como reação, diminui 1d12 do dano de um ataque.', { base: 'cota', ca: 16, reacao: { nome: 'Ferro do Vau', n: 3, reduz: '1d12' } });
   I('mirath', 'incomum', 99, 99, 'Olho de Mirath', 'maravilhoso', 2800, 1, '1 vez por dia, vê um lugar já visitado a até 1 km.', { ni: true });
-  I('tapete', 'incomum', 100, 100, 'Tapete Flutuante', 'maravilhoso', 3000, 5, 'Por 1 hora por dia, flutua a 1 m do chão, com Deslocamento 9 m.', { at: [{ id: 'tapete', nome: 'Subir no tapete', n: 1 }] });
+  I('tapete', 'incomum', 100, 100, 'Tapete Flutuante', 'maravilhoso', 3000, 5, '1 vez por dia, com uma ação, o personagem sobe no tapete, que flutua a 1 m do chão por 1 hora. Ele se move 9 m por rodada, qualquer que seja a carga ou a armadura, e passa sobre lama, água e armadilhas de chão. Ataca e é atacado em corpo a corpo normalmente.', { at: [{ id: 'tapete', nome: 'Subir no tapete', n: 1 }] });
 
   /* raros */
   P('elixir_maior', 'raro', 1, 6, 'Elixir de Cura Maior', 600, '');
@@ -111,7 +111,7 @@
   I('brasolamina', 'raro', 93, 93, 'Brasolâmina', 'arma', 12000, 1.5, 'Espada longa +2, 2d6, em chamas: +1d6 de Fogo.', { base: 'espada_longa', atq: 2, dano: '2d6', sempre: { dano: '1d6', tipo: 'Fogo' } });
   I('alvorada', 'raro', 94, 94, 'Alvorada Cinzenta', 'cajado', 12000, 2, 'Cajado divino. Imposição das Mãos (3 sucessos, 2 por dia) e Coluna de Chamas (2 sucessos, 1 por dia).', { p: [mg('imposicao_maos', 3, 2), mg('coluna_chamas', 2, 1)] });
   I('manto_aster', 'raro', 95, 95, 'Manto de Aster', 'maravilhoso', 12000, 2, '+2 na CA. 3 vezes por dia, como reação, reduz um dano à metade.', { parte: 'manto', ca: 2, reacao: { nome: 'Manto de Aster', n: 3, metade: true } });
-  I('hermod', 'raro', 96, 96, 'Sandálias de Hermod', 'maravilhoso', 12500, 1.5, '1 vez por dia, voa com Deslocamento 9 m por 10 minutos. Queda de até 18 m não causa dano.', { parte: 'botas', quedaLivre: 6, at: [{ id: 'voar', nome: 'Voar', n: 1 }] });
+  I('hermod', 'raro', 96, 96, 'Sandálias de Hermod', 'maravilhoso', 12500, 1.5, '1 vez por dia, voa com Deslocamento 9 m por 10 minutos e, nesse tempo, desce e sobe quando quiser. Queda de até 18 m não causa dano.', { parte: 'botas', quedaLivre: 12, at: [{ id: 'voar', nome: 'Voar', n: 1 }] });
   I('gunnhild', 'raro', 97, 97, 'Gunnhild', 'armadura', 13000, 18, 'Meia-armadura, CA 18, imune a acertos críticos.', { base: 'meia', ca: 18, semCritico: true });
   I('troll', 'raro', 98, 98, 'Anel do Sangue de Troll', 'anel', 13000, .1, 'Abaixo da metade dos PV, recupera 5 PV no início de cada vez. Fogo e Ácido suspendem o efeito.', { troll: 5 });
   I('cortina', 'raro', 99, 99, 'Cortina Cinza', 'cajado', 14000, 2, 'Cajado arcano. Invisibilidade (3 sucessos, 1 por dia) e Passo Nebuloso (1 sucesso, 3 por dia).', { p: [mg('invisibilidade', 3, 1), mg('passo_nebuloso', 1, 3)] });
@@ -576,8 +576,8 @@
       case 'afiar': u.cond.afiada = true; this.msg('  A arma ganha +1d4 de dano em cada acerto por 1 hora.', 'info'); break;
       case 'calice': delete u.cond.envenenado; delete u.cond.doente; delete u.cond.fatigado; this.curar(u, rol(2, 4)); break;
       case 'tambor': for (const y of aliados(12)) y.cond.tambor = 6; this.msg('  Aliados a até 18 m: +1 no ataque e +10 contra medo por 1 minuto.', 'info'); for (const y of aliados(12)) if (y.pj) CC.recalcular(y); break;
-      case 'tapete': u.alto = true; u.deslVoo = 9; u.mov = Math.max(u.mov, 6); this.msg('  ' + u.nome + ' flutua sobre o tapete.', 'info'); break;
-      case 'voar': u.alto = true; u.deslVoo = 9; u.mov = Math.max(u.mov, 6); this.msg('  ' + u.nome + ' voa.', 'info'); break;
+      case 'tapete': { const antes = this.deslHex(u); u.cond.tapete = true; u.mov += Math.max(0, this.deslHex(u) - antes); this.msg('  ' + u.nome + ' flutua a 1 m do chão e passa sobre lama, água e armadilhas.', 'info'); break; }
+      case 'voar': u.cond.sandalias = true; u.alto = true; u.deslVoo = 9; u.mov = Math.max(u.mov, 6); this.msg('  ' + u.nome + ' voa.', 'info'); break;
       case 'estatua': if (!chamar(this, u, null, P.a.est)) this.msg('  Não há espaço.', 'erro'); break;
       case 'gjallar': {
         if (u.elenco) u.elenco.gjallar = CC.dia;
@@ -619,6 +619,8 @@
     this.msg('Dado de Osvald: ' + u.nome + ' rola de novo e tira ' + n.nat + ' (antes ' + r.nat + ').', 'magia');
     return n.nat > r.nat ? n : r;
   };
+  // queda de quem voava e perdeu os sentidos: h em níveis de 1,5 m
+  B.quedaIlesa = (x, h) => soma(x, 'quedaLivre') >= h;
   const quedaB = B.queda;
   B.queda = function (x, h) {
     if (x.pj && soma(x, 'quedaLivre') && x.pos && (h - this.nivel(x)) <= soma(x, 'quedaLivre')) { this.msg(x.nome + ' cai sem se ferir (item encantado).', 'info'); return; }

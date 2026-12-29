@@ -375,11 +375,15 @@
     if (an) { const p = (agora - an.t) / an.dur; if (p >= 1 && !an.laco) delete UI.anim[u.id]; else { quadroN = an.an; const n = (VIS.A.spr[mod] && VIS.A.spr[mod][an.an] || []).length || QTD[an.an] || 1; fr = an.laco ? Math.floor(p * n) % n : Math.min(n - 1, Math.floor(p * n)); } }
     if (morto || caida) { quadroN = 'm'; fr = 0; } else if (u.cond.caido && !an) { quadroN = 'f'; fr = 0; }
     if (u.cond.petrificado) { quadroN = 'p'; fr = 0; }
-    const voa = u.alto ? (34 + 3 * Math.sin(t * 2.2)) * k : 0, bate = f ? Math.sin(agora / 16) * 2.2 * k : 0;
+    const tapete = u.cond.tapete && !morto && !u.alto, voa = u.alto ? (34 + 3 * Math.sin(t * 2.2)) * k : tapete ? (13 + 1.5 * Math.sin(t * 2.2)) * k : 0, bate = f ? Math.sin(agora / 16) * 2.2 * k : 0;
     cx.save(); if (morto) cx.globalAlpha = .82; else if (u.cond.oculto) cx.globalAlpha = .5;
     const bw = (morto || caida ? 26 : 19) * Math.min(3.2, .55 + e * .55) * k;
     cx.fillStyle = 'rgba(0,0,0,' + (voa ? .32 : .5) + ')'; cx.beginPath(); cx.ellipse(c.x + 2 * k, c.y + 3 * k, bw, bw * .46, 0, 0, 6.3); cx.fill();
     if (morto) { cx.fillStyle = 'rgba(70,6,6,.5)'; cx.beginPath(); cx.ellipse(c.x + 6 * k, c.y + 5 * k, bw * .95, bw * .4, 0, 0, 6.3); cx.fill(); }
+    if (tapete) {   // Tapete Flutuante, sob os pés
+      const y = c.y + 3 * k - voa, w = 27 * k, h = 9 * k, o = q => Math.sin(t * 3 + q) * 1.6 * k, faixa = (f, cor) => { cx.fillStyle = cor; cx.beginPath(); cx.moveTo(c.x - w * f, y - h * f + o(0)); cx.lineTo(c.x + w * f * .72, y - h * f + o(1)); cx.lineTo(c.x + w * f, y + h * f + o(2)); cx.lineTo(c.x - w * f * .72, y + h * f + o(3)); cx.closePath(); cx.fill(); };
+      faixa(1, '#d8b04a'); faixa(.9, '#7a1d22'); faixa(.62, '#d8b04a'); faixa(.54, '#24466e');
+    }
     if (u.cond.bencaoBraco || u.cond.furia) halo(c.x, c.y - 28 * k, 52 * k, u.cond.furia ? '#ff4a2a' : '#ffd86b', .32 + .1 * Math.sin(t * 6));
     if (u.luz) halo(c.x, c.y - 20 * k, 190 * k, '#ff9a3c', .30 + .03 * Math.sin(t * 9 + u.id.length));
     const pose = { an: quadroN, f: fr, dir: face.dir, costas: face.costas && !morto && !caida, clarao: f, pedra: u.cond.petrificado };

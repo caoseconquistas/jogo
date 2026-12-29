@@ -360,7 +360,7 @@
       if (b.unidades.some(x => x.lado !== u.lado && x.hab && x.hab.olhar && b.naMesa(x) && !b.escondido(x))) el.appendChild(btn(u.cond.desviaOlhar ? 'Encarar' : 'Desviar o olhar', u.cond.desviaOlhar ? 'volta a ver o inimigo' : 'imune ao olhar; ataca c/ desv.', () => executar(() => b.desviarOlhar(u, !u.cond.desviaOlhar)), { on: !!u.cond.desviaOlhar }));
       el.appendChild(btn('Defesa total', 'ataques c/ desvantagem', () => executar(() => b.defesaTotal(u)), { off: !tem }));
       el.appendChild(btn('Correr', b.motivoNaoCorrer(u) || 'troca a ação por +' + b.deslHex(u) + ' hex', () => executar(() => b.correr(u)).then(() => { UI.modo = 'mover'; atualizar(); }), { off: !!b.motivoNaoCorrer(u) }));
-      if (u.hab && u.hab.voo && !(u.hab.sucubo && u.aparencia === 'humana')) el.appendChild(u.alto ? btn('Descer', 'pousa; gasta todo o movimento', () => executar(() => b.descer(u)), { off: u.mov <= 0 }) : btn('Subir', 'só voadores o atingem em corpo a corpo; gasta todo o movimento', () => executar(() => b.subir(u)), { off: u.mov <= 0 }));
+      if (u.cond.sandalias || u.hab && u.hab.voo && !(u.hab.sucubo && u.aparencia === 'humana')) el.appendChild(u.alto ? btn('Descer', 'pousa; gasta todo o movimento', () => executar(() => b.descer(u)), { off: u.mov <= 0 }) : btn('Subir', 'só voadores o atingem em corpo a corpo; gasta todo o movimento', () => executar(() => b.subir(u)), { off: u.mov <= 0 }));
       if (u.pj && !u.forma && b.unidades.some(x => x.vivo && x.lado === u.lado && x.cond.sangrando && (x === u || b.dist(u, x) <= 1))) el.appendChild(btn('Estancar', 'Medicina CD 12 · você ou adjacente', () => { UI.modo = 'magia'; UI.magia = 'estancar'; UI.perg = null; dica('Estancar o sangramento: uma ação, Medicina CD 12 (sem maleta, com Desvantagem).'); atualizar(); }, { on: UI.modo === 'magia' && UI.magia === 'estancar', off: !tem }));
       if (u.cond.lento && u.cond.lento.lanca) el.appendChild(btn('Arrancar a lança', 'deixa de estar Lento', () => executar(() => b.arrancarLanca(u)).then(() => { UI.modo = 'mover'; atualizar(); }), { off: !tem }));
       if (u.cond.emChamas) el.appendChild(btn('Rolar ao chão', 'apaga o fogo', () => executar(() => b.rolarAoChao(u)), { off: !tem }));
@@ -647,6 +647,7 @@
     if (c.sugestao) add('', 'Sugestão', 'segue a sugestão recebida e não luta.');
     if (c.marionete) add('', 'Marionete', 'o conjurador controla o corpo dele.');
     if (c.polimorfo) add('', 'Polimorfo', 'transformado em um animal inofensivo: não ataca nem conjura.');
+    if (c.tapete) add('', 'Sobre o tapete', 'flutua a 1 m do chão, move-se 9 m por rodada e passa sobre lama, água e armadilhas de chão. Luta em corpo a corpo normalmente.');
     if (c.levita) add('', 'Levitando', 'está no ar por magia.');
     if (c.escalando) add('', 'Atravessa rochas', 'move-se sobre pedra sem teste.');
     if (c.passoRapido) add('', 'Passo Rápido', 'deslocamento dobrado e ignora terreno difícil.');

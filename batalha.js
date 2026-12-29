@@ -120,7 +120,7 @@
   B.molhar = function (u, pos) {
     if (!u || !u.vivo || u.fugiu || !pos) return;
     const chuva = !!this.chuva;
-    if (!chuva && (u.alto || (u.cond && u.cond.sobreAguas) || !this.cels(u, pos).some(c => /^(agua|mar)$/.test(this.tipoCel(c.q, c.r))))) return;
+    if (!chuva && (u.alto || (u.cond && (u.cond.sobreAguas || u.cond.tapete)) || !this.cels(u, pos).some(c => /^(agua|mar)$/.test(this.tipoCel(c.q, c.r))))) return;
     const ardia = !!u.cond.emChamas; delete u.cond.emChamas;
     if (u.cond.encharcado) { if (ardia) this.msg(u.nome + ' apaga o fogo na água.', 'info'); return; }
     u.cond.encharcado = true;
@@ -262,7 +262,7 @@
 
   /* ---- movimento ---- */
   B.deslHex = function (u) {
-    let m = (u.alto && u.deslVoo) ? u.deslVoo : u.deslM; const c = u.cond || {};
+    const c = u.cond || {}; let m = (u.alto && u.deslVoo) ? u.deslVoo : c.tapete ? Math.max(9, u.deslM) : u.deslM;
     let h = Math.floor(m / 1.5);
     if (c.lento || c.exausto) h = Math.floor(h / 2);
     if (c.atordoado) h = Math.floor(h / 2);
@@ -387,7 +387,7 @@
         if (cur.trans && !livreP(np)) continue;
         if (medoDe && this.distPonto2(u, np, medoDe) < medoD0) continue;   // Assustado: não se aproxima voluntariamente da fonte do medo
         const novasK = new Set(this.cels(u, np).map(c => K(c.q, c.r)));
-        const dif = !u.alto && !(u.cond && u.cond.ignoraTerreno) && this.cels(u, cur.pos).some(c => !novasK.has(K(c.q, c.r)) && (this.tipoCel(c.q, c.r) === 'lama' || (/^(agua|mar)$/.test(this.tipoCel(c.q, c.r)) && !(u.hab && u.hab.nada)))) && !(u.pj && u.classe === 'druida' && u.nivel >= 2);   // terreno difícil (o Druida do 2º nível em diante ignora: Passo Silvestre): sair dele custa o dobro (entrar custa o normal)
+        const dif = !u.alto && !(u.cond && (u.cond.ignoraTerreno || u.cond.tapete)) && this.cels(u, cur.pos).some(c => !novasK.has(K(c.q, c.r)) && (this.tipoCel(c.q, c.r) === 'lama' || (/^(agua|mar)$/.test(this.tipoCel(c.q, c.r)) && !(u.hab && u.hab.nada)))) && !(u.pj && u.classe === 'druida' && u.nivel >= 2);   // terreno difícil (o Druida do 2º nível em diante ignora: Passo Silvestre): sair dele custa o dobro (entrar custa o normal)
         const custo = cur.custo + (muda ? 3 : 1) + (dif ? 1 : 0);   // subir ou descer: 3 hexágonos (1 na vertical e 2 na horizontal)
         if (custo > orc) continue;
         const k = K(np.q, np.r), ex = out.get(k);
@@ -974,7 +974,9 @@
         if (u.pj && ((u.equip.maldito || []).length)) break;
         this.largarArma(u); this.msg('  ' + u.nome + ' larga ' + a.nome + '.', 'info'); if (!u.pj) break;
       }
-      if (u.alto && !u.cond.levita && !u.cond.nevoa) {
+      delete u.cond.tapete;   // cai do tapete, a 1 m do chão
+      if (u.alto && !u.cond.levita && !u.cond.nevoa && this.quedaIlesa && this.quedaIlesa(u, 6)) { u.alto = false; this.msg('  ' + u.nome + ' cai de 9 m sem se ferir (item encantado).', 'info'); }
+      else if (u.alto && !u.cond.levita && !u.cond.nevoa) {
         u.alto = false; const n = CC.rolarTxt(3, 6); this.msg('  ' + u.nome + ' cai de 9 m: ' + n + ' de dano.', u.pj ? 'erro' : 'acerto'); this.dano(u, n, 'Contusão', null);
       }
       this.ev({ tipo: 'estado', id: u.id });
@@ -1874,9 +1876,10 @@
   /* ---------- IA dos inimigos ---------- */
   /* ---- Súcubo (Livro dos Monstros: Mudança de forma, Enfeitiçar, Drenagem de atributo pelo Beijo, Voo, Resistência à magia) ---- */
   B.subir = function (u) {
-    if (!u.hab || !u.hab.voo || u.alto || u.cond.preso || u.cond.petrificado || (u.hab.sucubo && u.aparencia === 'humana') || u.mov <= 0) return false;
+    const calcado = !!u.cond.sandalias;   // Sandálias de Hermod
+    if (!(calcado || u.hab && u.hab.voo) || u.alto || u.cond.preso || u.cond.petrificado || (u.hab && u.hab.sucubo && u.aparencia === 'humana') || u.mov <= 0) return false;
     u.alto = true; u.mov = 0;   // subir gasta todo o movimento da vez
-    this.msg(u.nome + ' bate as asas e sobe (marcador de asa). Só criaturas que também voam o atingem em corpo a corpo.', 'info');
+    this.msg(u.nome + (calcado ? ' sobe no ar com as sandálias.' : ' bate as asas e sobe (marcador de asa).') + ' Só criaturas que também voam o atingem em corpo a corpo.', 'info');
     this.ev({ tipo: 'fx', fx: 'aura', de: u.id, cor: '#d8d0ff' }); this.ev({ tipo: 'estado', id: u.id }); return true;
   };
   B.descer = function (u) {   // pousar gasta todo o movimento da vez

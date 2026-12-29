@@ -61,7 +61,7 @@
   // Hexágono 'mar': água funda. No começo da vez, quem está nele testa Atletismo (Nadar). Falhando, afunda e perde o movimento.
   // Depois de seis rodadas sem respirar, há teste de Fortitude ao fim de cada vez, com dano crescente (Livro do Jogador, Quedas e Afogamento).
   const naoRespira = u => /morto-vivo|constructo/i.test(u.tipoTxt || '');
-  B.dispensaNado = function (u) { return !!(u.alto || (u.hab && u.hab.nada) || (u.cond && (u.cond.respiraAgua || u.cond.sobreAguas)) || naoRespira(u)); };
+  B.dispensaNado = function (u) { return !!(u.alto || (u.hab && u.hab.nada) || (u.cond && (u.cond.respiraAgua || u.cond.sobreAguas || u.cond.tapete)) || naoRespira(u)); };
   B.noMar = function (u) { return !!u.pos && this.cels(u).every(c => this.tipoCel(c.q, c.r) === 'mar'); };
   const emerge = u => { u.submerso = false; u.semAr = 0; u.falhasAr = 0; if (u.cond) delete u.cond.submerso; };
   B.testarNado = function (u) {

@@ -26,7 +26,7 @@
   const K = (q, r) => q + ',' + r;
   const DIRS = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]];
   const viva = a => !a.desarmada && !a.disparada;
-  const voa = u => !!(u.alto || (u.cond && (u.cond.levitando || u.cond.nevoa || u.cond.voando)));
+  const voa = u => !!(u.alto || (u.cond && (u.cond.levitando || u.cond.nevoa || u.cond.voando || u.cond.tapete)));
 
   // Coloca as armadilhas em hexágonos livres, longe de onde os heróis começam e dentro do caminho até os inimigos.
   CC.porArmadilhas = function (b, tipos) {
