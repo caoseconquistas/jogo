@@ -59,14 +59,14 @@
   /* ---------- mapa: trilhas, lugar do grupo, viagem ---------- */
   const linha = (p, q, n) => { let s = ''; for (let i = 0; i <= n; i++) { const z = CC.entrePontos(p, q, i / n); s += (i ? 'L' : 'M') + z.x.toFixed(2) + ' ' + z.y.toFixed(2); } return s; };
   UI.trilhas = function () {
-    let s = '';
+    let s = ''; const alc = CC.alcance();
     const traco = d => '<path class="trilha" d="' + d + '" fill="none" stroke="#4d2c10" stroke-width="2.5" stroke-dasharray="2 7" stroke-linecap="round"/>';
     for (const [p, q] of CC.CAMINHOS) s += traco(linha(p, q, 6));
     // o caminho até o destino escolhido
     if (UI.destino && UI.destino !== CC.local) for (const t of CC.rota(UI.destino) || []) s += '<path class="trilha rota" d="' + linha(t.p, t.q, 6) + '"/>';
     // paradas de cada dia; o lugar com uma aventura ainda não encontrada aparece como as outras
     for (const x of Object.values(CC.PARADAS).concat(CC.PONTOS.filter(p => !CC.descoberta(p.id))))
-      s += '<g class="pino parada' + (UI.destino === x.id ? ' sel' : '') + (CC.bloqueioDeViagem(x.id) ? ' fech' : '') + '" data-id="' + x.id + '" transform="translate(' + x.x + ' ' + x.y + ')"><g class="esc"><circle class="toque" r="13"/><circle class="pt" r="5"/></g></g>';
+      s += '<g class="pino parada' + (UI.destino === x.id ? ' sel' : '') + (alc.has(x.id) ? '' : ' fech') + '" data-id="' + x.id + '" transform="translate(' + x.x + ' ' + x.y + ')"><g class="esc"><circle class="toque" r="13"/><circle class="pt" r="5"/></g></g>';
     for (const v of Object.values(CC.CIDADES)) s += '<g class="pino vila' + (v.id === 'vila' ? '' : ' outra') + (UI.destino === v.id ? ' sel' : '') + '" data-id="' + v.id + '" transform="translate(' + v.x + ' ' + v.y + ')"><g class="esc"><rect x="-11" y="-9" width="22" height="18" fill="#5a4730" stroke="#f2dfae" stroke-width="2"/><path d="M-14 -9l14 -13 14 13z" fill="#7a1d12" stroke="#f2dfae" stroke-width="1.5"/><text x="19" y="6">' + v.nome + '</text></g></g>';
     return s;
   };
@@ -166,10 +166,9 @@
       if (UI.pendente) { const f = UI.pendente; UI.pendente = null; setTimeout(f, 0); }
     }
   };
-  // voltarMapa redesenha os pinos depois de montar a tela
   const fimM = $('fimM').onclick;
-  $('fimM').onclick = () => { fimM(); if (UI.telaAtual() === 'mundo') atualizarMapa(); };
-  $('cidMapa').onclick = () => { UI.voltarMapa(); atualizarMapa(); };
+  $('fimM').onclick = () => fimM();
+  $('cidMapa').onclick = () => UI.voltarMapa();
 
   /* ---------- vila: Guilda de Mercenários (ajudantes) ---------- */
   $('cidade').insertAdjacentHTML('beforeend', '<div id="cidExtra"><button class="bt" id="cidMag">Conjurar magias</button></div>');

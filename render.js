@@ -507,7 +507,7 @@
   }
   function celDe(x, y) { const f = encobertoEm(x, y), u = f && UI.b.u(f.id); return u && u.pos ? { q: u.pos.q, r: u.pos.r } : px2cel(x, y); }
   function desenhar() {
-    const b = UI.b; if (!b) { requestAnimationFrame(desenhar); return; }
+    const b = UI.b; if (!b || UI.telaAtual() !== 'batalha') { requestAnimationFrame(desenhar); return; }   // fora do combate, o campo não é desenhado
     cx.clearRect(0, 0, innerWidth, innerHeight);
     fundo(b);
     const pintado = chaoPintado(b), tr = UI.tremor && performance.now() - UI.tremor.t < UI.tremor.dur ? UI.tremor : null;

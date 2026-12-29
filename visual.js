@@ -6,10 +6,19 @@
   // Devolve a imagem quando ela já está pronta; antes disso, pede o arquivo e devolve null.
   function img(src) {
     let i = imgs[src];
-    if (!i) { i = imgs[src] = new Image(); i.onload = () => { i.pronta = true; }; i.onerror = () => { i.falhou = true; }; i.src = U(src); }
+    if (!i) { i = imgs[src] = new Image(); i.onload = () => { const ok = () => { i.pronta = true; i.dispatchEvent(new Event('pronta')); }; i.decode ? i.decode().then(ok, ok) : ok(); };   // decodificada fora da linha principal, para não travar o clique
+      i.onerror = () => { i.falhou = true; }; i.src = U(src); }
     return i;
   }
-  const carregar = src => new Promise(res => { const i = img(src); if (i.pronta || i.falhou) return res(i); const f = () => res(i); i.addEventListener('load', f, { once: true }); i.addEventListener('error', f, { once: true }); });
+  const carregar = src => new Promise(res => { const i = img(src); if (i.pronta || i.falhou) return res(i); const f = () => res(i); i.addEventListener('pronta', f, { once: true }); i.addEventListener('error', f, { once: true }); });
+
+  // Busca imagens antes da hora, uma por vez, enquanto o jogador está parado na tela. Uma chamada nova troca a fila.
+  let fila = [], buscando = false;
+  function adiantar(l) {
+    fila = [...new Set(l)].filter(s => !imgs[s]); if (buscando) return; buscando = true;
+    const proxima = () => { const s = fila.shift(); if (!s) { buscando = false; return; } carregar(s).then(() => setTimeout(proxima, 30)); };
+    setTimeout(proxima, 250);
+  }
 
   /* ---------- qual modelo desenha cada criatura: [modelo, filtro de cor] ---------- */
   const M = {
@@ -120,7 +129,8 @@
     const c = document.createElement('canvas'), J = A.spr[m]; if (!J) return c; o = o || {};
     const q = J.p[0], dpr = Math.min(2, window.devicePixelRatio || 1); const k = alt / q[3];
     c.width = q[2] * k * dpr; c.height = alt * dpr; c.style.width = q[2] * k + 'px'; c.style.height = alt + 'px'; c.className = 'figura';
-    carregar('arte/spr/' + m + '.webp').then(i => { if (i.falhou) return; const g = c.getContext('2d'); if (o.dir < 0) { g.translate(c.width, 0); g.scale(-1, 1); } g.imageSmoothingQuality = 'high'; g.drawImage(i, q[0], q[1], q[2], q[3], 0, 0, c.width, c.height); });
+    // arte/fig traz só o quadro parado; se faltar, vale a folha inteira
+    carregar('arte/fig/' + m + '.webp').then(i => i.falhou ? carregar('arte/spr/' + m + '.webp').then(f => [f, q[0], q[1]]) : [i, 0, 0]).then(([i, sx, sy]) => { if (i.falhou) return; const g = c.getContext('2d'); if (o.dir < 0) { g.translate(c.width, 0); g.scale(-1, 1); } g.imageSmoothingQuality = 'high'; g.drawImage(i, sx, sy, q[2], q[3], 0, 0, c.width, c.height); });
     return c;
   }
   const alturaM = m => { const J = A.spr[m]; return J ? J.p[0][3] / J.e : 1.8; };
@@ -141,5 +151,5 @@
   }
   const itemHTML = (id, cls) => { const x = String(id); return '<img draggable="false" alt="" class="it-img' + (cls ? ' ' + cls : '') + (/~q?p/.test(x) ? ' prata' : '') + '" src="' + U('arte/itens/' + itemImg(id) + '.webp') + '">'; };
 
-  CC.VIS = { A, U, limpar, img, carregar, modeloDe, porId, heroi, heroiE, ajudante, folha, escala, quadro, caixa, retratoU, retratoE, ret, troca, figura, alturaM, itemImg, itemHTML };
+  CC.VIS = { A, U, limpar, img, carregar, adiantar, modeloDe, porId, heroi, heroiE, ajudante, folha, escala, quadro, caixa, retratoU, retratoE, ret, troca, figura, alturaM, itemImg, itemHTML };
 })();

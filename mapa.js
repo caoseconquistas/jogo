@@ -41,6 +41,7 @@
   mundo.insertAdjacentHTML('beforeend', '<div id="mapaZoom"><button data-z="mais">Aproximar +</button><button data-z="menos">Afastar −</button><button data-z="regiao">Ver a região</button><button data-z="tudo">Ver Edrath</button></div><div id="mapaEscala"><span></span><div></div></div>');
 
   const tam = () => ({ w: svg.clientWidth || window.innerWidth, h: svg.clientHeight || window.innerHeight });
+  const feito = {};   // o que já está aplicado no mapa
   const maxW = () => { const t = tam(); return Math.max(CARTA.w, CARTA.h * t.w / t.h) * 1.04; };
   function aplicar() {
     const t = tam(), max = maxW();
@@ -48,13 +49,14 @@
     vista.x = Math.min(CARTA.w, Math.max(0, vista.x)); vista.y = Math.min(CARTA.h, Math.max(0, vista.y));
     const h = vista.w * t.h / t.w, k = vista.w / t.w;   // k: unidades da carta por pixel
     svg.setAttribute('viewBox', (vista.x - vista.w / 2) + ' ' + (vista.y - h / 2) + ' ' + vista.w + ' ' + h);
-    svg.querySelectorAll('.esc').forEach(g => g.setAttribute('transform', 'scale(' + k + ')'));
+    // arrastar não muda a escala: o tamanho dos pinos só se refaz na aproximação ou quando eles são redesenhados
+    const pin = $('pinos').firstChild;
+    if (feito.k !== k || feito.pin !== pin) { feito.k = k; feito.pin = pin; svg.querySelectorAll('.esc').forEach(g => g.setAttribute('transform', 'scale(' + k + ')')); }
     // de longe valem os desenhos e nomes da carta; de perto, o detalhe local
     const longe = Math.min(1, Math.max(0, (vista.w - 130) / 200));
-    svg.querySelectorAll('#carta .gl').forEach(e => { e.style.opacity = longe; });
-    svg.querySelectorAll('#carta .rot').forEach(e => { e.style.opacity = longe; });
+    if (feito.longe !== longe) { feito.longe = longe; svg.querySelectorAll('#carta .gl, #carta .rot').forEach(e => { e.style.opacity = longe; e.style.display = longe ? '' : 'none'; }); }
     const on = svg.querySelector('#carta .ondas'); if (on) on.style.display = vista.w > 450 ? '' : 'none';
-    $('local').style.opacity = 1 - Math.min(1, Math.max(0, (vista.w - 110) / 150));
+    const perto = 1 - Math.min(1, Math.max(0, (vista.w - 110) / 150)); $('local').style.opacity = perto; $('local').style.display = perto ? '' : 'none';
     mundo.classList.toggle('longe', vista.w > 260);
     // barra de escala com um número redondo de km
     const alvo = 160 * k * KM, passos = [10, 20, 30, 60, 90, 150, 300, 600, 900, 1500];

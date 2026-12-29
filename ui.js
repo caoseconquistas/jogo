@@ -544,7 +544,7 @@
     const V = CC.VIS, c = window.R.cenaDe(b), l = ['arte/cenas/bat_' + c.pintura + '.webp', 'arte/cenas/ped_' + c.pintura + '.webp'], el = $('carregando');
     for (const u of b.unidades) { const m = V.modeloDe(u)[0]; if (m) { l.push('arte/spr/' + m + '.webp'); l.push('arte/ret/' + m + '.webp'); } }
     const u = [...new Set(l)]; if (u.every(x => V.img(x).pronta || V.img(x).falhou)) return; let n = 0;
-    el.style.display = 'flex'; el.querySelector('b').style.width = '0';
+    V.adiantar([]); el.style.display = 'flex'; el.querySelector('b').style.width = '0';
     const some = () => { el.style.display = 'none'; }, lim = setTimeout(some, 9000);
     Promise.all(u.map(x => V.carregar(x).then(() => { el.querySelector('b').style.width = Math.round(100 * ++n / u.length) + '%'; }))).then(() => { clearTimeout(lim); setTimeout(some, 120); });
   }
@@ -785,7 +785,8 @@
   /* ---------- mapa de Edrath ---------- */
   const mundo = $('mundo'); let pontoSel = null;
   function desenharPinos() {
-    $('pinos').innerHTML = (UI.trilhas ? UI.trilhas() : '') + CC.PONTOS.filter(p => CC.descoberta(p.id)).map(p => { const dom = CC.dominioDe(p.id), feito = !!(CC.concluidas || {})[p.id], fech = !!CC.bloqueioDeViagem(p.id), nv = String(p.nivel || '').split(' ')[0];
+    const alc = CC.alcance();
+    $('pinos').innerHTML = (UI.trilhas ? UI.trilhas() : '') + CC.PONTOS.filter(p => CC.descoberta(p.id)).map(p => { const dom = CC.dominioDe(p.id), feito = !!(CC.concluidas || {})[p.id], fech = !alc.has(p.id), nv = String(p.nivel || '').split(' ')[0];
       return '<g class="pino av' + (pontoSel === p ? ' sel' : '') + (dom ? ' feito dom' : feito ? ' feito' : fech ? ' fech' : '') + '" data-id="' + p.id + '" transform="translate(' + p.x + ' ' + p.y + ')"><title>' + (dom ? 'Domínio: ' + dom.nome : p.nome) + (!dom && p.nivel ? ' — nível ' + p.nivel : '') + (dom ? '' : feito ? ' (concluída)' : fech ? ' (fechada)' : '') + '</title><g class="esc"><path class="sombraP" d="M-9 2a9 3.5 0 0 0 18 0a9 3.5 0 0 0 -18 0z"/><path class="escd" d="M-13 -34h26v15q0 13 -13 19q-13 -6 -13 -19z"/><path class="fil" d="M-10 -31h20v12q0 10 -10 15.4q-10 -5.4 -10 -15.4z"/>' + (dom ? UI.torrePino(dom) : '<text class="nv" x="0" y="-15">' + (feito ? '✓' : nv) + '</text>') + '<text class="nom" x="17" y="-13">' + (dom ? dom.nome : p.nome) + '</text></g></g>'; }).join('');
     if (UI.mapa) UI.mapa.atualizar();
     botaoViajar();
@@ -1104,6 +1105,10 @@
     cx.innerHTML = '<svg class="areas" viewBox="0 0 1000 562.5" preserveAspectRatio="none">' + lista.map(area).join('') + '</svg>' + lista.map(rot).join('');
     cx.querySelectorAll('[data-id]').forEach(d => { d.onmouseenter = () => realcar(d.dataset.id); d.onmouseleave = () => realcar(null); d.onclick = () => predios().find(b => b.id === d.dataset.id).tela(); });
     realcar(null);
+    // adianta o interior dos prédios e as figuras de quem está neles, para a porta abrir sem espera
+    const CENAS = { taverna: ['taverna'], estalagem: ['estalagem'], guilda: ['guilda'], mercado: ['mercado'], ferraria: ['ferraria'], banco: ['banco'], templo: ['templo', 'salao'], emporio: ['emporio'] };
+    const gente = CC.ELENCO.filter(x => !x.principal && !x.morto && (!CC.naTaverna || CC.naTaverna(x))).map(x => CC.VIS.heroiE(x)).concat((CC.candidatos || []).filter(c => c && c.tipo).map(c => CC.VIS.ajudante(c.tipo, c.nome)[0]));
+    CC.VIS.adiantar(lista.flatMap(b => CENAS[b.id] || []).map(n => 'arte/cenas/' + n + '.webp').concat(gente.map(m => 'arte/ret/' + m + '.webp'), gente.map(m => 'arte/fig/' + m + '.webp')));
   }
   $('cidEnt').onclick = () => { const b = predios().find(x => x.id === predSel); if (b) b.tela(); };
   $('cidMapa').onclick = voltarMapa;

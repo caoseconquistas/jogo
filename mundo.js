@@ -285,6 +285,12 @@
     }
     return null;
   };
+  // Todos os lugares aonde o grupo pode ir agora, numa só passagem (o mapa consulta mais de cem pontos por vez).
+  CC.alcance = function () {
+    const visto = new Set([CC.local]), fila = [CC.local];
+    while (fila.length) { const x = fila.pop(); if (x !== CC.local && barra(x)) continue; for (const t of saidas(x)) if (!visto.has(t.q)) { visto.add(t.q); fila.push(t.q); } }
+    return visto;
+  };
   // Por que não se vai até o destino: '' quando há caminho.
   CC.bloqueioDeViagem = function (destino) {
     if (destino === CC.local || CC.rota(destino)) return '';
