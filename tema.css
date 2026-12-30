@@ -86,10 +86,7 @@ svg.ico { width:1em; height:1em; vertical-align:-.12em; flex:none; }
 #acoes .btn.aviso { width:180px; justify-content:center; filter:none; } #acoes .btn.aviso .rot { font-size:16px; max-height:none; }
 
 /* ---------- cenários e telas fora de combate ---------- */
-.cena { position:absolute; inset:0; z-index:-1; pointer-events:none; } .cena svg { width:100%; height:100%; display:block; }
-.cena .chama path { animation:chama 1.3s ease-in-out infinite alternate; transform-box:fill-box; transform-origin:50% 100%; } .cena .chama path + path { animation-duration:.8s; }
-@keyframes chama { from { transform:scale(.94,.9); } to { transform:scale(1.05,1.08); } }
-@media (prefers-reduced-motion:reduce) { .cena .chama path { animation:none; } }
+.cena { position:absolute; inset:0; z-index:-1; pointer-events:none; }
 #taverna { isolation:isolate; } #taverna > .piso, #taverna > .balcao, #taverna > .lareira, #taverna > .tapete { display:none; }
 .tela { isolation:isolate; }
 
