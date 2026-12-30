@@ -55,6 +55,8 @@
     const b = document.createElement('button'); b.className = 'bt verm'; b.id = 'tiCont'; b.textContent = 'Continuar';
     $('tiIni').parentNode.insertBefore(b, $('tiIni')); $('tiIni').textContent = 'Novo jogo'; b.onclick = () => UI.continuar();
   }
+  { let para = null; try { para = sessionStorage.getItem('cc_apos_fim'); sessionStorage.removeItem('cc_apos_fim'); } catch (e) { }
+    if (para) setTimeout(() => { if (para === 'continuar' && $('tiCont')) $('tiCont').click(); else if (para === 'novo') $('tiIni').click(); }, 0); }
 
   /* ---------- mapa: trilhas, lugar do grupo, viagem ---------- */
   const linha = (p, q, n) => { let s = ''; for (let i = 0; i <= n; i++) { const z = CC.entrePontos(p, q, i / n); s += (i ? 'L' : 'M') + z.x.toFixed(2) + ' ' + z.y.toFixed(2); } return s; };

@@ -261,6 +261,10 @@
   };
   // Área que parte de um ponto: a rocha protege o que está atrás dela.
   B.naExplosao = function (x, ponto, raio) { return this.cels(x).some(c => hd(c, ponto) <= raio && this.linhaLivre(ponto, c, undefined, this.nivel(x))); };
+  // Magia de área: quem está no chão só centra a área em hexágonos do chão. De cima de uma rocha ou voando, qualquer hexágono serve.
+  const AREA_PONTO = ['bola_de_fogo', 'chuva_laminas', 'coluna_chamas', 'estrondo', 'sono', 'teia', 'nevoa', 'silencio', 'escuridao', 'piso_escorregadio'];
+  CC.TXT_MIRA_ALTA = 'Do chão, a magia de área não pode ser centrada em terreno elevado. Mire em um hexágono do chão ou suba.';
+  B.miraAltura = function (u, magiaId, p) { return p.q === undefined || !AREA_PONTO.includes(magiaId) || this.nivel(u) > 0 || this.altCel(p.q, p.r) === 0; };
   B.distEf = function (u, alvo) { return this.dist(u, alvo); };   // distância que a criatura percorre (a masmorra a sobrescreve: paredes contam)
   B.veAlvo = function (u, alvo) { return this.linhaLivre(this.centro(u), this.centro(alvo), this.nivel(u), this.nivel(alvo)); };
 
@@ -1571,6 +1575,7 @@
     const dist = alvo.q !== undefined ? this.distPonto(u, alvo) : this.dist(u, alvo);
     if (dist > m.alc) { this.msg('Alvo fora de alcance.', 'info'); return false; }
     if (m.alc > 1) { const p = alvo.q !== undefined ? alvo : this.centro(alvo); if (!this.linhaLivre(this.centro(u), p)) { this.msg('Sem linha de visão.', 'info'); return false; } }
+    if (!this.miraAltura(u, magiaId, alvo)) { this.msg(CC.TXT_MIRA_ALTA, 'info'); return false; }
     if (m.alvo === 'inimigo' && alvo.id && u.cond.enfeiticado && u.cond.enfeiticado.por === alvo.id) { this.msg(u.nome + ' está Enfeitiçado e não pode prejudicar ' + alvo.nome + '.', 'info'); return false; }
     if (m.alc <= 1 && alvo.id && alvo !== u && this.nivel(alvo) !== this.nivel(u)) { this.msg('Magia de toque: só alcança quem está na mesma altura.', 'info'); return false; }
     if (perg) this.guardarMaos(u);

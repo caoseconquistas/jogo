@@ -506,14 +506,18 @@
     }
     else if (fuga) $('fimX').innerHTML = (b.retorno ? 'A Palavra de Retorno levou o grupo a ' + CC.CIDADES[b.retorno].nome + '.' : 'O grupo fugiu.') + ' Não há XP nem tesouro, e a batalha continua por vencer.<br><br>' + pjs.map(u => u.nome + ': ' + (u.vivo ? u.pv + '/' + u.pvMax + ' PV' + (u.inconsciente ? ' (inconsciente)' : '') : 'morto')).join('<br>');
     else $('fimX').innerHTML = b.log.slice(-1)[0] ? b.log.slice(-1)[0].txt : 'O grupo caiu.';
-    // Derrota fora do teste do Bestiário é Game Over: o jogo salvo é apagado e só resta voltar ao título.
+    // Derrota fora do teste do Bestiário é Game Over: carregar o último salvamento ou começar um jogo novo.
     if (b.defesa && !v) $('fimX').innerHTML = b.defesa.comGrupo ? 'O grupo e os defensores caíram.' : 'Os defensores caíram e o domínio está perdido.';
     if (b.defesa && v && !vivos.some(x => x.elenco)) $('fimX').innerHTML = 'Os ajudantes e a guarnição defenderam o domínio. Nenhum aventureiro lutou, e o XP não é distribuído.';
     const gameOver = !v && !fuga && !(UI.aventura && UI.aventura.teste) && !(b.defesa && !b.defesa.comGrupo);
     $('fimB').style.display = gameOver || (UI.aventura && UI.aventura.encontro) ? 'none' : '';
     if (b.retorno) $('fimB').style.display = 'none';   // o grupo já não está no lugar da batalha
-    $('fimM').textContent = gameOver ? 'Voltar ao título' : 'Voltar ao mapa';
-    if (gameOver) { CC.apagarSalvo(); $('fimT').textContent = 'Game Over'; $('fimX').innerHTML += '<br><br>Nenhum aventureiro ficou de pé. O jogo salvo foi apagado.'; }
+    $('fimM').textContent = 'Voltar ao mapa'; $('fimN').style.display = gameOver ? '' : 'none';
+    if (gameOver) {
+      const s = CC.lerSalvo(), h = s && (s.elenco.find(e => e.principal) || s.elenco[0]);
+      $('fimT').textContent = 'Game Over'; $('fimM').textContent = 'Carregar último salvamento'; $('fimM').style.display = s ? '' : 'none';
+      $('fimX').innerHTML += '<br><br>Nenhum aventureiro ficou de pé.<br>' + (s ? 'Último salvamento: ' + h.nome + ', ' + NOMES_CL[h.classe] + ' de nível ' + h.nivel + ', dia ' + s.dia + '.' : 'Este navegador não tem jogo salvo.');
+    } else $('fimM').style.display = '';
     UI.gameOver = gameOver;
     UI.novoPrincipal = null; $('fimM').disabled = false;
     const pr = pjs.find(u => u.principal);
@@ -734,6 +738,7 @@
       if (CC.CONES[UI.magia]) alvo = miraCone(u, p); else if (mg.alvo === 'ponto') alvo = c; else if (alvoU && (mg.qualquer || (mg.alvo === 'inimigo') === (alvoU.lado !== u.lado)) && alvoU.vivo && (alvoU.lado === u.lado || b.visivelAoGrupo(alvoU))) alvo = alvoU;
       if (!alvo) return;
       const m = UI.magia;
+      if (!b.miraAltura(u, m, alvo)) { dica(CC.TXT_MIRA_ALTA); return; }   // a magia continua armada
       executar(() => { if (m === 'cura_maos' ? !b.curaMaos(u, alvo) : m === 'estancar' ? !b.estancar(u, alvo) : m === 'usar_pocao' ? !b.beber(u, UI.pocao, alvo) : !b.conjurar(u, m, alvo, UI.perg, { palavra: UI.palavra })) { dica('Não foi possível conjurar (alcance, visão ou mãos).'); } }).then(() => { UI.modo = 'mover'; UI.magia = null; UI.perg = null; proximoOuFim(); });
     }
   });
@@ -861,8 +866,11 @@
     $('avbNao').onclick = () => { $('avb').style.display = 'none'; };
   };
   function voltarMapa() { escolherDestino(pontoSel || UI.destino && UI.destino !== CC.local && !CC.CIDADES[UI.destino] ? UI.destino : CC.local); mostrar('mundo'); }
+  // Depois do Game Over a página recomeça limpa e segue direto para o que o jogador escolheu (ver ui_mundo.js).
+  const recomecar = para => { try { sessionStorage.setItem('cc_apos_fim', para); } catch (e) { } location.reload(); };
+  $('fimN').onclick = () => recomecar('novo');
   $('fimM').onclick = () => {
-    if (UI.gameOver) { location.reload(); return; }
+    if (UI.gameOver) return recomecar('continuar');
     const p = UI.ponto, ultimo = CC.ponto('covil'), antes = !!(CC.concluidas || {})[ultimo.id];
     aplicarResultado(); voltarMapa();
     if (p === ultimo && !antes && (CC.concluidas || {})[ultimo.id]) desfecho();

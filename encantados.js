@@ -542,6 +542,7 @@
       const dist = alvo.q !== undefined ? this.distPonto(u, alvo) : this.dist(u, alvo);
       if (dist > m.alc) { this.msg('Alvo fora de alcance.', 'info'); return false; }
       if (m.alc > 1) { const pt = alvo.q !== undefined ? alvo : this.centro(alvo); if (!this.linhaLivre(this.centro(u), pt)) { this.msg('Sem linha de visão.', 'info'); return false; } }
+      if (!this.miraAltura(u, magiaId, alvo)) { this.msg(CC.TXT_MIRA_ALTA, 'info'); return false; }
       if (re) u.reacao = false; else u.acao = false;
       u.usos[chave] = (u.usos[chave] || 0) + 1;
       this.palavraOrdem = opt && opt.palavra;

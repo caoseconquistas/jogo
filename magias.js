@@ -804,8 +804,12 @@
         let best = null;
         for (const h of herois) {
           if (!(hd(u.pos, h.pos) <= (m.alc || 6) && (m.alc <= 1 || this.veAlvo(u, h)))) continue;
-          const at = atingidosIA(this, u, id, h.pos), ini = at.filter(x => x.lado !== u.lado && this.ativo(x) && (id !== 'sono' || x.pv <= 24)), ali = at.filter(x => x.lado === u.lado);
-          const v = ini.length * 2 - ali.length * 3; if (ini.length && v > 0 && (!best || v > best.v)) best = { v, alvo: { q: h.pos.q, r: h.pos.r } };
+          // do chão, contra um herói sobre a rocha, o inimigo centra a área no chão ao lado dele
+          const pontos = this.miraAltura(u, id, h.pos) ? [h.pos] : DIRS.map(([dq, dr]) => ({ q: h.pos.q + dq, r: h.pos.r + dr })).filter(c => this.mapa.cel.has(K(c.q, c.r)) && this.miraAltura(u, id, c) && hd(u.pos, c) <= m.alc && this.linhaLivre(u.pos, c));
+          for (const p of pontos) {
+            const at = atingidosIA(this, u, id, p), ini = at.filter(x => x.lado !== u.lado && this.ativo(x) && (id !== 'sono' || x.pv <= 24)), ali = at.filter(x => x.lado === u.lado);
+            const v = ini.length * 2 - ali.length * 3; if (ini.length && v > 0 && (!best || v > best.v)) best = { v, alvo: { q: p.q, r: p.r } };
+          }
         }
         if (best) ops.push({ id, alvo: best.alvo, peso: 2 + best.v });
       }

@@ -439,13 +439,13 @@
         for (const c of b.mapa.cel.values()) if (CC.noCone(u.pos, mira, c, maior) && b.linhaLivre(u.pos, c, b.nivel(u))) { const certo = CC.noCone(u.pos, mira, c, menor); add(c.q, c.r, certo ? 'rgba(255,120,40,.42)' : 'rgba(255,170,80,.16)', certo ? 'rgba(255,180,90,.95)' : 'rgba(255,190,110,.5)'); }
         return m;
       }
-      if (mg.alvo === 'ponto') { for (const c of b.mapa.cel.values()) if (b.distPonto(u, c) <= mg.alc) add(c.q, c.r, 'rgba(190,120,255,.14)', 'rgba(190,140,255,.3)'); }
+      if (mg.alvo === 'ponto') { for (const c of b.mapa.cel.values()) if (b.distPonto(u, c) <= mg.alc && b.miraAltura(u, UI.magia, c)) add(c.q, c.r, 'rgba(190,120,255,.14)', 'rgba(190,140,255,.3)'); }
       else if (mg.alvo === 'corpo') { for (const x of b.unidades) if (!b.impedeErguer(u, x) && b.dist(u, x) <= mg.alc) for (const c of b.cels(x)) add(c.q, c.r, 'rgba(170,120,230,.35)', 'rgba(205,160,255,.95)'); }
       else for (const x of b.unidades.filter(x => b.naMesa(x) && (mg.qualquer || ((mg.alvo === 'inimigo') ? x.lado !== u.lado : x.lado === u.lado)) && (x.lado === u.lado || b.visivelAoGrupo(x)))) {
         if (b.dist(u, x) <= mg.alc && (b.veAlvo(u, x) || mg.alc <= 1)) for (const c of b.cels(x)) add(c.q, c.r, mg.alvo === 'inimigo' ? 'rgba(255,60,40,.35)' : 'rgba(80,220,120,.35)', mg.alvo === 'inimigo' ? 'rgba(255,120,90,.95)' : 'rgba(120,255,160,.95)');
       }
       if (UI.magia === 'arremessar' && UI.hover && b.distPonto(u, UI.hover) <= 6) for (const c of b.areaFrasco(u, UI.hover)) add(c.q, c.r, 'rgba(255,190,80,.40)', 'rgba(255,220,120,.95)');
-      else if (mg.alvo === 'ponto' && UI.hover) {
+      else if (mg.alvo === 'ponto' && UI.hover && b.miraAltura(u, UI.magia, UI.hover)) {
         const ar = CC.AREAS[UI.magia];
         if (ar) { const hexa = x => { const n = parseInt(x.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255].join(','); };
           for (const c of b.mapa.cel.values()) { if (!b.linhaLivre(UI.hover, c)) continue; const dh = CC.hd(c, UI.hover); let i = ar.raios.findIndex(r => dh <= r); if (i < 0) continue; const j = ar.raios.indexOf(ar.raios[i]); const cor = hexa(ar.cores[j === i ? i : (j < 0 ? i : j)]); add(c.q, c.r, 'rgba(' + cor + ',.38)', 'rgba(' + cor + ',.95)'); } }
