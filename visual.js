@@ -23,15 +23,14 @@
   /* ---------- qual modelo desenha cada criatura: [modelo, filtro de cor] ---------- */
   const M = {
     cao_de_guerra: 'cao',
-    bruxa_do_mar: ['bruxa', 'hue-rotate(90deg)'], espectro: ['aparicao', 'hue-rotate(60deg)'], fantasma: 'poltergeist', banshee: ['aparicao', 'brightness(1.35) saturate(.6)'], cavaleiro_da_morte: 'cavaleiro_morte',
-    elemental_do_ar: 'elar', elemental_da_terra: 'elterra', elemental_do_fogo: 'elfogo', elemental_da_agua: 'elagua', predador_invisivel: ['elar', 'opacity(.6)'], djinni: 'genio', efreeti: ['genio', 'hue-rotate(160deg) saturate(1.6)'], dao: ['genio', 'sepia(.8)'], marid: ['genio', 'hue-rotate(-30deg) brightness(.9)'],
+    elemental_da_terra: 'elterra', elemental_do_fogo: 'elfogo', elemental_da_agua: 'elagua', predador_invisivel: ['elar', 'opacity(.6)'], djinni: 'genio', efreeti: ['genio', 'hue-rotate(160deg) saturate(1.6)'], dao: ['genio', 'sepia(.8)'], marid: ['genio', 'hue-rotate(-30deg) brightness(.9)'],
     manes: ['zumbi', 'hue-rotate(-70deg) saturate(1.4)'], quasit: ['imp', 'hue-rotate(110deg)'], vrock: ['vrock', 'saturate(.5) brightness(.8)'], marilith: ['marilith', 'hue-rotate(-20deg) saturate(1.4)'], balor: ['demonio', 'saturate(1.5) brightness(.9)'], lemure: ['ghast', 'hue-rotate(-60deg)'], barbazu: ['demonio', 'hue-rotate(90deg)'], erinyes: ['sucubo', 'brightness(1.12) saturate(.8)'], cornugon: ['demonio', 'hue-rotate(40deg) brightness(.85)'], pit_fiend: ['demonio', 'saturate(1.8)'],
     deva_movanico: 'anjo', deva_monadico: ['anjo', 'hue-rotate(20deg)'], deva_astral: ['anjo', 'hue-rotate(60deg)'], planetar: ['anjo', 'hue-rotate(90deg)'], solar: ['anjo', 'brightness(1.15)'], golem_de_carne: 'golem_carne', golem_de_argila: ['golem', ''], golem_de_pedra: 'golem_pedra', golem_de_ferro: 'golem_ferro', homunculo: ['imp', 'sepia(.7)'], armadura_animada: 'armadura'
   };
   const DRG = { vermelho: 'dragao_vermelho', azul: 'dragao_azul', verde: 'dragao_verde', negro: 'dragao_negro', branco: 'dragao_branco', dourado: 'dragao_dourado', prata: 'dragao_prata', bronze: 'dragao_bronze', latao: 'dragao_latao', cobre: 'dragao_cobre' };
   // Sem modelo próprio, vale o do ícone que a criatura já usava.
   const DINO = { tiranossauro: 'tiranos_sauro', velociraptor: 'veloci_raptor', triceratops: 'trice_ratops', estegossauro: 'estegos_sauro', elasmossauro: 'elasmos_sauro', pteranodonte: 'pterano_donte' };   // nome corrente -> id da ficha
-  const POR_ICONE = { dragao: 'dragao_vermelho', cavaleiromorte: 'cavaleiro_morte', carnical: 'carnical', fantasma: 'poltergeist', lican: 'lobisomem', reptil: 'homem_lagarto', tritao: 'tritao', gigante: 'gigante_da_colina', fada: 'pixie', cavaloalado: 'pegaso', bandido: 'salteador', felino: 'leao', elefante: 'elefante', inseto: 'besouro', ave: 'ave', macaco: 'yeti', peixe: 'tubarao', serpentemar: 'serpente_mar', tentaculo: 'roper', cao: 'cao', monstro: 'demonio', ajudante: 'guarda', armadura: 'armadura' };
+  const POR_ICONE = { dragao: 'dragao_vermelho', cavaleiromorte: 'cavaleiro_da_morte', carnical: 'carnical', fantasma: 'fantasma', lican: 'lobisomem', reptil: 'homem_lagarto', tritao: 'tritao', gigante: 'gigante_da_colina', fada: 'pixie', cavaloalado: 'pegaso', bandido: 'salteador', felino: 'leao', elefante: 'elefante', inseto: 'besouro', ave: 'ave', macaco: 'yeti', peixe: 'tubarao', serpentemar: 'serpente_mar', tentaculo: 'roper', cao: 'cao', monstro: 'demonio', ajudante: 'guarda', armadura: 'armadura' };
   const cacheM = {};
   const feito = v => Array.isArray(v) ? v : [v, ''];
   function porId(id, nome) {
