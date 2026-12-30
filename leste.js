@@ -26,7 +26,7 @@
 
   /* ---- taverna: os doze iniciais ficam em Allfrendfell; cada povoado novo tem os seus aventureiros ---- */
   CC.naTaverna = e => !CC.CIDADES[CC.local] || (e.cidade || 'vila') === CC.local;
-  const QUANTOS = { oldtown: 3, porto: 3, colmeal: 2 };   // aventureiros por descanso longo
+  const QUANTOS = CC.RECRUTAS_POR_POVOADO = { oldtown: 3, porto: 3, colmeal: 2 };   // aventureiros por descanso longo
   const sortearAqui = () => { CC.gerarRecrutas(QUANTOS[CC.local], CC.local); CC.concluidas['rec_' + CC.local] = true; };
   CC.garantirRecrutas = () => { if (QUANTOS[CC.local] && !CC.concluidas['rec_' + CC.local]) { sortearAqui(); CC.salvar(); } };
   const descansarB = CC.descansar;
@@ -208,18 +208,19 @@
   CC.LESTE = [];
   let semente = 3100;
   // aventura: [id, nome, x, y, nível, tesouro, bioma, resumo, batalhas]; batalha: [título, resumo, grupo, mensagem, opções]
-  function aventura(id, nome, x, y, nivel, tesouro, bioma, resumo, batalhas) {
+  CC.novaAventura = function ([id, nome, x, y, nivel, tesouro, bioma, resumo, batalhas], proxima) {
     const pref = id.slice(0, 3);
     const p = { id, nome, x, y, nivel, tesouro, bioma, resumo, batalhas: batalhas.map((q, i) => {
-      const cena = Object.assign({ bioma, grupo: q[2], msg: q[3], semente: ++semente }, q[4] || {});
+      const cena = Object.assign({ bioma, grupo: q[2], msg: q[3], semente: proxima() }, q[4] || {});
       const fim = i === batalhas.length - 1;
       const t = { id: id + (i + 1), nome: 'Batalha ' + (i + 1) + ': ' + q[0], resumo: q[1], cena, nova: () => criar(cena) };
       if (fim) t.tesouro = tesouro; else if (cena.tesouro) t.tesouro = cena.tesouro;
       if (bioma === 'mar' || cena.paragon) t.semSorteio = true;
       return t;
     }) };
-    CC.LESTE.push(p); CC.PONTOS.push(p);
-  }
+    CC.PONTOS.push(p); return p;
+  };
+  const aventura = (...a) => { CC.LESTE.push(CC.novaAventura(a, () => ++semente)); };
   const caverna = { pedra: 9, lama: 3 }, aberto = { pedra: 2, lama: 2 }, mata = { pedra: 7, lama: 3 }, brejo = { pedra: 2, lama: 7, agua: 7 };
   const T = (terreno, x) => Object.assign({ terreno }, x || {});
 

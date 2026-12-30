@@ -99,10 +99,10 @@
 
   // Encontros fora das aventuras: só há tempo para banir.
   const lutarB = UI.lutar;
-  UI.lutar = function (nova, clima, depois) {
+  UI.lutar = function (nova, clima, depois, av) {
     const prep = { clima };
     if (!CC.quemConjura('banir').length || !nova().unidades.some(u => !u.pj && u.lado !== 'a' && CC.ehEspirito(u))) return lutarB.apply(this, arguments);
-    UI.preparativos({ id: '', nova }, prep, { somenteBanir: true }, () => lutarB.call(this, CC.prepararBatalha({ nova }, prep).nova, prep.clima, depois));
+    UI.preparativos({ id: '', nova }, prep, { somenteBanir: true }, () => lutarB.call(this, CC.prepararBatalha({ nova }, prep).nova, prep.clima, depois, av));
   };
 
   /* ---------- magia no lugar de uma que saiu do jogo ---------- */

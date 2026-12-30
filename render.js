@@ -117,6 +117,7 @@
   // O nome da batalha escolhe a pintura quando o lugar é fechado ou diferente do resto da região. Não muda as regras do terreno.
   const LUGAR = [[/porta|p[aá]tio/i, null], [/cripta|altar|por[aã]o dos|corredor|c[aâ]mara das|rei sem coroa|guarda jurada|as sombras/i, 'cripta'], [/cemit[eé]rio|anel de pedras/i, 'cemiterio'], [/capela|sala do|vest[ií]bulo|guardi[aã]o|posto na ru[ií]na|debaixo do sino|^.*: o templo/i, 'ruina'], [/minas|covil do drag[aã]o$|galeria|terra oca|formigueiro|foles|bigorna/i, 'caverna'], [/estrada|clareira/i, 'campo']];
   function pinturaDe(bioma, b, nome) {
+    if (b.mapa.pintura) return b.mapa.pintura;   // combate na rua ou na praça de um povoado
     const h = (LUGAR.find(x => x[0].test(nome)) || [])[1];
     if (h && bioma !== 'mar' && bioma !== 'vulcao' && !(h === 'campo' && bioma !== 'ruina' && bioma !== 'campo')) return h;
     if (bioma === 'ruina' && !b.mapa.bioma && b.mapa.luz !== 'escuro') return 'campo';

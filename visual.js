@@ -68,6 +68,7 @@
     if (u.hab && u.hab.sucubo && u.aparencia === 'humana') return ['humano_f', ''];
     if (u.monstroId === 'pirata' && (parseInt(String(u.id).replace(/\D/g, ''), 10) || 0) % 2) return ['pirata_m', ''];   // homens e mulheres na mesma tripulação
     if (u.monstroId === 'merman' && (parseInt(String(u.id).replace(/\D/g, ''), 10) || 0) % 2) return ['sereia', ''];   // o povo do mar vem em homens e mulheres, com a mesma ficha
+    if (u.monstroId === 'vampiro' && /^Noiva/.test(u.nome)) return ['necromante', 'hue-rotate(-25deg) saturate(1.5) brightness(1.12)'];   // as vampiras de Ostren, enquanto não têm modelo próprio
     return porId(u.monstroId, u.nome);
   }
 

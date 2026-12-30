@@ -296,14 +296,13 @@
   CC.passarDia = function () { passarB.apply(this, arguments); for (const id of Object.keys(CC.dominios)) diaDoDominio(id); };
 
   /* ---------- perder o domínio ---------- */
-  const COM_TEMPLO = ['vila', 'porto'];
   CC.povoadoPerto = (id, lista) => lista.slice().sort((a, b) => CC.diasEntre(id, a) - CC.diasEntre(id, b))[0];
   CC.perderDominio = function (id, motivo) {
     const x = CC.dominios[id]; if (!x) return; semOfertas(id); delete CC.dominios[id]; CC.invasoes = CC.invasoes.filter(y => y !== id);
     const todos = x.pessoas.map(elen).filter(Boolean), apos = todos.filter(e => e.aposentado), g = motivo === 'invasao' ? todos : todos.filter(e => !e.aposentado), nomes = g.map(e => e.nome).join(', ').replace(/, ([^,]*)$/, ' e $1');
     CC.ELENCO.filter(e => e.aposentado === id && e.morto).forEach(e => { e.perdido = true; });
     if (motivo === 'invasao') {
-      const t = CC.povoadoPerto(id, COM_TEMPLO);
+      const t = CC.povoadoPerto(id, Object.keys(CC.CIDADES).filter(CC.temTemplo));
       g.forEach(e => { e.morto = true; e.perdido = true; e.mortoDias = 3; e.principal = false; e.tumulo = t; e.ajudantes = []; CC.registrarMorte(e, false); });
       avisar(x.nome + ' caiu. O grupo perde o cofre, o equipamento e os ajudantes de lá.' + (g.length ? (g.length > 1 ? ' Os corpos de ' + nomes + ' foram levados' : ' O corpo de ' + nomes + ' foi levado') + ' ao templo de ' + CC.CIDADES[t].nome + ', sem ressurreição possível.' : '') + ' A aventura volta ao lugar.');
     } else {

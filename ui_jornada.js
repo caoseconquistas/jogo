@@ -32,8 +32,9 @@
 
   /* ---------- combate fora das aventuras ---------- */
   CC.climaDoEncontro = l => l ? CC.sortearClima(l.t === 'neve' ? 'frio' : l.t === 'deserto' || l.t === 'vulcao' ? 'calor' : '', l.t) : 'bom';
-  UI.lutar = function (nova, clima, depois) {
-    UI.ponto = null; UI.etapa = null;
+  // av: {ponto, etapa}, quando a vitória conta para uma aventura que não está no mapa (as noites de Ostren)
+  UI.lutar = function (nova, clima, depois, av) {
+    UI.ponto = av ? av.ponto : null; UI.etapa = av ? av.etapa : null;
     UI.aventura = { encontro: true, nova: CC.prepararBatalha({ nova }, { clima }).nova };
     UI.pendente = depois || null;
     UI.mostrar('batalha'); UI.novaBatalha();
@@ -81,10 +82,29 @@
   const dormir = $('esDormir').onclick;
   $('esDormir').onclick = () => {
     dormir();
+    if (CC.noitePendente >= 0) return UI.noite(CC.noitePendente);
     const id = CC.eventoPendente; if (!id) return; CC.eventoPendente = null;
     UI.situacao({ evento: id }, combate => {
       if (combate) { UI.mostrar('cidade'); UI.cidade(); }
       else if (UI.atualizarEstalagem) UI.atualizarEstalagem();
+    });
+  };
+
+  // As noites de Ostren: a batalha vem logo depois do descanso longo. Pela manhã, o grupo está de volta à cidade.
+  UI.noite = function (i) {
+    CC.noitePendente = -1;
+    const N = CC.NOITES, bat = N.batalhas[i];
+    M.aviso('No meio da noite', '<p class="hist">' + bat.abre + '</p>', () => {
+      UI.lutar(bat.nova, bat.teto ? 'bom' : CC.sortearClima('', 'planicie'), () => {
+        UI.ponto = null; UI.etapa = null; UI.aventura = null;
+        if (CC.local !== N.cidade) return;   // a Palavra de Retorno levou o grupo embora
+        UI.mostrar('cidade'); UI.cidade();
+        const fim = !!CC.concluidas[N.id];
+        if (!fim && (CC.progresso[N.id] || 0) <= i) return;   // o grupo fugiu: a noite se repete no próximo descanso
+        CC.salvar();
+        if (fim && UI.som) UI.som('vitoria');
+        M.aviso(fim ? N.fim[0] : 'Pela manhã', '<p class="hist">' + (fim ? N.fim[1] : bat.depois) + '</p>');
+      }, { ponto: N, etapa: i });
     });
   };
 

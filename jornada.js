@@ -43,7 +43,11 @@
     'oldtown-colmeal': 'planicie', 'colmeal-celeiros': 'planicie.povoado', 'colmeal-lua': 'planicie.povoado planicie', 'lua-porta': 'planicie montanha.ruina',
     'colmeal-fadas': 'floresta floresta', 'colmeal-tumulos': 'planicie floresta.rio planicie planicie.ruina', 'tumulos-dunas': 'planicie planicie deserto deserto', 'fadas-torres': 'floresta planicie',
     'torres-cativos': 'estepe estepe.ruina', 'cativos-forja': 'estepe vulcao vulcao', 'cativos-estepe': 'estepe estepe estepe', 'estepe-covil': 'neve neve neve',
-    'porto-mar': 'mar', 'mar-ilha': 'mar mar mar'
+    'porto-mar': 'mar', 'mar-ilha': 'mar mar mar',
+    'terror-moinho': 'planicie planicie.rio', 'goblinoides-tributos': 'floresta planicie', 'moinho-varden': 'planicie.rio planicie.povoado', 'tributos-varden': 'planicie planicie.povoado', 'varden-sino': 'planicie.povoado',
+    'terror-asteran': 'planicie montanha montanha.ruina', 'asteran-encosta': 'montanha montanha', 'varden-torre': 'planicie.povoado planicie.rio planicie', 'torre-barcas': 'planicie planicie.povoado planicie planicie.rio',
+    'barcas-ithren': 'planicie.rio floresta floresta.ruina', 'torre-brejo': 'planicie.rio planicie pantano', 'barcas-brejo': 'planicie.rio planicie pantano', 'torre-ostren': 'planicie.rio planicie planicie planicie.povoado',
+    'brejo-ostren': 'pantano planicie planicie.povoado', 'ostren-oficina': 'planicie.povoado planicie planicie.ruina'
   };
   const ler = s => { const [t, l] = s.split('.'); return { t, l: l || 'estrada' }; };
   // Terreno de um trecho: n dias entre p e q. Sem registro, campo aberto.
@@ -96,7 +100,7 @@
   // os trechos andados até o fim do dia i, numa viagem de n dias e t trechos (o Passo do Peregrino anda mais de um por dia)
   const ateODia = (i, n, t) => Math.ceil(i * t / n);
   CC.diasDaViagem = function (destino) {
-    const rota = CC.rota(destino) || [], n = CC.diasAte(destino), alto = /^(montanhas|alto|minas|agulhas|porta|forja)$/;
+    const rota = CC.rota(destino) || [], n = CC.diasAte(destino), alto = /^(montanhas|alto|minas|agulhas|porta|forja|asteran|encosta)$/;
     return Array.from({ length: n || 0 }, (_, i) => { const t = rota[Math.floor(i * rota.length / n)], o = lugarDo(t.p, t.q); return { montanha: alto.test(o.p) || alto.test(o.q), daVila: CC.diasEntre('vila', t.q) }; });
   };
 
@@ -287,7 +291,7 @@
 
   /* ================= onde a batalha acontece ================= */
   // Batalhas sob teto. As demais são a céu aberto e recebem clima.
-  const COBERTAS = 'al5 mo1 nt4 nt5 minas1 minas2 minas3 minas4 minas5 cinzas3 forte3 ilha3 tumulos3 tumulos4 tumulos5 tumulos6 tumulos7 porta1 porta2 porta3 forja2 forja3 covil6 covil7'.split(' ');
+  const COBERTAS = 'al5 mo1 nt4 nt5 minas1 minas2 minas3 minas4 minas5 cinzas3 forte3 ilha3 tumulos3 tumulos4 tumulos5 tumulos6 tumulos7 porta1 porta2 porta3 forja2 forja3 covil6 covil7 moinho2 moinho3 moinho4 moinho5 sino2 sino3 asteran2 asteran3 asteran4 asteran5 encosta2 encosta3 encosta4 torre2 torre4 ithren4 oficina3 oficina4'.split(' ');
   CC.aCeuAberto = id => !COBERTAS.includes(id);
 
   /* ================= clima ================= */
@@ -386,7 +390,13 @@
     forja2: porta('portao', 'Um portão de ferro negro fecha a oficina dos foles. A tranca está quente.', 'cao_infernal', 'cao_infernal*2'),
     covil3: porta('portao', 'O portão da paliçada está fechado por uma trave e um cadeado do tamanho de uma cabeça.', 'worg*2', 'worg*2 ogro'),
     covil4: porta('grade', 'Os currais ficam atrás de uma cerca alta com um portão trancado.', 'escravagista', 'escravagista*3'),
-    covil6: porta('porta', 'As portas do salão estão fechadas. Há gelo nas dobradiças.', 'lobo_do_inverno', 'lobo_do_inverno*2')
+    covil6: porta('porta', 'As portas do salão estão fechadas. Há gelo nas dobradiças.', 'lobo_do_inverno', 'lobo_do_inverno*2'),
+    moinho4: porta('grade', 'Uma grade de bronze fecha a sala das caldeiras. A tranca está morna.', 'esqueleto', 'esqueleto*3'),
+    sino2: porta('porta', 'A porta da cripta foi arrombada e depois escorada pelo lado de dentro.', 'esqueleto', 'esqueleto*3'),
+    torre2: porta('porta', 'A cozinha da torre está trancada, e lá dentro três pessoas riem do mesmo jeito.', 'guarda', 'guarda*3'),
+    torre4: porta('porta', 'O quarto do barão está trancado. Uma voz gentil pede que voltem amanhã.', 'guarda*2', 'guarda*3 sargento_guarda'),
+    asteran5: porta('laje', 'Uma laje fecha a última galeria. Os sinetes pendurados nela ainda balançam.', 'esqueleto*2', 'esqueleto*2 wight'),
+    oficina3: porta('portao', 'O portão da oficina tem uma fechadura feita para dedos muito pequenos.', 'armadura_animada', 'armadura_animada*2')
   };
   CC.CD_PORTA = 14;
   const nomeArrombar = { porta: 'a porta', grade: 'a grade', portao: 'o portão', laje: 'a passagem' };

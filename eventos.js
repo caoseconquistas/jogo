@@ -155,6 +155,33 @@
     S('Virar o rosto', 'O navio parte com a maré.')
   ]);
 
+  ev('d_cheia', 'varden', 'A marca da cheia', 'O rio subiu durante a noite até a marca mais alta do cais, e o celeiro da semente está do lado errado do dique.', [
+    T('Fechar o dique antes do meio-dia', 'Manufatura', 13, ['O dique aguenta. Cada família de Várden separa um pouco da semente salva para vocês.', { xp: 125, racoes: 10, mo: 10 }], ['O dique cede com vocês em cima dele.', { dano: '1d8' }]),
+    T('Carregar a semente para a colina', 'Atletismo', 13, ['O último saco sobe com a água já na porta.', { xp: 125, mo: 20 }], ['Metade da semente se perde, e parte das vossas provisões vai no lugar dela.', { racoes: -6 }])
+  ]);
+  ev('d_cobrador', 'varden', 'O sargento conta de novo', 'O sargento do barão diz que faltam moedas na coleta e quer revistar todas as casas. A aldeia olha para vocês.', [
+    T('Refazer a conta diante dele', 'Investigação', 13, ['O sargento tinha contado duas vezes o mesmo saco. Ele paga para que ninguém repita a história.', { xp: 125, mo: 30 }], ['A vossa conta dá um número pior que a dele.', { mo: -20 }]),
+    T('Convencê-lo a partir hoje', 'Persuasão', 14, ['Ele prefere a estrada a mais uma noite em Várden.', { xp: 125, mo: 15 }], ['Ele parte, depois de cobrar de vocês a diferença.', { mo: -25 }]),
+    S('Não se meter', 'A revista dura até a noite, e as moedas não aparecem.')
+  ]);
+  ev('d_colina', 'varden', 'Luz na colina', 'Uma luz sobe devagar para o cemitério velho. Os aldeões fecham as janelas daquele lado.', [
+    T('Seguir a luz sem ser visto', 'Furtividade', 13, ['É uma viúva que leva sopa ao marido enterrado. Vocês a acompanham até em casa, e a filha dela paga o favor.', { xp: 100, mo: 10 }], ['Há ladrões de túmulo na colina, e eles veem vocês primeiro.', { combate: 'salteador*4', planta: 'cemiterio' }]),
+    S('Subir de armas na mão', 'São ladrões de túmulo, e não estão dispostos a dividir.', { combate: 'salteador*4', planta: 'cemiterio' }),
+    S('Fechar a janela também', 'A luz some antes do amanhecer.')
+  ]);
+  ev('s_castelo', 'ostren', 'As chaves do castelo', 'O conselho de Ostren abriu o castelo do barão e não sabe o que fazer com os aposentos fechados. Pede que vocês entrem primeiro.', [
+    T('Procurar os cofres atrás das paredes', 'Percepção', 14, ['Há uma arca atrás do retrato de família. O conselho dá a vocês a parte combinada.', { xp: 175, mo: 50 }], ['O que há atrás da parede é uma armadilha velha, ainda bem azeitada.', { dano: '2d6' }]),
+    T('Ler o que o barão deixou escrito', 'Erudição', 14, ['São trinta anos de cartas de quem pediu socorro. O conselho as devolve às famílias e recompensa quem as achou.', { xp: 175, mo: 35 }], ['A letra é clara, e a leitura tira o sono de quem a fez.', {}])
+  ]);
+  ev('s_relojoeiro', 'ostren', 'O relógio da torre', 'Sem o relojoeiro, o relógio da torre bate quando quer. Metade da cidade tem medo do barulho e a outra metade tem medo do silêncio.', [
+    T('Consertar o mecanismo', 'Manufatura', 14, ['O relógio volta a bater doze. A feira inteira aplaude na hora certa.', { xp: 150, mo: 35 }], ['Uma engrenagem solta desce a escada antes de vocês.', { dano: '1d8' }]),
+    T('Desmontar o que não é relógio', 'Ocultismo', 14, ['Entre as engrenagens há peças que serviam a outra coisa. O templo paga para que sejam derretidas.', { xp: 150, mo: 45 }], ['Uma das peças ainda obedece ao dono antigo.', { combate: 'homunculo*3', planta: 'salao' }])
+  ]);
+  ev('s_viuvas', 'ostren', 'Os nomes no muro', 'As famílias de Ostren gravam no muro do cemitério os nomes de quem o barão levou. Pedem a vocês que digam quem viram e como estava.', [
+    T('Contar com cuidado o que viram', 'Intuição', 13, ['Três famílias deixam de esperar. Uma delas oferece a vocês o que guardava para o resgate.', { xp: 150, mo: 30 }], ['Vocês dizem um nome errado, e uma mãe perde o filho pela segunda vez.', {}]),
+    S('Dizer que não viram rostos', 'Eles agradecem e gravam mais um nome.', { xp: 50 })
+  ]);
+
   /* ================= nos ermos ================= */
   const E = (id, titulo, texto, ops, terr) => ev(id, 'ermos', titulo, texto, ops, terr ? { terr: terr.split(' ') } : null);
   E('e_carroca', 'Roda partida', 'Um mercador está parado com a roda em pedaços e a carga exposta.', [
@@ -324,15 +351,18 @@
     if (ctx.planta === 'nascente') return CC.montarEncontro(grupoTxt, { terreno: ctx.terreno ? ctx.terreno.t : 'floresta', nascente: true, msg: ctx.titulo + ': o combate começa.' });   // campo do terreno, com um olho-d’água no meio
     const planta = ctx.planta && CC.PLANTAS[ctx.planta];
     const t = ctx.terreno && ctx.terreno.t;
-    return CC.montarEncontro(grupoTxt, { planta: planta || (ctx.planta ? [] : null), terreno: t, msg: ctx.titulo + ': o combate começa.' });
+    const b = CC.montarEncontro(grupoTxt, { planta: planta || (ctx.planta ? [] : null), terreno: t, msg: ctx.titulo + ': o combate começa.' });
+    if (/^(rua|praca)$/.test(ctx.planta || '')) b.mapa.pintura = 'rua';
+    return b;
   };
   CC.climaDoEvento = ctx => SOB_TETO.includes(ctx.planta) ? 'bom' : CC.sortearClima('', ctx.terreno && ctx.terreno.t);
 
   /* ---------- descanso longo no povoado: 1 em 1d6 ---------- */
   const descB = CC.descansar;
   CC.descansar = function (planos) {
-    CC.eventoPendente = null;
+    CC.eventoPendente = null; CC.noitePendente = -1;
     const rel = descB.apply(this, arguments);
+    if (rel.some(r => r.pagou) && (CC.noitePendente = CC.proximaNoite()) >= 0) return rel;   // as noites de Ostren (oeste.js)
     if (rel.some(r => r.pagou) && CC.CIDADES[CC.local] && d(6) === 1) { const e = CC.sortearEvento(CC.local); if (e) CC.eventoPendente = e.id; }
     return rel;
   };

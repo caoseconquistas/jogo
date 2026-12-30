@@ -490,7 +490,7 @@
       b.rec = { xp, ultima, tesouro: tab ? CC.rolarTesouro(tab) : null };
       const t = b.rec.tesouro, nome = id => CC.itemInfo(id).d.nome;
       let s = 'Inimigos derrotados: ' + xp + ' XP no total, ' + Math.floor(xp / n) + ' XP para cada um dos ' + n + ' sobreviventes.';
-      if (ponto && !ponto.livre) { const k = (CC.progresso[ponto.id] || 0) + 1; s += '<br>' + (ultima ? '<b>Aventura concluída.</b>' : (et === (CC.progresso[ponto.id] || 0) ? 'Batalha ' + k + ' de ' + ponto.batalhas.length + ' vencida. A próxima fica liberada no mapa.' : '')); }
+      if (ponto && !ponto.livre) { const k = (CC.progresso[ponto.id] || 0) + 1; s += ponto.semMapa ? '' : '<br>' + (ultima ? '<b>Aventura concluída.</b>' : (et === (CC.progresso[ponto.id] || 0) ? 'Batalha ' + k + ' de ' + ponto.batalhas.length + ' vencida. A próxima fica liberada no mapa.' : '')); }
       if (t) {
         s += '<br><br><b>' + 'Tesouro (tabela ' + (bt.tesouro || ponto.tesouro) + ', d% ' + t.d100 + ')' + '</b><br>Moedas: ' + t.moedas + ' mo.<br>Gemas e obras de arte: ' + t.nGemas + ' de ' + t.valorGema + ' mo (' + t.valorGemas + ' mo, vendidas na hora).';
         if (t.pergaminhos.length) s += '<br>Pergaminhos: ' + t.pergaminhos.map(nome).join(', ') + '.';
@@ -863,15 +863,15 @@
   function voltarMapa() { escolherDestino(pontoSel || UI.destino && UI.destino !== CC.local && !CC.CIDADES[UI.destino] ? UI.destino : CC.local); mostrar('mundo'); }
   $('fimM').onclick = () => {
     if (UI.gameOver) { location.reload(); return; }
-    const p = UI.ponto, ultimo = CC.PONTOS[CC.PONTOS.length - 1], antes = !!(CC.concluidas || {})[ultimo.id];
+    const p = UI.ponto, ultimo = CC.ponto('covil'), antes = !!(CC.concluidas || {})[ultimo.id];
     aplicarResultado(); voltarMapa();
     if (p === ultimo && !antes && (CC.concluidas || {})[ultimo.id]) desfecho();
   };
-  // Conclusão da última aventura do mapa. A partida continua depois dela.
+  // Conclusão da última aventura do leste. A partida continua depois dela.
   function desfecho() {
     const g = CC.grupoIds.map(elenco).filter(Boolean), feitas = CC.PONTOS.filter(p => (CC.concluidas || {})[p.id]).length, mortos = CC.ELENCO.filter(e => e.morto).length;
     let d = $('desfecho'); if (!d) { d = document.createElement('div'); d.id = 'desfecho'; document.body.appendChild(d); }
-    d.innerHTML = '<h1>O inverno acabou</h1><p>O grupo venceu a última aventura do mapa de Edrath.</p><div class="gr">' + g.map(e => '<div><div class="q">' + CC.VIS.retratoE(e) + '</div><b>' + e.nome + '</b><small>' + NOMES_CL[e.classe] + ' · nível ' + e.nivel + '</small></div>').join('') + '</div><p>Dia ' + CC.dia + ' · ' + feitas + ' de ' + CC.PONTOS.length + ' aventuras concluídas · ' + mortos + ' companheiro(s) perdido(s)</p><button class="bt verm">Continuar jogando</button>';
+    d.innerHTML = '<h1>O inverno acabou</h1><p>O grupo venceu a última aventura do leste de Edrath.</p><div class="gr">' + g.map(e => '<div><div class="q">' + CC.VIS.retratoE(e) + '</div><b>' + e.nome + '</b><small>' + NOMES_CL[e.classe] + ' · nível ' + e.nivel + '</small></div>').join('') + '</div><p>Dia ' + CC.dia + ' · ' + feitas + ' de ' + CC.PONTOS.length + ' aventuras concluídas · ' + mortos + ' companheiro(s) perdido(s)</p><button class="bt verm">Continuar jogando</button>';
     d.style.display = 'flex'; d.querySelector('button').onclick = () => { d.style.display = 'none'; }; if (UI.som) UI.som('vitoria');
   }
   UI.desfecho = desfecho;
@@ -1092,7 +1092,9 @@
   const POVOADOS = {
     oldtown: { taverna: ['Taverna do Poço', 'Poço'], estalagem: ['Estalagem da Praça', 'Praça'], mercado: ['Barracas dos Colonos', 'Barracas'], ferraria: ['Forja de Oldtown', 'Forja'], banco: ['Cofre de Oldtown', 'Cofre'] },
     porto: { taverna: ['Taverna da Âncora', 'A Âncora'], estalagem: ['Pousada do Farol', 'O Farol'], mercado: ['Mercado do Cais', 'Cais'], ferraria: ['Ferreiro do Porto', 'Ferreiro'], templo: ['Capela dos Afogados', 'Capela'], banco: ['Banco de Porto Alvar', 'Banco'] },
-    colmeal: { taverna: ['Taverna da Colmeia', 'A Colmeia'], estalagem: ['Hospedaria do Pomar', 'O Pomar'], mercado: ['Venda da Aldeia', 'Venda'], banco: ['Cofre de Colmeal', 'Cofre'] }
+    colmeal: { taverna: ['Taverna da Colmeia', 'A Colmeia'], estalagem: ['Hospedaria do Pomar', 'O Pomar'], mercado: ['Venda da Aldeia', 'Venda'], banco: ['Cofre de Colmeal', 'Cofre'] },
+    varden: { taverna: ['Taverna do Dique', 'O Dique'], estalagem: ['Estalagem de Berto', 'Berto'], mercado: ['Feira da Aldeia', 'Feira'], banco: ['Cofre de Várden', 'Cofre'] },
+    ostren: { taverna: ['Taverna do Corvo Manso', 'Corvo Manso'], estalagem: ['Estalagem da Boa Noite', 'Boa Noite'], mercado: ['Feira de Ostren', 'Feira'], ferraria: ['Ferraria Holt', 'Holt'], templo: ['Templo da Cidade de Prata', 'Cidade de Prata'], emporio: ['Botica de Ilse', 'Botica de Ilse'], guilda: ['Guilda de Mercenários de Ostren', 'Guilda'], banco: ['Banco de Ostren', 'Banco'] }
   };
   const localCidade = () => CC.cidadeAtual ? (CC.cidadeAtual() || CC.VILA) : CC.VILA;
   const porte = () => localCidade().porte || 'cidade';
