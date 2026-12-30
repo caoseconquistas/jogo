@@ -729,7 +729,7 @@
         { id: 'ba3', nome: 'Batalha 3: O acampamento', tesouro: 'A', resumo: 'O líder, um mercenário veterano, e seis cães de guerra. Há tesouro com eles.', nova: () => CC.batalhaBandidos(2) }
       ] },
     { id: 'goblinoides', nome: 'Malditos goblinoides', x: 596.4, y: 334.6, nivel: '1 ou 2', tesouro: 'A',
-      resumo: 'Uma tropa de goblinoides saqueia a região. Vença as sete batalhas para chegar ao Hobgoblin Líder e ao tesouro dele.',
+      resumo: 'Uma tropa de goblinoides saqueia a região. O Hobgoblin Líder a comanda.',
       batalhas: [
         { id: 'gb1', nome: 'Batalha 1: A trilha', resumo: 'Seis goblins emboscam o grupo na trilha, entre rochas e lama.', nova: () => CC.batalhaGoblinoides(0) },
         { id: 'gb2', nome: 'Batalha 2: O posto avançado', resumo: 'Quatro goblins e um hobgoblin guardam o posto avançado.', nova: () => CC.batalhaGoblinoides(1) },

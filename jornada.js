@@ -34,17 +34,17 @@
   // Um registro por dia de cada trilha, na ordem do primeiro lugar para o segundo: terreno e, depois do ponto, o local.
   const P = 'planicie', F = 'floresta', M = 'montanha', PA = 'pantano', L = 'litoral', D = 'deserto', ES = 'estepe', N = 'neve', V = 'vulcao';
   const trechos = {
-    'vila-bandidos': 'planicie.povoado', 'bandidos-goblinoides': 'floresta', 'vila-terror': 'planicie.povoado planicie', 'vila-pantano': 'planicie.povoado pantano pantano.rio',
-    'bandidos-terror': 'planicie floresta', 'bandidos-pantano': 'planicie pantano', 'terror-goblinoides': 'floresta floresta.ruina floresta', 'goblinoides-pantano': 'floresta pantano',
+    'vila-bandidos': 'planicie.povoado', 'bandidos-trilhagob': 'floresta', 'trilhagob-goblinoides': 'floresta', 'vila-terror': 'planicie.povoado planicie', 'vila-pantano': 'planicie.povoado pantano pantano.rio',
+    'bandidos-terror': 'planicie floresta', 'bandidos-pantano': 'planicie pantano', 'terror-trilhagob': 'floresta floresta.ruina floresta', 'goblinoides-pantano': 'pantano',
     'terror-floresta': 'floresta', 'vila-montanhas': 'montanha.povoado', 'floresta-montanhas': 'floresta', 'montanhas-alto': 'montanha',
     'alto-minas': 'montanha montanha.ruina', 'alto-agulhas': 'montanha.ruina montanha montanha', 'minas-agulhas': 'montanha montanha.rio montanha', 'agulhas-oldtown': 'montanha planicie.povoado',
     'oldtown-cinzas': 'planicie.povoado planicie.ruina', 'oldtown-forte': 'planicie.povoado planicie', 'oldtown-enseada': 'planicie planicie litoral', 'enseada-porto': 'litoral litoral.povoado',
     'forte-porto': 'planicie planicie.ruina litoral', 'porto-caranguejos': 'litoral.povoado litoral', 'caranguejos-ponte': 'litoral pantano', 'ponte-dunas': 'pantano.rio pantano planicie planicie deserto deserto deserto.ruina deserto deserto',
     'oldtown-colmeal': 'planicie', 'colmeal-celeiros': 'planicie.povoado', 'colmeal-lua': 'planicie.povoado planicie', 'lua-porta': 'planicie montanha.ruina',
-    'colmeal-fadas': 'floresta floresta', 'colmeal-tumulos': 'planicie floresta.rio planicie planicie.ruina', 'tumulos-dunas': 'planicie planicie deserto deserto', 'fadas-torres': 'floresta planicie',
-    'torres-cativos': 'estepe estepe.ruina', 'cativos-forja': 'estepe vulcao vulcao', 'cativos-estepe': 'estepe estepe estepe', 'estepe-covil': 'neve neve neve',
+    'colmeal-fadas': 'floresta floresta', 'colmeal-outeiro': 'planicie planicie floresta.rio planicie planicie', 'outeiro-tumulos': 'planicie.ruina', 'tumulos-dunas': 'planicie planicie deserto deserto', 'fadas-torres': 'floresta planicie',
+    'torres-cativos': 'estepe estepe.ruina', 'cativos-forja': 'estepe vulcao vulcao', 'cativos-estepe': 'estepe estepe estepe', 'estepe-tambor': 'neve', 'tambor-covil': 'neve',
     'porto-mar': 'mar', 'mar-ilha': 'mar mar mar',
-    'terror-moinho': 'planicie planicie.rio', 'goblinoides-tributos': 'floresta planicie', 'moinho-varden': 'planicie.rio planicie.povoado', 'tributos-varden': 'planicie planicie.povoado', 'varden-sino': 'planicie.povoado',
+    'terror-moinho': 'planicie planicie.rio', 'trilhagob-tributos': 'floresta planicie', 'moinho-varden': 'planicie.rio planicie.povoado', 'tributos-varden': 'planicie planicie.povoado', 'varden-sino': 'planicie.povoado',
     'terror-asteran': 'planicie montanha montanha.ruina', 'asteran-encosta': 'montanha montanha', 'varden-torre': 'planicie.povoado planicie.rio planicie', 'torre-barcas': 'planicie planicie.povoado planicie planicie.rio',
     'barcas-ithren': 'planicie.rio floresta floresta.ruina', 'torre-brejo': 'planicie.rio planicie pantano', 'barcas-brejo': 'planicie.rio planicie pantano', 'torre-ostren': 'planicie.rio planicie planicie planicie.povoado',
     'brejo-ostren': 'pantano planicie planicie.povoado', 'ostren-oficina': 'planicie.povoado planicie planicie.ruina'
@@ -59,7 +59,7 @@
   };
   CC.TRECHOS = trechos;
   // região de um dia de viagem, para o clima: frio nas neves e no extremo norte, calor no deserto e junto ao fogo
-  const FRIO = /(covil|estepe)/, CALOR = /(alto|forja)/;
+  const FRIO = /(covil|tambor|estepe)/, CALOR = /(alto|forja)/;
   CC.terrenosDaViagem = function (destino) {
     const l = [];
     for (const t of CC.rota(destino) || []) l.push(lugarDo(t.p, t.q));
@@ -73,7 +73,7 @@
   const TRECHO = {};   // 'p|q' de um dia: trilha de origem, número do dia e terreno
   CC.CAMINHOS = [];
   // quanto cada trilha se curva, para as paradas de trilhas vizinhas não se encostarem
-  const CURVA = { 'vila-terror': .15, 'vila-pantano': -.3, 'bandidos-terror': .1, 'terror-goblinoides': .1, 'goblinoides-pantano': .3, 'oldtown-cinzas': .2, 'oldtown-colmeal': -.1, 'colmeal-celeiros': -.2, 'colmeal-fadas': .15, 'colmeal-tumulos': -.05 };
+  const CURVA = { 'vila-terror': .15, 'vila-pantano': -.3, 'bandidos-terror': .1, 'terror-trilhagob': .1, 'oldtown-cinzas': .2, 'oldtown-colmeal': -.1, 'colmeal-celeiros': -.2, 'colmeal-fadas': .15, 'colmeal-outeiro': -.05 };
   // ponto da curva da trilha, de 0 (primeiro lugar) a 1 (segundo)
   const naCurva = (a, b, t) => {
     const c = CURVA[a + '-' + b] || .05, p = CC.ponto(a), q = CC.ponto(b), mx = (p.x + q.x) / 2 + (q.y - p.y) * c, my = (p.y + q.y) / 2 - (q.x - p.x) * c, u = 1 - t;
@@ -106,7 +106,7 @@
 
   // terreno em volta de um lugar do mapa (acampamento)
   const DE_BIOMA = { caverna: M, montanha: M, ruina: P, praia: L, mar: L, pantano: PA, deserto: D, campo: P, floresta: F, cemiterio: P, estepe: ES, vulcao: V, neve: N };
-  const DE_PONTO = { floresta: F, alto: M, montanhas: M, bandidos: P, goblinoides: F, terror: P, pantano: PA };
+  const DE_PONTO = { floresta: F, alto: M, montanhas: M, bandidos: P, trilhagob: F, goblinoides: F, terror: P, pantano: PA };
   CC.terrenoDe = function (id) {
     if (CC.PARADAS[id]) return Object.assign({ p: id, q: id }, CC.PARADAS[id].terreno);
     const p = CC.ponto(id), t = DE_PONTO[id] || DE_BIOMA[p && p.bioma] || P;
@@ -146,6 +146,7 @@
   CC.viagemEmCurso = () => curso;
   CC.viajar = function (destino, modo, quem) {
     const imp = CC.impedeViajar(destino, modo); if (imp) return { ok: false, txt: imp };
+    CC.desistir();   // sair do lugar é desistir da aventura em andamento
     CC.destinoRetorno();   // anota o templo do lugar de onde o grupo sai
     if (!CC.PARADAS[CC.local] && !CC.CIDADES[CC.local]) CC.descobertas[CC.local] = true;
     curso = { destino, modo, quem, i: 0, n: CC.diasAte(destino), dias: CC.diasDaViagem(destino), terrenos: CC.terrenosDaViagem(destino), nos: [CC.local].concat(CC.rota(destino).map(t => t.q)), no: 0 };
@@ -189,8 +190,8 @@
   let ultimoTemplo = 'vila';
   CC.destinoRetorno = () => { if (CC.temTemplo(CC.local)) ultimoTemplo = CC.local; return ultimoTemplo; };
   // Leva o grupo até lá: não passa dia, não gasta rações e encerra a viagem em curso.
-  CC.retornar = function () { const id = CC.destinoRetorno(); CC.local = id; CC.veioDe = null; CC.fimDaViagem(); return id; };
-  CC.EF_CIDADE.palavra_de_retorno = () => 'O grupo desaparece e reaparece em ' + CC.CIDADES[CC.retornar()].nome + '.';
+  CC.retornar = function () { CC.desistir(); const id = CC.destinoRetorno(); CC.local = id; CC.veioDe = null; CC.fimDaViagem(); return id; };
+  CC.EF_CIDADE.palavra_de_retorno = () => { const a = CC.emAventura ? ' A aventura ficou para trás e recomeça da primeira batalha, sem XP nem tesouro.' : ''; return 'O grupo desaparece e reaparece em ' + CC.CIDADES[CC.retornar()].nome + '.' + a; };
   const extraR = CC.estadoExtra, restR = CC.restaurarExtra;
   CC.estadoExtra = () => Object.assign(extraR ? extraR() : {}, { ultimoTemplo: CC.destinoRetorno(), descobertas: CC.descobertas });
   CC.restaurarExtra = x => { if (restR) restR(x); ultimoTemplo = CC.temTemplo(x.ultimoTemplo) ? x.ultimoTemplo : 'vila';
@@ -265,6 +266,7 @@
   /* ---------- descanso longo nos ermos ---------- */
   CC.acampar = function (opts) {
     const imp = CC.impedeAcampar(); if (imp) return { ok: false, txt: imp };
+    CC.desistir();   // o descanso longo também
     const sino = E.sino;   // Sino de Vigília: nada acontece durante a noite
     if (!(opts && opts.semRolagem) && !sino) {
       const a = CC.rolarDia(CC.terrenoDe(CC.local));
@@ -316,7 +318,7 @@
   CC.climaDaBatalha = function (ponto, bat) {
     if (!bat || !CC.aCeuAberto(bat.id) || (bat.cena && bat.cena.bioma === 'mar' && bat.id === 'mar4')) return bat && bat.id === 'mar4' ? 'tempestade' : 'bom';
     const x = CC.terrenoDe(ponto.id);
-    const reg = ['covil', 'estepe', 'porta'].includes(ponto.id) && x.t !== 'estepe' ? 'frio' : ['alto', 'forja', 'dunas'].includes(ponto.id) ? 'calor' : regiao(x);
+    const reg = ['covil', 'tambor', 'estepe', 'porta'].includes(ponto.id) && x.t !== 'estepe' ? 'frio' : ['alto', 'forja', 'dunas'].includes(ponto.id) ? 'calor' : regiao(x);
     return CC.sortearClima(reg, x.t);
   };
   const baseArm = a => (CC.ARMADURAS[a] || {}).base || a || '';   // uma armadura encantada conta como a comum

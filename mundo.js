@@ -265,11 +265,13 @@
   /* O mapa só mostra as aventuras que o grupo já encontrou. As outras não barram a escolha do caminho: o grupo descobre o lugar ao chegar e para ali. */
   CC.descobertas = {};
   CC.descoberta = id => id === CC.local || !!CC.descobertas[id] || !!CC.concluidas[id] || (CC.progresso[id] || 0) > 0;
-  const barra = id => !CC.concluida(id) && CC.descoberta(id);
+  // a parte 2 de uma aventura não barra o caminho enquanto a parte 1 não foi concluída: quem chega por ela precisa poder alcançar a outra
+  const fechada = id => !!(CC.fechadaPor && CC.fechadaPor(id));
+  const barra = id => !CC.concluida(id) && CC.descoberta(id) && !fechada(id);
   CC.concluida = id => id === 'vila' || !!CC.concluidas[id];
   function saidas(x) {
     const v = vizinhos(x);
-    if (x !== CC.local || CC.concluida(x)) return v;
+    if (x !== CC.local || CC.concluida(x) || fechada(x)) return v;
     const volta = v.filter(t => t.q === CC.veioDe);
     return volta.length ? volta : v.filter(t => CC.concluida(t.q));   // jogo salvo antigo, sem registro da chegada
   }
@@ -294,7 +296,7 @@
   // Por que não se vai até o destino: '' quando há caminho.
   CC.bloqueioDeViagem = function (destino) {
     if (destino === CC.local || CC.rota(destino)) return '';
-    if (!CC.concluida(CC.local)) {
+    if (!CC.concluida(CC.local) && !fechada(CC.local)) {
       return 'A aventura de ' + CC.ponto(CC.local).nome + ' ainda não foi concluída: daqui só se volta por onde o grupo veio.';
     }
     // o primeiro lugar por concluir no caminho mais curto
@@ -509,7 +511,7 @@
     const s = CC.lerSalvo(); if (!s) return false;
     CC.ELENCO.length = 0; s.elenco.forEach(e => CC.ELENCO.push(e));
     for (const k in CC.PV_FIXO) delete CC.PV_FIXO[k]; Object.assign(CC.PV_FIXO, s.pv);
-    CC.grupoIds = s.grupo; CC.progresso = s.progresso || {}; CC.veioDe = s.veioDe || null;
+    CC.grupoIds = s.grupo; CC.progresso = s.progresso || {}; CC.emAventura = null; for (const p of CC.PONTOS) if (CC.progresso[p.id]) CC.progresso[p.id] = 0; CC.veioDe = s.veioDe || null;
     // jogo salvo antigo: o progresso volta a 0 quando a aventura termina, e só então
     CC.concluidas = s.concluidas || Object.fromEntries(Object.keys(CC.progresso).filter(k => CC.progresso[k] === 0).map(k => [k, true]));
     CC.recrutasLiberados = s.recrutas; CC.local = s.local && CC.ponto(s.local) ? s.local : 'vila'; CC.dia = s.dia || 1; CC.candidatos = s.candidatos || null;

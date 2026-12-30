@@ -485,14 +485,13 @@
     const pjs = b.unidades.filter(u => u.pj && !u.ajudante), vivos = pjs.filter(u => u.vivo);
     if (v) {
       const xp = b.xpGanho(), n = Math.max(1, vivos.filter(x => x.elenco).length), ponto = UI.ponto, et = UI.etapa;
-      const ultima = !!ponto && !ponto.livre && ponto.tesouro && et === (CC.progresso[ponto.id] || 0) && et === ponto.batalhas.length - 1;
-      const bt = ponto && ponto.batalhas ? ponto.batalhas[et] : null, tab = (!!ponto && !ponto.livre && et === (CC.progresso[ponto.id] || 0) && bt) ? (bt.tesouro || (ultima ? ponto.tesouro : null)) : null;   // a tabela de tesouro vale na batalha que a define e na última
-      b.rec = { xp, ultima, tesouro: tab ? CC.rolarTesouro(tab) : null };
+      b.rec = CC.recompensaDe(ponto, et, xp); const ultima = b.rec.ultima, meio = b.rec.guardado !== undefined;
       const t = b.rec.tesouro, nome = id => CC.itemInfo(id).d.nome;
-      let s = 'Inimigos derrotados: ' + xp + ' XP no total, ' + Math.floor(xp / n) + ' XP para cada um dos ' + n + ' sobreviventes.';
-      if (ponto && !ponto.livre) { const k = (CC.progresso[ponto.id] || 0) + 1; s += ponto.semMapa ? '' : '<br>' + (ultima ? '<b>Aventura concluída.</b>' : (et === (CC.progresso[ponto.id] || 0) ? 'Batalha ' + k + ' de ' + ponto.batalhas.length + ' vencida. A próxima fica liberada no mapa.' : '')); }
+      let s = meio ? 'Inimigos derrotados: ' + xp + ' XP. A aventura já soma ' + b.rec.guardado + ' XP' + (b.rec.tabelas.length ? ' e um tesouro' : '') + ', que o grupo recebe se chegar ao fim dela.'
+        : (CC.deUmaVez(ponto) && b.rec.xp !== xp ? 'Inimigos derrotados: ' + xp + ' XP nesta batalha e ' + b.rec.xp + ' XP em toda a aventura, ' : 'Inimigos derrotados: ' + xp + ' XP no total, ') + Math.floor(b.rec.xp / n) + ' XP para cada um dos ' + n + ' sobreviventes.';
+      if (ponto && !ponto.livre) { const k = (CC.progresso[ponto.id] || 0) + 1; s += ponto.semMapa ? '' : '<br>' + (ultima ? '<b>Aventura concluída.</b>' : (et === (CC.progresso[ponto.id] || 0) ? 'Batalha ' + k + ' de ' + ponto.batalhas.length + ' vencida. A aventura segue sem descanso longo: sair daqui ou acampar conta como desistir.' : '')); }
       if (t) {
-        s += '<br><br><b>' + 'Tesouro (tabela ' + (bt.tesouro || ponto.tesouro) + ', d% ' + t.d100 + ')' + '</b><br>Moedas: ' + t.moedas + ' mo.<br>Gemas e obras de arte: ' + t.nGemas + ' de ' + t.valorGema + ' mo (' + t.valorGemas + ' mo, vendidas na hora).';
+        s += '<br><br><b>' + 'Tesouro (tabela' + (b.rec.tabelas.length > 1 ? 's ' : ' ') + b.rec.tabelas.join(' e ') + ', d% ' + t.d100 + ')' + '</b><br>Moedas: ' + t.moedas + ' mo.<br>Gemas e obras de arte: ' + (t.partes || [t]).filter(x => x.nGemas).map(x => x.nGemas + ' de ' + x.valorGema + ' mo').join(', ') + ' (' + t.valorGemas + ' mo, vendidas na hora).';
         if (t.pergaminhos.length) s += '<br>Pergaminhos: ' + t.pergaminhos.map(nome).join(', ') + '.';
         if (t.pocoes.length) s += '<br>Poções: ' + t.pocoes.map(nome).join(', ') + '.';
         if (t.objetos && t.objetos.length) s += '<br><b style="color:#d9b8ff">Objetos encantados:</b> ' + t.objetos.map(nome).join(', ') + '.';
@@ -500,17 +499,17 @@
         const itens = t.pergaminhos.concat(t.pocoes, t.objetos || []), opcoes = vivos.filter(x => x.elenco).map(x => '<option value="' + x.elenco.id + '">' + x.nome + '</option>').join('');
         if (itens.length) s += '<br><br><b>Distribua os objetos:</b>' + itens.map((id, i) => '<div style="display:flex;gap:10px;align-items:center;margin-top:4px"><span style="flex:1">' + nome(id) + '</span><select class="distObj" data-i="' + i + '">' + opcoes + '</select></div>').join('');
       }
-      const sobe = vivos.filter(x => x.elenco).map(x => { const e = x.elenco, xn = (e.xp || 0) + Math.floor((xp + (t ? t.total : 0)) / n), niv = CC.nivelPorXp(xn); return niv > e.nivel ? e.nome + ' alcança o nível ' + niv : null; }).filter(Boolean);
+      const sobe = vivos.filter(x => x.elenco).map(x => { const e = x.elenco, xn = (e.xp || 0) + Math.floor((b.rec.xp + (t ? t.total : 0)) / n), niv = CC.nivelPorXp(xn); return niv > e.nivel ? e.nome + ' alcança o nível ' + niv : null; }).filter(Boolean);
       if (sobe.length) s += '<br><br><b>' + sobe.join('<br>') + '.</b> Escolha o avanço na Ficha.';
       $('fimX').innerHTML = s + '<br><br>' + pjs.map(u => u.nome + ': ' + (u.vivo ? u.pv + '/' + u.pvMax + ' PV' + (u.inconsciente ? ' (inconsciente)' : '') : 'morto')).join('<br>');
     }
-    else if (fuga) $('fimX').innerHTML = (b.retorno ? 'A Palavra de Retorno levou o grupo a ' + CC.CIDADES[b.retorno].nome + '.' : 'O grupo fugiu.') + ' Não há XP nem tesouro, e a batalha continua por vencer.<br><br>' + pjs.map(u => u.nome + ': ' + (u.vivo ? u.pv + '/' + u.pvMax + ' PV' + (u.inconsciente ? ' (inconsciente)' : '') : 'morto')).join('<br>');
+    else if (fuga) $('fimX').innerHTML = (b.retorno ? 'A Palavra de Retorno levou o grupo a ' + CC.CIDADES[b.retorno].nome + '.' : 'O grupo fugiu.') + ' Não há XP nem tesouro' + (UI.ponto && CC.deUmaVez(UI.ponto) && !(UI.aventura && UI.aventura.teste) ? '. ' + (CC.emAventura ? 'Os ' + CC.emAventura.xp + ' XP das batalhas anteriores também se perdem. ' : '') + 'A aventura recomeça da primeira batalha.' : ', e a batalha continua por vencer.') + '<br><br>' + pjs.map(u => u.nome + ': ' + (u.vivo ? u.pv + '/' + u.pvMax + ' PV' + (u.inconsciente ? ' (inconsciente)' : '') : 'morto')).join('<br>');
     else $('fimX').innerHTML = b.log.slice(-1)[0] ? b.log.slice(-1)[0].txt : 'O grupo caiu.';
     // Derrota fora do teste do Bestiário é Game Over: carregar o último salvamento ou começar um jogo novo.
     if (b.defesa && !v) $('fimX').innerHTML = b.defesa.comGrupo ? 'O grupo e os defensores caíram.' : 'Os defensores caíram e o domínio está perdido.';
     if (b.defesa && v && !vivos.some(x => x.elenco)) $('fimX').innerHTML = 'Os ajudantes e a guarnição defenderam o domínio. Nenhum aventureiro lutou, e o XP não é distribuído.';
     const gameOver = !v && !fuga && !(UI.aventura && UI.aventura.teste) && !(b.defesa && !b.defesa.comGrupo);
-    $('fimB').style.display = gameOver || (UI.aventura && UI.aventura.encontro) ? 'none' : '';
+    $('fimB').style.display = UI.aventura && UI.aventura.teste ? '' : 'none';   // só o teste do Bestiário se repete: na campanha, vale o que aconteceu
     if (b.retorno) $('fimB').style.display = 'none';   // o grupo já não está no lugar da batalha
     $('fimM').textContent = 'Voltar ao mapa'; $('fimN').style.display = gameOver ? '' : 'none';
     if (gameOver) {
@@ -539,10 +538,11 @@
     CC.guardarAjudantes(b);
     if (b.fim === 'vitoria') { // XP das criaturas e, na última batalha da aventura, o tesouro rolado (moedas e gemas valem ouro e XP); tudo dividido em partes iguais entre os sobreviventes
       const vivos = b.unidades.filter(u => u.pj && u.vivo && u.elenco).map(u => u.elenco), rec = b.rec || { xp: b.xpGanho(), tesouro: null };
-      if (UI.ponto && !UI.ponto.livre) CC.registrarVitoria(UI.ponto, UI.etapa);
+      if (UI.ponto && !UI.ponto.livre) CC.registrarVitoria(UI.ponto, UI.etapa, rec);
       const dist = [...document.querySelectorAll('#fimX select.distObj')].sort((a, b2) => a.dataset.i - b2.dataset.i).map(x => x.value);
       UI.relatorio = CC.aplicarRecompensa(vivos, rec.xp, rec.tesouro, dist);
     }
+    if (b.fim === 'fuga' && !(UI.aventura && UI.aventura.teste)) CC.desistir();
     b.gastarLuzes();
     b.unidades.filter(u => u.pj && u.vivo && u.elenco).forEach(u => CC.guardarEstado(u));
     b.unidades.filter(u => u.pj && !u.vivo && u.elenco).forEach(u => { const era = !!u.elenco.principal; u.elenco.mortoDias = 0; u.elenco.perdido = !!u.corpoUsado; u.elenco.morto = true;   /* corpo erguido como servo não volta */  u.elenco.principal = false; CC.registrarMorte(u.elenco, era); CC.grupoIds = CC.grupoIds.filter(id => id !== u.elenco.id); });
@@ -747,6 +747,8 @@
 
   const MANOBRAS = [['empurrar', 'Empurrar', 'O alvo recua 3 m (2 hexágonos), na direção oposta à sua.'], ['derrubar', 'Derrubar', 'O alvo fica Caído.'], ['agarrar', 'Agarrar', 'O alvo fica Agarrado (Deslocamento zero) e você pode arrastá-lo. Exige uma mão livre.'], ['desarmar', 'Desarmar', 'A arma do alvo cai no espaço dele. Apanhá-la custa metade do Deslocamento.']];
   function abrirFuga() {
+    const P = UI.ponto && !(UI.aventura && UI.aventura.teste) && CC.deUmaVez(UI.ponto), c = CC.emAventura;
+    $('fugP').textContent = P ? 'A aventura recomeça da primeira batalha' + (c ? ', e o grupo perde os ' + c.xp + ' XP e o tesouro das batalhas já vencidas.' : '.') : '';
     $('fug').style.display = 'flex';
   }
   $('fugN').onclick = () => { $('fug').style.display = 'none'; };
@@ -848,6 +850,11 @@
     $('listaSub').textContent = pontoSel ? (pontoSel.nivel ? 'Para o nível ' + pontoSel.nivel + '. ' : '') + (CC.bloqueioDeViagem(pontoSel.id) ? CC.bloqueioDeViagem(pontoSel.id) + ' ' : CC.diasAte(pontoSel.id) ? 'A ' + CC.diasAte(pontoSel.id) + ' dia(s) de trilha daqui. ' : '') + pontoSel.resumo : 'Escolha no mapa a cidade ou o ponto da trilha aonde ir.';
     if (!pontoSel) return;
     if (UI.painelDominio(pontoSel, $('avens'), $('listaT'), $('listaSub'))) return;
+    { const c = CC.emAventura, fp = CC.fechadaPor(pontoSel.id), d = document.createElement('div'); d.className = 'relato'; d.style.marginBottom = '8px';
+      d.innerHTML = fp ? 'Esta parte só se abre depois de <b>' + CC.ponto(fp).nome + '</b>.' + (CC.descoberta(fp) ? '' : ' O começo desta história está em outro ponto da trilha.')
+        : c && c.id === pontoSel.id ? '<b>Em andamento.</b> Vencidas ' + CC.progresso[c.id] + ' de ' + pontoSel.batalhas.length + '. O grupo já soma ' + c.xp + ' XP' + (c.tabelas.length ? ' e um tesouro' : '') + ', que recebe no fim. Fugir, sair daqui ou acampar conta como desistir.'
+          : 'As ' + pontoSel.batalhas.length + ' batalhas se enfrentam sem descanso longo. XP e tesouro só são entregues no fim, entre os sobreviventes.';
+      $('avens').appendChild(d); }
     pontoSel.batalhas.forEach((a, i) => {
       const lib = CC.batalhaLiberada(pontoSel, i), venc = CC.batalhaVencida(pontoSel, i);
       const d = document.createElement('div'); d.className = 'aven' + (UI.aventura === a ? ' sel' : '') + (lib ? '' : ' trav');
