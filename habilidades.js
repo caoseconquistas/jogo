@@ -717,7 +717,7 @@
   };
   B.puxarFilamentos = function (u) {
     for (const x of this.unidades) {
-      const c = x.cond.agarrado; if (!c || !c.filamento || c.por !== u.id || this.dist(u, x) <= 1) continue;
+      const c = x.cond.agarrado; if (!c || !x.pos || !x.vivo || !c.filamento || c.por !== u.id || this.dist(u, x) <= 1) continue;
       for (let i = 0; i < 2 && this.dist(u, x) > 1; i++) {
         const op = DIRS.map(([q, r]) => ({ q: x.pos.q + q, r: x.pos.r + r })).filter(p => this.tipoCel(p.q, p.r) && this.tipoCel(p.q, p.r) !== 'pedra' && !this.quemOcupa(p.q, p.r, x)).sort((a, b) => hd(a, u.pos) - hd(b, u.pos))[0];
         if (!op || hd(op, u.pos) >= hd(x.pos, u.pos)) break;
