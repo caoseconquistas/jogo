@@ -138,3 +138,10 @@ body[data-tela=titulo] #btnSom, body:not([data-tela]) #btnSom { right:16px; } bo
 .fmag { border-bottom:1px solid #3a2a18; padding:4px 2px; font-size:14px; line-height:1.4; color:#d8c8a0; } .fmag summary { cursor:pointer; font-size:15.5px; } .fmag summary i { color:#ff8a6a; font-size:12.5px; } .fmag small { color:#c9a44c; } .fmag div { margin:3px 0; } .fper { font-size:15px !important; } .fper small { color:#c9a44c; }
 #btnMagias { top:auto !important; bottom:146px; font-family:'Cinzel',Georgia,serif !important; border-radius:2px !important; border-color:var(--ouro) !important; }
 #tvFicha #tvBtn { position:sticky; bottom:0; }
+
+/* lojas com cena e proprietário próprios: a pintura inteira, com o balcão centrado no espaço à esquerda do painel */
+.dono { position:absolute; pointer-events:none; filter:drop-shadow(0 6px 5px #000a); }
+#ferraria.nova { --pw:max(104vw,min(177.78vh,calc((100vw - var(--lp)) / .63))); } #ferraria.nova .palco, #ferraria.nova #frLista { width:var(--pw); height:calc(var(--pw) * .5625); left:min(0px,calc((100vw - var(--lp)) / 2 - var(--pw) * .381)); top:0; transform:none; }
+#ferraria.nova::before { display:none; } #ferraria.nova .cena.palco::after { background:radial-gradient(ellipse at 38% 45%,transparent 55%,#0007 100%); }
+#ferraria.nova .tabuleiro.mesa { left:9%; right:29%; top:68.5%; } #ferraria.nova #frFala { top:71%; left:calc((100vw - var(--lp)) / 2 + 8vw); } #ferraria.nova[data-aba=V] #frFala, #ferraria.nova[data-aba=I] #frFala { top:57%; left:calc((100vw - var(--lp)) / 2 + 11vw); }
+@media (max-height:700px) { #ferraria.nova:not([data-aba=V]):not([data-aba=I]) #frFala { display:none; } #ferraria.nova .tabuleiro.mesa { top:51%; } #ferraria.nova[data-aba=V] #frFala, #ferraria.nova[data-aba=I] #frFala { top:44%; } }
