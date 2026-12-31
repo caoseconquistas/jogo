@@ -21,6 +21,7 @@
     gb4: '1@13,1 3@10,0+2 2@9,6+2 1@13,3',         // o hobgoblin comanda de trás; as hienas andam soltas
     gb5: '1@10,-4^ 1@10,5^ 1@11,1 1@11,3 1@13,1',  // um hobgoblin em cada lado do desfiladeiro
     gb6: '1@8,-4 1@8,6 1@10,1 3@12,1+2',           // os worgs correm pelos lados enquanto o bugbear segura o vau
+    gb8: '1@13,1 4@11,0+2 1@9,6',                  // os goblins em volta das carroças, o worg solto
     gb7: '1@12,1 2@10,1+3 1@11,-3 1@10,5 1@13,3',  // acampamento com tropa em ordem
     /* Bandidos na estrada: os cães soltos do acampamento (3) correm juntos */
     ba1: '2@9,-4+2 1@9,5 1@12,1',                  // saem de trás das árvores, dos dois lados do tronco
@@ -102,6 +103,7 @@
     /* O outeiro dos reis: o corredor (3) não deixa espalhar */
     tumulos1: '8@11,-1+4 3@10,7+2',                // zumbis pelo campo inteiro
     tumulos2: '6@11,1+3 2@13,1+2',                 // um esqueleto por pedra do anel
+    tumulos8: '1@13,1 5@10,1+3',                   // o lavrador na boca do túmulo, os ossos adiante
     tumulos3: '4@11,1+1',
     tumulos4: '5@8,1+5',                           // cada sombra se solta da de um aventureiro
     tumulos5: '2@11,1+2',                          // cruzam as lanças diante da porta
@@ -134,6 +136,7 @@
     /* O inverno do Ogro-mago: o conselho em volta do fogo (5) e a guarda do salão (6) ficam juntos */
     covil1: '2@13,1+3 4@11,1+2 2@9,-4+2 2@9,6+2',
     covil2: '2@10,-5+2 1@12,1 2@10,7+2',
+    covil8: '2@10,0+3 2@12,-4+2 2@12,6+2',         // os trolls puxam, os homens andam dos dois lados da fila
     covil3: '2@11,-2+2 2@11,4+2 2@13,1+3',
     covil4: '3@13,1+3 1@10,-4 1@10,6',             // os homens nos currais, os brutos soltos
     covil5: '5@12,1+1',
@@ -149,6 +152,7 @@
     tributos1: '4@10,1+2 1@13,-2^ 1@13,4^',
     tributos2: '4@11,1+2',
     tributos3: '2@10,1+3 1@12,-4^ 1@12,6^',        // gente da serra: arcos no alto
+    tributos5: '2@13,0+2 1@11,1 3@10,-1+2',        // os cobradores atrás da arca e da escolta
     tributos4: '1@9,1 4@12,1+2',                   // o campeão espera à frente dos guardas
     /* O sino de São Orven */
     sino1: '1@13,1^ 2@11,0+2 2@10,6+2',
@@ -163,17 +167,20 @@
     /* A encosta proibida: os que rezam (3) estão ajoelhados juntos */
     encosta1: '3@11,1+3 2@9,-5+2 2@9,7+2',
     encosta2: '1@10,-3 1@11,6',
+    encosta5: '3@9,1+4 1@12,1',                    // cada um pendurado sobre um trecho do caminho
     encosta3: '2@10,1+5 6@12,1+1 1@14,1',
     encosta4: '1@13,2 4@10,1+3',
     /* A torre sem barão: cozinha (2) e quarto (4) são cômodos pequenos */
     torre1: '1@13,1 5@11,1+2',
     torre2: '3@11,1+2 1@9,3',                      // o mímico é um móvel mais perto da porta
+    torre5: '1@12,1 5@9,1+2',                      // os ratos fogem do poço para cima do grupo
     torre3: '3@11,1+5^',
     torre4: '1@11,1 3@13,2+1 1@11,4',
     /* A barca do Eren */
     barcas1: '3@10,1+5~',
     barcas2: '1@9,1 2@11,1+4~',                    // um cavalo à vista, dois atrás dos juncos
     barcas3: '1@11,1 1@9,-4~ 1@9,6~',
+    barcas5: '6@10,1+3~ 1@13,1',                   // em pé na água rasa, espaçados
     barcas4: '1@11,1 1@10,7~',
     /* As ruas sob a mata */
     ithren1: '2@9,1+7 2@12,1+6',
@@ -182,6 +189,7 @@
     /* As três do brejo: o chão esfregado (3) e a discussão (4) reúnem todos */
     brejo1: '3@9,-4+2 3@9,6+2 2@12,1+5~',
     brejo2: '6@9,1+3 2@12,1+4',                    // espantalhos espaçados pelo campo
+    brejo5: '1@11,1 1@9,5',
     brejo3: '3@11,1+2',
     brejo4: '3@11,1+2',
     /* A oficina dos enxertos */

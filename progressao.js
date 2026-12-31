@@ -124,7 +124,7 @@
     CC.ELENCO.length = 0;
     CC.elencoNivel1().forEach(e => CC.ELENCO.push(e));
     for (const k in CC.PV_FIXO) delete CC.PV_FIXO[k];
-    CC.progresso = {}; CC.concluidas = {}; CC.emAventura = null; CC.recrutasLiberados = false;
+    CC.progresso = {}; CC.concluidas = {}; CC.recrutasLiberados = false;
     const id = 'pj_' + Math.floor(Math.random() * 1e6);
     const e = CC.novaEntrada({ id, nome: c.nome, sexo: c.sexo, classe: c.classe, attrs: c.attrs, per: c.per, magias: c.magias, principal: true, ouro: CC.rolarOuroInicial() });
     CC.PV_FIXO[id] = CC.rolarPVNivel(c.classe, c.attrs.con);
@@ -222,38 +222,13 @@
   /* ---------- aventuras: pontos do mapa ---------- */
   CC.progresso = {};
   CC.concluidas = {};   // aventuras já terminadas ao menos uma vez: só por elas o grupo pode passar
-  /* Uma aventura se enfrenta de uma vez. Fugir, sair do lugar ou fazer um descanso longo é desistir: ela recomeça da primeira batalha.
-     XP e tesouro de todas as batalhas ficam guardados em CC.emAventura e só são rolados e divididos na última, entre os sobreviventes.
-     As noites de Ostren (semMapa) têm um descanso antes de cada batalha e pagam uma por uma. */
-  CC.emAventura = null;   // { id, xp, tabelas }
-  CC.deUmaVez = ponto => !!ponto && !ponto.livre && !ponto.semMapa;
-  CC.desistir = function () {
-    const c = CC.emAventura; if (!c) return ''; CC.emAventura = null; CC.progresso[c.id] = 0;
-    return 'O grupo desistiu de ' + CC.ponto(c.id).nome + ': perde ' + c.xp + ' XP e o tesouro, e a aventura recomeça da primeira batalha.';
-  };
-  // O que o grupo perde se desistir agora ('' fora de uma aventura)
-  CC.avisoDesistir = function () {
-    const c = CC.emAventura; if (!c) return ''; const n = CC.progresso[c.id] || 0;
-    return 'O grupo está no meio de ' + CC.ponto(c.id).nome + '. Isso conta como desistir: ele perde ' + c.xp + ' XP e o tesouro ' + (n > 1 ? 'das ' + n + ' batalhas vencidas' : 'da batalha vencida') + ', e a aventura recomeça da primeira.';
-  };
-  const somar = l => l.length < 2 ? l[0] || null : l.reduce((a, t) => ({ d100: a.d100 + ', ' + t.d100, moedas: a.moedas + t.moedas, partes: (a.partes || [a]).concat(t), nGemas: a.nGemas + t.nGemas, valorGema: t.valorGema, valorGemas: a.valorGemas + t.valorGemas,
-    pergaminhos: a.pergaminhos.concat(t.pergaminhos), pocoes: a.pocoes.concat(t.pocoes), objetos: (a.objetos || []).concat(t.objetos || []), total: a.total + t.total }));
-  // Recompensa da batalha i, vencida com xp de criaturas: { xp, tesouro, tabelas, ultima, guardado }
-  CC.recompensaDe = function (ponto, i, xp) {
-    if (!ponto || ponto.livre || i !== (CC.progresso[ponto.id] || 0)) return { xp, ultima: false, tesouro: null, tabelas: [] };
-    const bt = ponto.batalhas[i], fim = i === ponto.batalhas.length - 1, tab = bt.tesouro || (fim && ponto.tesouro) || null;
-    if (!CC.deUmaVez(ponto)) return { xp, ultima: fim, tesouro: tab ? CC.rolarTesouro(tab) : null, tabelas: tab ? [tab] : [] };
-    const c = CC.emAventura && CC.emAventura.id === ponto.id ? CC.emAventura : { xp: 0, tabelas: [] }, total = c.xp + xp, tabelas = c.tabelas.concat(tab || []);
-    return fim ? { xp: total, ultima: true, tesouro: somar(tabelas.map(t => CC.rolarTesouro(t))), tabelas } : { xp: 0, ultima: false, tesouro: null, tabelas, guardado: total };
-  };
   CC.batalhaLiberada = (ponto, i) => !!ponto.livre || i === (CC.progresso[ponto.id] || 0) && !(CC.fechadaPor && CC.fechadaPor(ponto.id));
   CC.batalhaVencida = (ponto, i) => !ponto.livre && i < (CC.progresso[ponto.id] || 0);
   // Registra a vitória na batalha i. Se foi a última, a aventura termina: retorna {concluida:true, tesouro} e o progresso volta ao início.
-  CC.registrarVitoria = function (ponto, i, rec) {
+  CC.registrarVitoria = function (ponto, i) {
     if (ponto.livre) return { concluida: false };
     if (i !== (CC.progresso[ponto.id] || 0)) return { concluida: false };
     CC.progresso[ponto.id] = i + 1;
-    if (CC.deUmaVez(ponto)) CC.emAventura = i + 1 < ponto.batalhas.length ? { id: ponto.id, xp: (rec && rec.guardado) || 0, tabelas: (rec && rec.tabelas) || [] } : null;
     if (CC.progresso[ponto.id] >= ponto.batalhas.length) { CC.progresso[ponto.id] = 0; CC.concluidas[ponto.id] = true; CC.recrutasLiberados = true; return { concluida: true }; }
     return { concluida: false };
   };

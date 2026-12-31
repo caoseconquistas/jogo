@@ -146,7 +146,6 @@
   CC.viagemEmCurso = () => curso;
   CC.viajar = function (destino, modo, quem) {
     const imp = CC.impedeViajar(destino, modo); if (imp) return { ok: false, txt: imp };
-    CC.desistir();   // sair do lugar é desistir da aventura em andamento
     CC.destinoRetorno();   // anota o templo do lugar de onde o grupo sai
     if (!CC.PARADAS[CC.local] && !CC.CIDADES[CC.local]) CC.descobertas[CC.local] = true;
     curso = { destino, modo, quem, i: 0, n: CC.diasAte(destino), dias: CC.diasDaViagem(destino), terrenos: CC.terrenosDaViagem(destino), nos: [CC.local].concat(CC.rota(destino).map(t => t.q)), no: 0 };
@@ -190,8 +189,8 @@
   let ultimoTemplo = 'vila';
   CC.destinoRetorno = () => { if (CC.temTemplo(CC.local)) ultimoTemplo = CC.local; return ultimoTemplo; };
   // Leva o grupo até lá: não passa dia, não gasta rações e encerra a viagem em curso.
-  CC.retornar = function () { CC.desistir(); const id = CC.destinoRetorno(); CC.local = id; CC.veioDe = null; CC.fimDaViagem(); return id; };
-  CC.EF_CIDADE.palavra_de_retorno = () => { const a = CC.emAventura ? ' A aventura ficou para trás e recomeça da primeira batalha, sem XP nem tesouro.' : ''; return 'O grupo desaparece e reaparece em ' + CC.CIDADES[CC.retornar()].nome + '.' + a; };
+  CC.retornar = function () { const id = CC.destinoRetorno(); CC.local = id; CC.veioDe = null; CC.fimDaViagem(); return id; };
+  CC.EF_CIDADE.palavra_de_retorno = () => 'O grupo desaparece e reaparece em ' + CC.CIDADES[CC.retornar()].nome + '.';
   const extraR = CC.estadoExtra, restR = CC.restaurarExtra;
   CC.estadoExtra = () => Object.assign(extraR ? extraR() : {}, { ultimoTemplo: CC.destinoRetorno(), descobertas: CC.descobertas });
   CC.restaurarExtra = x => { if (restR) restR(x); ultimoTemplo = CC.temTemplo(x.ultimoTemplo) ? x.ultimoTemplo : 'vila';
@@ -266,7 +265,6 @@
   /* ---------- descanso longo nos ermos ---------- */
   CC.acampar = function (opts) {
     const imp = CC.impedeAcampar(); if (imp) return { ok: false, txt: imp };
-    CC.desistir();   // o descanso longo também
     const sino = E.sino;   // Sino de Vigília: nada acontece durante a noite
     if (!(opts && opts.semRolagem) && !sino) {
       const a = CC.rolarDia(CC.terrenoDe(CC.local));
@@ -293,7 +291,7 @@
 
   /* ================= onde a batalha acontece ================= */
   // Batalhas sob teto. As demais são a céu aberto e recebem clima.
-  const COBERTAS = 'al5 mo1 nt4 nt5 minas1 minas2 minas3 minas4 minas5 cinzas3 forte3 ilha3 tumulos3 tumulos4 tumulos5 tumulos6 tumulos7 porta1 porta2 porta3 forja2 forja3 covil6 covil7 moinho2 moinho3 moinho4 moinho5 sino2 sino3 asteran2 asteran3 asteran4 asteran5 encosta2 encosta3 encosta4 torre2 torre4 ithren4 oficina3 oficina4'.split(' ');
+  const COBERTAS = 'al5 mo1 nt4 nt5 minas1 minas2 minas3 minas4 minas5 cinzas3 forte3 ilha3 tumulos3 tumulos4 tumulos5 tumulos6 tumulos7 torre5 encosta5 porta1 porta2 porta3 forja2 forja3 covil6 covil7 moinho2 moinho3 moinho4 moinho5 sino2 sino3 asteran2 asteran3 asteran4 asteran5 encosta2 encosta3 encosta4 torre2 torre4 ithren4 oficina3 oficina4'.split(' ');
   CC.aCeuAberto = id => !COBERTAS.includes(id);
 
   /* ================= clima ================= */

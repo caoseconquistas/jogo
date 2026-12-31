@@ -511,7 +511,7 @@
     const s = CC.lerSalvo(); if (!s) return false;
     CC.ELENCO.length = 0; s.elenco.forEach(e => CC.ELENCO.push(e));
     for (const k in CC.PV_FIXO) delete CC.PV_FIXO[k]; Object.assign(CC.PV_FIXO, s.pv);
-    CC.grupoIds = s.grupo; CC.progresso = s.progresso || {}; CC.emAventura = null; for (const p of CC.PONTOS) if (CC.progresso[p.id]) CC.progresso[p.id] = 0; CC.veioDe = s.veioDe || null;
+    CC.grupoIds = s.grupo; CC.progresso = s.progresso || {}; CC.veioDe = s.veioDe || null;
     // jogo salvo antigo: o progresso volta a 0 quando a aventura termina, e só então
     CC.concluidas = s.concluidas || Object.fromEntries(Object.keys(CC.progresso).filter(k => CC.progresso[k] === 0).map(k => [k, true]));
     CC.recrutasLiberados = s.recrutas; CC.local = s.local && CC.ponto(s.local) ? s.local : 'vila'; CC.dia = s.dia || 1; CC.candidatos = s.candidatos || null;

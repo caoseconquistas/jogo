@@ -220,6 +220,8 @@
     }) };
     CC.PONTOS.push(p); return p;
   };
+  // Uma batalha avulsa no mesmo molde, para completar uma aventura: [id, bioma, título, resumo, grupo, mensagem, opções]
+  CC.batalhaAvulsa = ([id, bioma, titulo, resumo, grupo, msg, op], semente) => { const cena = Object.assign({ bioma, grupo, msg, semente }, op || {}); return { id, nome: titulo, resumo, cena, nova: () => criar(cena) }; };
   const aventura = (...a) => { CC.LESTE.push(CC.novaAventura(a, () => ++semente)); };
   const caverna = { pedra: 9, lama: 3 }, aberto = { pedra: 2, lama: 2 }, mata = { pedra: 7, lama: 3 }, brejo = { pedra: 2, lama: 7, agua: 7 };
   const T = (terreno, x) => Object.assign({ terreno }, x || {});
