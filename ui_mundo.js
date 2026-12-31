@@ -221,7 +221,7 @@
   gq('sair').onclick = sairGuilda;
   addEventListener('keydown', ev => { if (ev.key === 'Escape') sairGuilda(); });
   addEventListener('resize', () => { if (gd.style.display === 'block') telaGuilda(); });
-  UI.abrirGuilda = () => { ajMsg = ''; ajSel = null; gd.style.display = 'block'; telaGuilda(); };
+  UI.abrirGuilda = () => { ajMsg = ''; ajSel = null; CC.fundoCena(gd, 'guilda'); gd.style.display = 'block'; telaGuilda(); };
 
   /* ---------- banco ---------- */
   CC.ICO.l_banco = 'M48 224q0-128 112-128h192q112 0 112 128zM48 256h160v64h96v-64h160v176H48zM232 256h48v40h-48z';
@@ -238,7 +238,7 @@
     liga('[data-saq]', b => { const id = b.dataset.saq; bcMsg = CC.sacar(id, quanto(id, CC.saldoBanco(elen(id)))); telaBanco(); });
     liga('[data-x]', fechar);
   }
-  UI.abrirBanco = () => { mdl.dataset.cena = 'banco'; bcMsg = ''; telaBanco(); cx.scrollTop = 0; };
+  UI.abrirBanco = () => { mdl.dataset.cena = 'banco'; CC.fundoCena(mdl, 'banco'); bcMsg = ''; telaBanco(); cx.scrollTop = 0; };
 
   /* ---------- vila: magias fora do combate ---------- */
   let mgQuem = null, mgMsg = '';

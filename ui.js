@@ -1136,7 +1136,7 @@
     // adianta o interior dos prédios e as figuras de quem está neles, para a porta abrir sem espera
     const CENAS = { taverna: ['taverna'], estalagem: ['estalagem'], guilda: ['guilda'], mercado: ['mercado'], ferraria: ['ferraria'], banco: ['banco'], templo: ['templo', 'salao'], emporio: ['emporio'] };
     const gente = CC.ELENCO.filter(x => !x.principal && !x.morto && (!CC.naTaverna || CC.naTaverna(x))).map(x => CC.VIS.heroiE(x)).concat((CC.candidatos || []).filter(c => c && c.tipo).map(c => CC.VIS.ajudante(c.tipo, c.nome)[0]));
-    CC.VIS.adiantar(lista.flatMap(b => CENAS[b.id] || []).map(n => 'arte/cenas/' + n + '.webp').concat(gente.map(m => 'arte/ret/' + m + '.webp'), gente.map(m => 'arte/fig/' + m + '.webp')));
+    CC.VIS.adiantar(lista.flatMap(b => CENAS[b.id] || []).map(n => CC.cenaDe(n)).map(n => 'arte/cenas/' + n + '.webp').concat(gente.map(m => 'arte/ret/' + m + '.webp'), gente.map(m => 'arte/fig/' + m + '.webp')));
   }
   $('cidEnt').onclick = () => { const b = predios().find(x => x.id === predSel); if (b) b.tela(); };
   $('cidMapa').onclick = voltarMapa;

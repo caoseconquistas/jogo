@@ -43,7 +43,7 @@
 #estalagem .plista, #templo .plista { top:auto; bottom:96px; max-height:62vh; justify-content:center; align-content:flex-end; } #templo .plista { bottom:196px; max-height:52vh; }
 .pc { width:310px !important; } .pc .rosto { float:left; width:70px; height:82px; margin:0 10px 6px 0; border:2px solid var(--ouro); box-shadow:0 0 0 2px #000; overflow:hidden; }
 #mdl[data-cena] { justify-content:flex-end; background-size:cover; background-position:50% 50%; } #mdl[data-cena] .cx { margin-right:3vw; width:600px; max-height:80vh; }
-#mdl[data-cena=banco] { background-image:linear-gradient(90deg,#0000 30%,#000a 75%),url(arte/cenas/banco.webp); }
+#mdl[data-cena=banco] { background-image:linear-gradient(90deg,#0000 30%,#000a 75%),var(--cena, url(arte/cenas/banco.webp)); }
 
 /* criação do personagem */
 #crB .clc { height:104px !important; padding:3px !important; overflow:hidden; } #crB .clc .fg { width:100% !important; height:72px !important; border:0 !important; border-radius:0 !important; box-shadow:none !important; overflow:hidden; background:none !important; } #crB .clc .fg .ret-img { object-position:50% 22%; } #crB .clc b { font-size:14.5px !important; line-height:1.4; }
@@ -91,7 +91,7 @@ body[data-tela=titulo] #btnSom, body:not([data-tela]) #btnSom { right:16px; } bo
 #crResumo .gr { position:relative; height:auto !important; background:#120a05; } #crResumo .gr .ret-img { height:156px; } #crApar { display:block; width:100%; padding:4px 2px; font:600 13px 'EB Garamond',Georgia,serif; letter-spacing:0; text-transform:none; color:#f4e4b6; background:linear-gradient(#4a3010,#2a1a08); border:0; border-top:2px solid #c9a44c; cursor:pointer; } #crApar:hover { filter:brightness(1.3); }
 
 /* guilda: candidatos no salão, ficha à esquerda, quem contrata embaixo */
-#guilda { display:none; position:fixed; inset:0; z-index:26; overflow:hidden; color:#ecdcb6; font-family:'EB Garamond',Georgia,serif; background:linear-gradient(#0003,#0000 30% 70%,#0008),url(arte/cenas/guilda.webp) 50% 60% / cover; }
+#guilda { display:none; position:fixed; inset:0; z-index:26; overflow:hidden; color:#ecdcb6; font-family:'EB Garamond',Georgia,serif; background:linear-gradient(#0003,#0000 30% 70%,#0008),var(--cena, url(arte/cenas/guilda.webp)) 50% 60% / cover; }
 #guilda .tit { position:absolute; top:10px; left:50%; transform:translateX(-50%); text-align:center; z-index:4; } #guilda .faixa { padding:2px 40px; font:400 28px 'Cinzel',Georgia,serif; letter-spacing:1px; color:var(--claro); white-space:nowrap; border:10px solid transparent; border-image:var(--moldura) 30 / 10px stretch; background:var(--painel); background-clip:padding-box; box-shadow:0 6px 20px #000a; }
 #guilda .sub { margin-top:5px; font-size:18px; text-shadow:0 1px 3px #000,0 0 8px #000; } #guilda .vagas { display:inline-flex; gap:10px; margin-top:6px; padding:8px; background:#1b0f08cc; border:2px solid #8a6a2f; } #guilda .slot { width:78px; height:84px; overflow:hidden; } #guilda .slot .retr { width:100%; height:100%; }
 #guilda .ficha { position:absolute; left:10px; top:96px; width:300px; max-height:calc(100vh - 210px); overflow:auto; padding:10px; box-sizing:border-box; border:12px solid transparent; border-image:var(--moldura) 30 / 12px stretch; background:var(--painel); background-clip:padding-box; box-shadow:0 8px 26px #000b; z-index:4; } #guilda .ficha .cab { display:flex; gap:12px; align-items:center; margin-bottom:10px; } #guilda .ficha .ret { width:104px; height:118px; flex:none; border:2px solid #c9a44c; overflow:hidden; }

@@ -13,5 +13,6 @@
   /* ---------- cada estabelecimento de cada cidade tem a sua cena, com quem atende já pintado nela: arte/cenas/CIDADE_TIPO.webp ---------- */
   // ARTE.lojas: lista das prontas. Enquanto a cena de uma cidade não existe, vale a comum do tipo.
   CC.cenaDe = tipo => { const c = CC.cidadeAtual && CC.cidadeAtual(), n = (c ? c.id : 'vila') + '_' + tipo; return (CC.VIS.A.lojas || []).includes(n) ? n : tipo; };
+  CC.fundoCena = (el, tipo) => el.style.setProperty('--cena', 'url(arte/cenas/' + CC.cenaDe(tipo) + '.webp)');   // banco e guilda usam a cena como fundo da janela
   CC.porCena(document.getElementById('titulo'), 'titulo');
 })();
