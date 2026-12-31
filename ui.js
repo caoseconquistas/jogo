@@ -1198,36 +1198,6 @@
     l.push(['Preço de referência', d.preco + ' mo']);
     return l;
   }
-  const FALAS = {
-    ferraria: ['Aço bom não se compra duas vezes. Pode olhar.', 'Mostre o que trouxe. Pago metade.', ''], emporio: ['Cada frasco faz o que promete. Leia o rótulo antes de beber.', 'Vejo o que serve. Pago metade.', 'Coloque aqui na mesa. Vou descobrir o que é.'],
-    mercado: ['Corda, tocha, comida. Quem esquece uma das três não volta.', 'Compro sim, pela metade.', ''], templo: ['Leve apenas o que pretende usar com respeito.', 'O templo aceita, pela metade do valor.', '']
-  };
-  // Mercadorias: na parede da ferraria, nas prateleiras das outras lojas e numa bandeja quando saem da mochila.
-  function pintarLoja(itens, idx, q, rotulo, espDe, L) {
-    $('ferraria').dataset.aba = frAba; const cx = $('frLista'), PR = (CC.VIS.A.proj || {})[loja], bandeja = 'VIS'.includes(frAba) || loja === 'templo' || !PR, mesmo = (a, b) => a === b || (frAba === 'S' && a && b && a[0] === 'S' && a.split(':')[1] === b.split(':')[1]);
-    const prod = (id, i, est, cls) => { const vend = frAba === 'V', cu = frAba === 'I' ? CC.precoIdentificar(id) : vend ? 0 : fabrica(q, id) ? custoFabricar(id) : CC.precoItem(id);
-      return '<button class="prod ' + cls + (mesmo(frSel, id) && (frAba !== 'V' || frSelI === i) ? ' sel' : '') + (CC.podeUsar(q.classe, id) ? ' nao' : '') + (q.ouro < cu ? ' caro' : '') + (CC.itemSemEfeito(id) ? ' semef' : '') + '" data-i="' + i + '" title="' + nomeItem(id).replace(/"/g, '') + (CC.podeUsar(q.classe, id) ? ' — ' + CC.podeUsar(q.classe, id) : '') + (espDe(i) ? ' (equipado)' : '') + '" style="' + est + '">' + CC.VIS.itemHTML(id) + '<span class="nm">' + nomeItem(id).replace(/^Pergaminho: /, '').replace(/ \(\d+ suc.*$/, '') + '</span><span class="et">' + (id[0] === 'W' ? '✎ ' : id[0] === 'S' && frAba === 'V' ? CC.itemInfo(id).n + ' suc. · ' : '') + rotulo(id).replace('escrever ', '').replace('fabricar ', '⚒ ') + '</span></button>'; };
-    const GN = CC.geoDe(loja);
-    let atras = '';   // com a bandeja no balcão, o estoque continua exposto atrás do vendedor
-    if ('VI'.includes(frAba) && PR && loja !== 'templo') {
-      const est = aVenda(q, L.abas[0][0]).concat(loja === 'emporio' ? ['P:gota', 'P:fenix', 'P:sombra', 'P:nectar', 'O:livros', 'O:jarro', 'P:relampago', 'P:brio', 'O:veneno', 'O:ervas_sopor'] : []), pend = loja === 'ferraria', [a, b] = PR.painel, F = GN ? GN.fil.slice(0, 2).flatMap(([y, l]) => l.map(t => [y, t[0], t[1]])) : pend ? [[a[1] + (b[1] - a[1]) * .25, a[0], b[0]], [a[1] + (b[1] - a[1]) * .72, a[0], .40], [a[1] + (b[1] - a[1]) * .72, .60, b[0]]] : [[PR.prat[1][0][1], .19, .81], [PR.prat[2][0][1], .19, .43], [PR.prat[2][0][1], .57, .81]];
-      let k = 0; for (const [y, x0, x1] of F) { const c = Math.round((x1 - x0) / .068); for (let i = 0; i < c && est.length; i++, k++) atras += '<div class="enfeite' + (pend ? ' pend' : '') + '" style="left:' + 100 * (x0 + (x1 - x0) * (i + .5) / c) + '%;top:' + 100 * y + '%;height:' + (pend ? 13 : 9) + '%;width:' + (pend ? 13 : 9) * 9 / 16 + '%">' + CC.VIS.itemHTML(est[k % est.length]) + '</div>'; }
-    }
-    if (bandeja) { cx.innerHTML = atras + '<div class="tabuleiro' + (loja === 'templo' ? ' sacro' : '') + (frAba === 'S' ? ' rolos' : 'VI'.includes(frAba) ? ' mesa' : '') + '">' + (idx.length ? idx.map(({ id, i }) => prod(id, i, '', '')).join('') : '<div class="vazio">' + (frAba === 'I' ? 'Nenhum objeto por identificar na mochila de ' : 'Nada para vender na mochila de ') + q.nome + '.</div>') + '</div>'; return; }
-    const n = idx.length, pend = loja === 'ferraria'; let fil;   // cada fileira: [y, trechos livres]; o vendedor ocupa o meio das de baixo
-    if (GN) fil = GN.fil.slice(0, n <= 7 ? 1 : n <= 14 ? 2 : 3);
-    else if (pend) { const [a, b] = PR.painel, h = b[1] - a[1], x0 = a[0] + .012, x1 = b[0] - .012; fil = [[a[1] + h * .17, [[x0, x1]]], [a[1] + h * .50, [[x0, .425], [.575, x1]]], [a[1] + h * .82, [[x0, .395], [.605, x1]]]]; if (n <= 8) fil.length = 2; }
-    else { const p = PR.prat, f = k => [p[k][0][1] - .004, k < 2 ? [[p[k][0][0], p[k][1][0]]] : [[p[k][0][0], k === 2 ? .45 : .42], [k === 2 ? .555 : .585, p[k][1][0]]]]; fil = (n <= 11 ? [1, 2] : n <= 30 ? [1, 2, 3] : [0, 1, 2, 3]).map(f); }
-    const larg = fil.map(f => f[1].reduce((a, t) => a + t[1] - t[0], 0)), tot = larg.reduce((a, b) => a + b, 0), lado = Math.min(pend ? .125 : .108, tot / n * 16 / 9 * .97);   // lado em fração da altura
-    let k = 0, h = '';
-    const trechos = fil.flatMap(f => f[1].map(tr => [f[0], tr[0], tr[1]])); let resta = tot, falta = n;
-    for (const [y, a, b] of trechos) { const w = b - a, c = Math.min(falta, Math.round(falta * w / resta) || 0); resta -= w; falta -= c; for (let j = 0; j < c && k < n; j++, k++) { const { id, i } = idx[k]; h += prod(id, i, 'left:' + (100 * (a + w * (j + .5) / c)).toFixed(2) + '%;top:' + (100 * y).toFixed(2) + '%;height:' + (100 * lado).toFixed(2) + '%;width:' + (100 * lado * 9 / 16).toFixed(2) + '%', pend ? 'pend' : ''); } }
-    if (!pend && n < 23) {   // estoque de fundo, só de enfeite, nas prateleiras sem mercadoria
-      const D = loja === 'emporio' ? ['O_livros', 'O_jarro', 'P_sombra', 'pergaminho', 'O_ervas_sopor', 'P_gota', 'O_ingredientes', 'P_fenix', 'livro', 'P_veneno', 'P_nectar'] : ['O_jarro', 'mochila0', 'O_racoes', 'O_livros', 'mochila1', 'O_kit_escalada', 'O_ingredientes', 'O_oleo', 'O_manto_la', 'O_jarro'], p = PR.prat; let j = n;
-      for (const [r, a, b] of [[0, p[0][0][0], p[0][1][0]]].concat(n <= 11 ? [[3, p[3][0][0], .40], [3, .60, p[3][1][0]]] : [])) { const c = Math.round((b - a) / .062); for (let i = 0; i < c; i++, j++) { const nm = D[(j * 7 + i) % D.length].replace('P_veneno', 'O_veneno'), t = 7.2 + (j * 5 % 3); h += '<div class="enfeite" style="left:' + 100 * (a + (b - a) * (i + .5) / c) + '%;top:' + 100 * p[r][0][1] + '%;height:' + t + '%;width:' + t * 9 / 16 + '%"><img class="it-img" alt="" src="' + CC.VIS.U('arte/itens/' + nm + '.webp') + '"></div>'; } }
-    }
-    cx.innerHTML = h;
-  }
   const efId = () => !frSel ? null : (frAba !== 'V' && 'ARE'.indexOf(frSel[0]) >= 0 ? frSel + frMat : frSel);   // item com o material escolhido
   const pesoTxt = e => { const p = CC.pesoCarregado(e), x = CC.cargaExtra(e), b = CC.cargaDe(e.attrs.for), c = b + x, f = CC.faixaCarga(Math.max(0, p - x), b); return '<small style="color:' + (f ? '#ff8a6a' : '#bda97f') + '">' + kgTxt(p) + ' / ' + kgTxt(c) + '</small>'; };
   function ferraria() {
@@ -1254,10 +1224,7 @@
     const magiaDe = id => id && id[0] === 'S' && frAba === 'S' ? id.split(':').slice(0, 2).join(':') : id;   // o mesmo pergaminho, com 1, 2 ou 3 sucessos
     const idx = itens.map((id, i) => ({ id, i })).filter(({ id }) => !(frAba === 'S' && id[0] === 'S') || CC.itemInfo(id).n === (CC.MAGIAS[CC.itemInfo(id).k].min || 1));
     const rotulo = id => frAba === 'I' ? CC.precoIdentificar(id) + ' mo' : id[0] === 'W' ? 'escrever 100 mo' : frAba === 'V' ? venda(id) + ' mo' : (fabrica(q, id) ? 'fabricar ' + custoFabricar(id) + ' mo' : CC.precoItem(id) + ' mo');
-    pintarLoja(itens, idx, q, rotulo, espDe, L);
-    if (0) $('frLista').innerHTML = idx.length ? idx.map(({ id, i }) => '<div class="frI' + (frSel === id && (frAba !== 'V' || frSelI === i) ? ' sel' : '') + (CC.podeUsar(q.classe, id) ? ' nao' : '') + '" data-i="' + i + '"><span' + (CC.itemSemEfeito(id) ? ' style="color:#ff5a4a"' : '') + '>' + CC.svg(iconeItem(id), 'it') + nomeItem(id) + (espDe(i) ? ' <small>(equipado)</small>' : '') + '</span><span>' + rotulo(id) + ' <small style="color:#a89468">· ' + kgTxt(CC.kgItem(id)) + '</small></span></div>').join('') + (itens.some(CC.itemSemEfeito) ? '<div style="font-size:12.5px;padding:6px;color:#ff8a7a">Em vermelho: itens que ainda não têm efeito no jogo.</div>' : '') : '<div class="frI">' + (frAba === 'I' ? 'Nenhum objeto por identificar na mochila de ' : 'Nada para vender na mochila de ') + q.nome + '.</div>';
-    $('frLista').querySelectorAll('.prod[data-i]').forEach(d => d.onclick = () => { frSelI = +d.dataset.i; frSel = itens[frSelI]; frMsg = ''; ferraria(); });
-    let pv = '<h3>' + q.nome + '</h3><p style="text-align:center;color:#d8c493;margin:4px 0">' + (frAba === 'V' ? 'Escolha na mochila o que vender. A loja paga metade do preço.' : frAba === 'I' ? 'Escolha o objeto que Enell vai identificar.' : 'Escolha uma mercadoria para ver os detalhes e o preço.') + '</p>', fab = false, bloqueio = '';
+    let pv = '', fab = false, bloqueio = '';
     if (frSel && frAba === 'I') {
       const c = CC.precoIdentificar(frSel);
       pv = '<h3>' + nomeItem(frSel) + '</h3><div class="lin"><span>Identificação por Enell</span><span>' + c + ' mo</span></div><div class="lin"><span>Raridade</span><span>' + CC.encDe(frSel).rar.replace('lendario', 'lendário') + '</span></div>' +
@@ -1272,22 +1239,25 @@
       if (fab && frSel[0] === 'P' && q.nivel < CC.POCOES[frSel.slice(2)].nivel) bloqueio = 'Exige o nível ' + CC.POCOES[frSel.slice(2)].nivel + ' para fabricar.';
       const mats = (porte() === 'cidade' && frAba !== 'V' && frSel !== 'E:espelho' && 'ARE'.indexOf(frSel[0]) >= 0) ? '<div class="mats">' + CC.MATERIAIS.map(([sf, nm, m]) => '<button class="bt mini' + (frMat === sf ? ' on' : '') + '" data-m="' + sf + '">' + nm + ' <small>×' + m + ' · ' + CC.precoItem(frSel + sf) + ' mo</small></button>').join('') + '</div>' : '';
       const graus = frAba === 'S' && frSel[0] === 'S' ? '<div class="mats">' + [1, 2, 3].filter(n => n >= (CC.MAGIAS[frSel.split(':')[1]].min || 1)).map(n => { const k = magiaDe(frSel) + ':' + n; return '<button class="bt mini' + (k === frSel ? ' on' : '') + '" data-grau="' + k + '">' + n + ' sucesso' + (n > 1 ? 's' : '') + ' <small>' + CC.precoItem(k) + ' mo</small></button>'; }).join('') + '</div>' : '';
-      pv = '<h3>' + nomeItem(ef) + '</h3>' + graus + mats + detalhes(ef).map(([a, b]) => '<div class="lin"><span>' + a + '</span><span style="text-align:right;max-width:65%">' + b + '</span></div>').join('') +
+      pv = '<h3>' + nomeItem(ef) + '</h3>' + graus + mats + detalhes(ef).filter(([a]) => a !== 'Preço de referência').map(([a, b]) => '<div class="lin"><span>' + a + '</span><span style="text-align:right;max-width:65%">' + b + '</span></div>').join('') +
         (frAba === 'V' ? '<div class="lin"><span>Valor de venda (metade)</span><span>' + pr + ' mo</span></div>' : '') +
         (fab ? '<div class="lin"><span>Custo de fabricação (metade; perdido se falhar)</span><span>' + custo + ' mo</span></div>' : '') +
         (CC.itemSemEfeito(ef) ? '<div class="av" style="color:#ff5a4a">Ainda sem efeito no jogo.</div>' : '') +
         (err ? '<div class="av">' + q.nome + ': ' + err + '</div>' : '') + (bloqueio ? '<div class="av">' + bloqueio + '</div>' : '') +
         '<button class="bt verm" id="frAcao"' + (frAba !== 'V' && (q.ouro < custo || bloqueio) ? ' disabled' : '') + '>' + (frAba === 'V' ? 'Vender' : fab ? 'Fabricar' : esc ? 'Escrever' : 'Comprar') + '</button>';
     }
-    if (frSel) pv = '<div class="grande">' + CC.VIS.itemHTML(efId() || frSel) + '</div>' + pv;
-    $('frPrev').innerHTML = pv;
-    if (!frSel) {   // sem mercadoria escolhida, o painel mostra quem está comprando
-      const eu = CC.ELENCO.find(x => x.id === q.id) || q, m = CC.VIS.heroiE(eu), d = document.createElement('div'); d.className = 'comprador';
-      d.appendChild(CC.VIS.figura(m, Math.min(innerHeight * .42, innerWidth * .19) * Math.min(1.08, CC.VIS.alturaM(m) / 1.85))); $('frPrev').appendChild(d);
-      const eq = q.equip || {}, no = (t, k) => t[k] && k !== 'nenhuma' && k !== 'nenhum' ? t[k].nome : '—';
-      $('frPrev').insertAdjacentHTML('beforeend', '<p style="text-align:center;margin:10px 0 0;color:#d8c493;line-height:1.35">Arma: ' + no(CC.ARMAS, eq.arma) + '<br>Armadura: ' + no(CC.ARMADURAS, eq.arm) + '<br>Escudo: ' + no(CC.ESCUDOS, eq.esc) + '</p>');
-    }
-    $('frFala').textContent = frMsg || FALAS[loja][Math.min(2, 'VI'.includes(frAba) ? (frAba === 'I' ? 2 : 1) : 0)];
+    // tudo o que a loja mostra fica no painel da direita: a lista da categoria escolhida em cima e o item escolhido embaixo
+    const mesmo = (a, b) => a === b || (frAba === 'S' && !!a && !!b && a[0] === 'S' && a.split(':')[1] === b.split(':')[1]);
+    const curto = id => { const it = CC.itemInfo(id), d = it.d; return it.tipo === 'arma' ? CC.danoTexto(d).replace(/ \(.*$/, '') : it.tipo === 'armadura' ? 'CA ' + d.ca : it.tipo === 'escudo' && d.ca ? 'CA +' + d.ca : ''; };
+    const rol = $('frPrev').querySelector('.rol'), topo = rol && rol.dataset.k === loja + frAba + frQuem ? rol.scrollTop : 0;
+    const linha = ({ id, i }) => { const nao = frAba !== 'V' && frAba !== 'I' && CC.podeUsar(q.classe, id), c = curto(id);
+      return '<button class="frI' + (mesmo(frSel, id) && (frAba !== 'V' || frSelI === i) ? ' sel' : '') + (nao ? ' nao' : '') + '" data-i="' + i + '"><span>' + nomeItem(id).replace(/^Pergaminho: /, '').replace(/ \(\d+ suc.*$/, '') + (id[0] === 'S' && frAba === 'V' ? ' (' + CC.itemInfo(id).n + ' suc.)' : '') + (espDe(i) ? ' <small>(equipado)</small>' : '') + '</span><small>' + c + '</small><b>' + rotulo(id) + '</b></button>'; };
+    const vazio = frAba === 'V' ? q.nome + ' não tem nada para vender aqui.' : frAba === 'I' ? q.nome + ' não tem objetos por identificar.' : 'Nada à venda.';
+    $('frPrev').innerHTML = '<h3>' + (frAba === 'V' ? 'Vender' : abas.find(([k]) => k === frAba)[1]) + '</h3><div class="rol" data-k="' + loja + frAba + frQuem + '">' + (idx.map(linha).join('') || '<p>' + vazio + '</p>') + '</div>' + (pv || frMsg ? '<div class="det">' + (frMsg ? '<p class="msg">' + frMsg + '</p>' : '') + pv + '</div>' : '');
+    { const bt = $('frAcao'); if (bt) $('frPrev').appendChild(bt); }   // o botão fica sempre à vista, embaixo do painel
+    $('frPrev').querySelector('.rol').scrollTop = topo;
+    { const s = $('frPrev').querySelector('.frI.sel'), l = $('frPrev').querySelector('.rol'); if (s) { if (s.offsetTop < l.scrollTop) l.scrollTop = s.offsetTop; else if (s.offsetTop + s.offsetHeight > l.scrollTop + l.clientHeight) l.scrollTop = s.offsetTop + s.offsetHeight - l.clientHeight; } }
+    $('frPrev').querySelectorAll('.frI').forEach(d => d.onclick = () => { frSelI = +d.dataset.i; frSel = itens[frSelI]; frMsg = ''; ferraria(); });
     $('frPrev').querySelectorAll('[data-grau]').forEach(b => b.onclick = () => { frSel = b.dataset.grau; frMsg = ''; ferraria(); });
     $('frPrev').querySelectorAll('[data-m]').forEach(b => b.onclick = () => { frMat = b.dataset.m; frMsg = ''; ferraria(); });
     if ($('frAcao')) $('frAcao').onclick = () => {
@@ -1311,7 +1281,7 @@
     $('frMochilas').innerHTML = g.map(id => { const e = elenco(id); return '<div class="moc' + (id === frQuem ? ' sel' : '') + '" data-id="' + id + '"><div class="mi">' + CC.VIS.retratoE(e) + '</div><b>' + e.nome + '</b><small>' + NOMES_CL[e.classe] + '</small><div class="ou">' + e.ouro + ' mo</div><small>' + e.inv.length + ' item(ns)</small>' + pesoTxt(e) + '</div>'; }).join('');
     $('frMochilas').querySelectorAll('.moc').forEach(m => m.onclick = () => { frQuem = m.dataset.id; frSel = null; frMsg = ''; ferraria(); });
   }
-  function abrirLoja(l) { loja = l; frMsg = ''; frAba = LOJAS[l].abas[0][0]; mostrar('ferraria'); CC.porCena($('ferraria'), CC.cenaDe(l)); { const g = CC.geoDe(l); $('ferraria').classList.toggle('nova', !!g); if (g) $('ferraria').style.setProperty('--dir', g.dir); } frSel = null; frMsg = ''; ferraria(); }
+  function abrirLoja(l) { loja = l; frMsg = ''; frAba = LOJAS[l].abas[0][0]; mostrar('ferraria'); CC.porCena($('ferraria'), CC.cenaDe(l)); $('ferraria').classList.toggle('nova', CC.cenaDe(l) !== l); frSel = null; frMsg = ''; ferraria(); }
   function abrirFerraria() { abrirLoja('ferraria'); }
   $('frSair').onclick = () => { mostrar('cidade'); cidade(); };
 

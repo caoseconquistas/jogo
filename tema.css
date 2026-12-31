@@ -10,7 +10,7 @@ h1, h2, h3, h4, .ptit, #frT, #cidT, #mundoT, #tvTit .faixa, #rodada b, .btn .rot
 svg.ico { width:1em; height:1em; vertical-align:-.12em; flex:none; }
 
 /* molduras */
-.painel, #ficha, #diario, #fgCx, #lvlCx, #equip .cx, #reac .cx, #ord .cx, #dard .cx, #avb .cx .cx, #fug .cx, #man .cx, #meta .cx, #cidInfo, #tvFicha, #tvSlots, #frLista, #frPrev, #lista, .crC, #pick {
+.painel, #ficha, #diario, #fgCx, #lvlCx, #equip .cx, #reac .cx, #ord .cx, #dard .cx, #avb .cx .cx, #fug .cx, #man .cx, #meta .cx, #cidInfo, #tvFicha, #tvSlots, #frPrev, #lista, .crC, #pick {
   border:12px solid transparent; border-image:var(--moldura) 30 / 12px stretch; border-radius:0; outline:0; background:var(--painel); background-clip:padding-box; box-shadow:0 8px 26px #000b; }
 .ptit, #frT, #cidT, #tvTit .faixa, #rodada { border:10px solid transparent; border-image:var(--moldura) 30 / 10px stretch; border-radius:0; background:var(--painel); background-clip:padding-box; color:var(--claro); letter-spacing:1px; box-shadow:0 6px 20px #000a; }
 .ptit, #frT, #cidT { font-weight:400; padding:2px 46px; }
@@ -137,7 +137,7 @@ svg.ico { width:1em; height:1em; vertical-align:-.12em; flex:none; }
 .moc.sel { filter:brightness(1.35); box-shadow:0 0 18px #ffd56bbb; }
 .moc .mi svg.ico { width:46px; height:46px; color:#c98e4a; filter:drop-shadow(0 3px 2px #000); }
 .frI { align-items:center; } .frI svg.ico.it { width:24px; height:24px; margin-right:9px; color:#ffdf8e; vertical-align:-.3em; }
-#frLista, #frPrev { overflow:auto; }
+#frPrev { overflow:auto; }
 #frPrev .grande { float:right; width:104px; height:104px; margin:0 0 8px 12px; display:flex; align-items:center; justify-content:center; border:2px solid var(--ouro2); background:radial-gradient(circle at 50% 30%,#5a3a18,#1a1008 78%); }
 #frPrev .grande svg.ico { width:82px; height:82px; color:#ffdf8e; filter:drop-shadow(0 3px 2px #000); }
 #frPrev h3 { font-weight:700; font-size:25px; }
