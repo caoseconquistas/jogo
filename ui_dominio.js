@@ -232,8 +232,9 @@
   }
   const oculto = id => !$(id) || $(id).style.display === 'none' || !$(id).style.display;
   setInterval(() => {
-    if (!(CC.avisosDominio.length || CC.invasoes.length)) return;
+    if (!(CC.avisosMaldicao.length || CC.avisosDominio.length || CC.invasoes.length)) return;
     if (/^(batalha|titulo|selecao)$/.test(UI.telaAtual()) || M.aberto() || UI.pendente || UI.andando || CC.viagemEmCurso() || !oculto('guilda') || !oculto('fichaG') || !oculto('desfecho') || !oculto('lvl')) return;
+    if (CC.avisosMaldicao.length) return M.aviso(CC.avisosMaldicao.length > 1 ? 'Maldições' : 'Maldição', CC.avisosMaldicao.splice(0).map(a => '<div style="display:flex;gap:14px;align-items:flex-start;margin:6px 0 12px"><div style="flex:none;width:84px;height:98px;overflow:hidden;border:2px solid #b0402a">' + CC.VIS.retratoE(CC.ELENCO.find(e => e.id === a.id)) + '</div><div style="flex:1">' + a.txt + '</div></div>').join(''));
     if (CC.avisosDominio.length) {
       const t = CC.avisosDominio.splice(0).join('<br><br>');
       if (UI.telaAtual() === 'mundo') { UI.atualizarMapa(); UI.listaAventuras(); }

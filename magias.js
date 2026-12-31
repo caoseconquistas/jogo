@@ -132,7 +132,10 @@
     return a;
   };
   const podeConjB = B.podeConjurar0;
+  // Só acontece com uma armadura amaldiçoada: a classe arcana não conjura dentro de uma armadura que não sabe usar.
+  CC.armaduraImpede = u => { const c = CC.CLASSES[u.classe], a = u.pj && u.equip && CC.ARMADURAS[u.equip.arm]; return !!a && !!c && c.conj === 'arcana' && !c.arm.includes(a.base || u.equip.arm); };
   B.podeConjurar0 = function (u) {
+    if (CC.armaduraImpede(u)) return false;
     if (u.cond.polimorfo || u.cond.fascinado || u.cond.atordoado || this.naZona(u, 'silencio') && !enxergaFala(this, u)) return false;
     if (u.sust && u.sust.tipo === 'campo_antimagia') return false;
     if (u.pj && u.classe === 'clerigo' && u.elenco && u.elenco.sagrado && !u.forma && !u.cond.assustado && !u.cond.apavorado) return true;
@@ -837,6 +840,7 @@
     if (h.bloqueadas.has('contramagia')) return 'a magia está bloqueada até o descanso longo';
     if (this.naZona(h, 'silencio')) return 'está em silêncio';
     const a = CC.ARMAS[h.equip.arma] || {}, maos = (h.equip.arma === 'desarmado' ? 0 : a.mao === 2 ? 2 : 1) + (h.equip.esc !== 'nenhum' || h.equip.arma2 ? 1 : 0);
+    if (CC.armaduraImpede(h)) return 'a armadura impede a magia arcana';
     return maos >= 2 ? 'não tem uma mão livre' : 'não pode conjurar agora';
   };
   B.sucessosReacao = function (h, op) {
@@ -977,7 +981,7 @@
     bendizer_as_aguas: (e, a, s) => { const n = por(s, 1, 2, 4); for (let i = 0; i < n; i++) e.inv.push('O:agua_benta'); return e.nome + ' produz ' + n + ' frasco(s) de água benta.'; },
     criar_agua_e_alimento: (e, a, s) => { const n = por(s, 2, 6, 12), g = grupo(); for (let i = 0; i < n; i++) CC.darRacoes(g[i % g.length], 1); return 'Surgem água e pão: ' + n + ' dia(s) de ração, divididos entre o grupo.'; },
     quebrar_a_febre: (e, a) => { const n = a.doente.nome; a.doente = null; return a.nome + ' deixa de estar Doente (' + n + ').'; },
-    quebrar_a_maldicao: (e, a, s) => { const itens = (a.equip || {}).maldito || []; if (itens.length) { const forca = Math.max(...itens.map(k => ({ incomum: 1, raro: 2, lendario: 3 })[CC.ENC[k].rar])); if (s <= forca) return 'A maldição do item carrega ' + forca + ' sucesso(s) e resiste: é preciso obter mais que isso.'; const l = CC.quebrarMaldicaoItens(a); return 'A maldição de ' + a.nome + ' é desfeita: ' + l.join(', ') + ' já pode ser removido. O item continua amaldiçoado.'; } if (s < 3) return 'A maldição carrega 2 sucessos e resiste: é preciso obter mais que isso.'; if ((CC.doencaDe(a) || {}).persistente) a.doente = null; a.licantropia = null; return 'A maldição de ' + a.nome + ' é desfeita.'; },
+    quebrar_a_maldicao: (e, a, s) => { const itens = (a.equip || {}).maldito || []; if (itens.length) { const forca = Math.max(...itens.map(CC.forcaMaldicao)); if (s <= forca) return 'A maldição do item carrega ' + forca + ' sucesso(s) e resiste: é preciso obter mais que isso.'; const l = CC.quebrarMaldicaoItens(a); return 'A maldição de ' + a.nome + ' é desfeita: ' + l.join(', ') + ' se solta e vai para a mochila. O objeto continua amaldiçoado: quem o receber ou o usar de novo fica preso a ele.'; } if (s < 3) return 'A maldição carrega 2 sucessos e resiste: é preciso obter mais que isso.'; if ((CC.doencaDe(a) || {}).persistente) a.doente = null; a.licantropia = null; return 'A maldição de ' + a.nome + ' é desfeita.'; },
     restauracao: (e, a, s) => { if (a.cego && s >= 2) return CC.curarCegueira(a); if (CC.pontosDrenados(a)) return a.nome + ' recupera ' + CC.restaurar(a, s) + '.'; if (!a.doente) return 'A cegueira de ' + a.nome + ' resiste: a magia precisa de 2 sucessos.'; const n = a.doente.nome; a.doente = null; a.restauradoDia = CC.dia || 1; return 'A lesão de ' + a.nome + ' é desfeita (' + n + ').'; },
     ressurreicao: (e, a) => { a.morto = false; a.perdido = false; a.mortoDias = null; a.pvAtual = 1; a.doente = null; a.licantropia = null; return (CC.voltaAoDominio && CC.voltaAoDominio(a)) || a.nome + ' volta à vida com 1 PV e espera na Taverna.'; },
     ler_as_estrelas: (e, a, s, esc) => { const l = String(esc).split('|'), per = l[0]; const lista = s >= 3 ? [...new Set(l.concat(CC.periciasTodas().filter(p => CC.treinada(CC.criarDoElenco(e.id, 0), p))))].slice(0, 3) : [per]; e.estrelas = lista; CC.efeitosDia.estrelasUsada = 7; return e.nome + ' soma 4 a um teste de ' + lista.join(', ') + ' nos próximos sete dias.'; },

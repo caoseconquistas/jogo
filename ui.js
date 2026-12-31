@@ -236,7 +236,7 @@
     if (u.bloqueadas.has(m)) return 'bloqueada';
     if (mg.reacao && !mg.livre) return 'só como reação';
     if (mg.livre) return !b.temReacao(u) ? 'reação já usada' : !b.podeConjurar0(u) ? 'não pode conjurar' : '';
-    if (!b.podeConjurar(u)) return !u.acao ? 'sem ação' : (u.classe === 'clerigo' && !CC.temObjeto(u.elenco || u, 'simbolo') && !(u.elenco && u.elenco.sagrado) ? 'exige o símbolo sagrado' : 'exige uma mão livre e condições de conjurar');
+    if (!b.podeConjurar(u)) return !u.acao ? 'sem ação' : CC.armaduraImpede(u) ? 'a armadura impede a magia arcana' : (u.classe === 'clerigo' && !CC.temObjeto(u.elenco || u, 'simbolo') && !(u.elenco && u.elenco.sagrado) ? 'exige o símbolo sagrado' : 'exige uma mão livre e condições de conjurar');
     return '';
   }
   function usarMagia(u, m) {
@@ -546,6 +546,7 @@
     b.gastarLuzes();
     b.unidades.filter(u => u.pj && u.vivo && u.elenco).forEach(u => CC.guardarEstado(u));
     b.unidades.filter(u => u.pj && !u.vivo && u.elenco).forEach(u => { const era = !!u.elenco.principal; u.elenco.mortoDias = 0; u.elenco.perdido = !!u.corpoUsado; u.elenco.morto = true;   /* corpo erguido como servo não volta */  u.elenco.principal = false; CC.registrarMorte(u.elenco, era); CC.grupoIds = CC.grupoIds.filter(id => id !== u.elenco.id); });
+    CC.prenderMalditos();   // quem ficou com um objeto amaldiçoado descobre ao sair da batalha
     if (UI.novoPrincipal) {
       CC.ELENCO.forEach(e => { e.principal = false; });
       const n = CC.ELENCO.find(e => e.id === UI.novoPrincipal); n.principal = true; delete n.aposentado;
@@ -982,7 +983,8 @@
         (e.licantropia ? '<span class="tag">Licantropia</span><button class="srv" data-t="maldicao" data-id="' + e.id + '">Quebrar a maldição · ' + CC.custoTemplo('maldicao', e) + ' mo</button>' : '') +
         (CC.pontosDrenados(e) ? '<span class="tag">Drenado: ' + CC.txtDrenos(e) + '</span>' + (!CC.temRestauracao() ? '<small>A Restauração só é oferecida no templo de uma cidade.</small>' : CC.esperaRestauracao(e) ? '<small>Restauração: uma por mês. Faltam ' + CC.esperaRestauracao(e) + ' dia(s).</small>' : '<button class="srv" data-t="restauracao" data-id="' + e.id + '">Restauração · ' + CC.custoTemplo('restauracao', e) + ' mo</button>') : '') +
         (e.cego ? '<span class="tag">Cego</span>' + (!CC.temRestauracao() ? '<small>A Restauração só é oferecida no templo de uma cidade.</small>' : CC.esperaRestauracao(e) ? '<small>Restauração: uma por mês. Faltam ' + CC.esperaRestauracao(e) + ' dia(s).</small>' : '<button class="srv" data-t="cegueira" data-id="' + e.id + '">Curar a cegueira (Restauração) · ' + CC.custoTemplo('cegueira', e) + ' mo</button>') : '') +
-        (!e.doente && !e.licantropia && !e.cego && !CC.pontosDrenados(e) ? '<small>Sem doença nem maldição.</small>' : '') + '</div>';
+        ((e.equip.maldito || []).length ? '<span class="tag">Preso a ' + e.equip.maldito.map(k => CC.ENC[k].nome).join(', ') + '</span><button class="srv" data-t="objeto" data-id="' + e.id + '">Quebrar a maldição · ' + CC.custoTemplo('objeto', e) + ' mo</button>' : '') +
+        (!e.doente && !e.licantropia && !e.cego && !CC.pontosDrenados(e) && !(e.equip.maldito || []).length ? '<small>Sem doença nem maldição.</small>' : '') + '</div>';
     }).join('');
     h += mortos.map(e => {
       const pode = !e.perdido && (e.mortoDias || 0) <= 2, rest = 3 - (e.mortoDias || 0);
@@ -1219,6 +1221,7 @@
     if (loja === 'ferraria') {
       if (q.equip.arm !== 'nenhuma') eqs.push(['R:' + q.equip.arm, 'arm']); if (q.equip.arma !== 'desarmado') eqs.push(['A:' + q.equip.arma, 'D']);
       if (q.equip.arma2) eqs.push(['A:' + q.equip.arma2, 'E']); else if (q.equip.esc !== 'nenhum') eqs.push(['E:' + q.equip.esc, 'E']);
+      eqs.splice(0, eqs.length, ...eqs.filter(([i]) => { const x = CC.encDe(i); return !x || !(q.equip.maldito || []).includes(x.k); }));   // o que a maldição prende não se vende
     }
     const doTipo = x => x === 'E:espelho' ? loja === 'mercado' : L.tipos.includes(x[0]) && (x[0] !== 'O' || CC.lojaDoObjeto(x.slice(2)) === loja) && !(loja === 'mercado' && x[0] === 'E');
     const inv = q.inv.filter(x => doTipo(x) && !CC.itemInfo(x).oculto);   // objeto não identificado não se vende
@@ -1338,16 +1341,17 @@
       '<h4>Resistências</h4><table><tr><td>Fortitude</td><td>' + p.res.fort + '%</td></tr><tr><td>Reflexos</td><td>' + p.res.ref + '%</td></tr><tr><td>Vontade</td><td>' + p.res.von + '%</td></tr></table>';
     const maoDir = q.arma === 'desarmado' ? null : q.arma, dois = maoDir && CC.ARMAS[maoDir].mao === 2;
     const livre = emBatalha() ? ' disabled' : '';
+    const tira = (r, id) => { const x = CC.encDe(id); return x && (q.maldito || []).includes(x.k) ? '<small style="color:#ff8a6a">amaldiçoado</small>' : '<button class="mini" data-r="' + r + '"' + livre + '>Remover</button>'; };
     let E = '';
     if (dois) E = '<span class="nome" style="color:#bda97f">ocupada (' + CC.ARMAS[q.arma].nome + ' usa duas mãos)</span>';
-    else if (q.arma2) E = '<span class="nome">' + CC.ARMAS[q.arma2].nome + ' <small>' + CC.ARMAS[q.arma2].dano + '</small></span><button class="mini" data-r="E"' + livre + '>Remover</button>';
-    else if (q.esc !== 'nenhum') E = '<span class="nome">' + CC.ESCUDOS[q.esc].nome + ' <small>+' + CC.ESCUDOS[q.esc].ca + ' CA</small></span><button class="mini" data-r="E"' + livre + '>Remover</button>';
+    else if (q.arma2) E = '<span class="nome">' + CC.ARMAS[q.arma2].nome + ' <small>' + CC.ARMAS[q.arma2].dano + '</small></span>' + tira('E', 'A:' + q.arma2);
+    else if (q.esc !== 'nenhum') E = '<span class="nome">' + CC.ESCUDOS[q.esc].nome + ' <small>+' + CC.ESCUDOS[q.esc].ca + ' CA</small></span>' + tira('E', 'E:' + q.esc);
     else E = '<span class="nome" style="color:#7a6a52">livre</span>';
     const slots = '<h4>Equipamento</h4>' +
-      '<div class="esp"><span class="rot">Armadura</span>' + (q.arm !== 'nenhuma' ? '<span class="nome">' + CC.ARMADURAS[q.arm].nome + ' <small>CA ' + CC.ARMADURAS[q.arm].ca + '</small></span><button class="mini" data-r="arm"' + livre + '>Remover</button>' : '<span class="nome" style="color:#7a6a52">nenhuma</span>') + '</div>' +
-      '<div class="esp"><span class="rot">Mão direita</span>' + (maoDir ? '<span class="nome">' + CC.ARMAS[maoDir].nome + ' <small>' + (CC.duasMaos({ equip: q }) ? CC.ARMAS[maoDir].dano2 + ' · nas duas mãos' : CC.ARMAS[maoDir].dano) + (dois ? ' · duas mãos' : '') + '</small></span><button class="mini" data-r="D"' + livre + '>Remover</button>' : '<span class="nome" style="color:#7a6a52">desarmado (1d3)</span>') + '</div>' +
+      '<div class="esp"><span class="rot">Armadura</span>' + (q.arm !== 'nenhuma' ? '<span class="nome">' + CC.ARMADURAS[q.arm].nome + ' <small>CA ' + CC.ARMADURAS[q.arm].ca + '</small></span>' + tira('arm', 'R:' + q.arm) : '<span class="nome" style="color:#7a6a52">nenhuma</span>') + '</div>' +
+      '<div class="esp"><span class="rot">Mão direita</span>' + (maoDir ? '<span class="nome">' + CC.ARMAS[maoDir].nome + ' <small>' + (CC.duasMaos({ equip: q }) ? CC.ARMAS[maoDir].dano2 + ' · nas duas mãos' : CC.ARMAS[maoDir].dano) + (dois ? ' · duas mãos' : '') + '</small></span>' + tira('D', 'A:' + maoDir) : '<span class="nome" style="color:#7a6a52">desarmado (1d3)</span>') + '</div>' +
       '<div class="esp' + (dois ? ' bloq' : '') + '"><span class="rot">Mão esquerda</span>' + E + '</div>' +
-      (q.mag || []).map(k => { const x = CC.ENC[k]; return '<div class="esp"><span class="rot">' + (x.tipo === 'anel' ? 'Anel' : x.tipo === 'varinha' ? 'Varinha' : 'Item') + '</span><span class="nome" title="' + x.desc + '">' + x.nome + ((q.maldito || []).includes(k) ? ' <small style="color:#ff8a6a">amaldiçoado</small>' : '') + '</span><button class="mini" data-r="M:' + k + '"' + livre + '>Remover</button></div>'; }).join('') +
+      (q.mag || []).map(k => { const x = CC.ENC[k]; return '<div class="esp"><span class="rot">' + (x.tipo === 'anel' ? 'Anel' : x.tipo === 'varinha' ? 'Varinha' : 'Item') + '</span><span class="nome" title="' + x.desc + '">' + x.nome + '</span>' + tira('M:' + k, 'M:' + k) + '</div>'; }).join('') +
       CC.emUso(p).map(x => '<div style="font-size:12.5px;color:#c9b4ef;padding:2px 6px"><b>' + x.nome + '.</b> ' + (x.desc || (CC.POCOES[x.k] || {}).desc || '') + (x.ni ? ' <span style="color:#ff8a6a">Sem efeito no jogo.</span>' : '') + '</div>').join('');
     const outros = g.filter(x => x !== e.id && !elenco(x).morto);
     const destinos = id => CC.podeEnviar(id) ? outros : outros.filter(x => x === par);
@@ -1371,7 +1375,7 @@
     }).join('') : '<div style="color:#7a6a52;padding:6px">Mochila vazia.</div>';
     $('fgM').innerHTML = slots + '<h4>Mochila · ' + e.ouro + ' mo · ' + kgTxt(p.peso) + ' carregados</h4><div style="font-size:12.5px;color:#a89468;padding:0 6px 4px">A mochila pesa ' + kgTxt(CC.KG_MOCHILA) + ' e cada 100 moedas pesam 0,35 kg.</div>' + (par && !emBatalha() ? '<div class="env">Passar dinheiro a ' + elenco(par).nome + ' <input id="fgMo" type="number" min="1" step="1" style="width:80px"> mo <button class="mini" id="fgMoB">Passar</button></div>' : '') + mochila;
     if ($('fgMoB')) $('fgMoB').onclick = () => { fgMsg = CC.enviarOuro(e.id, par, $('fgMo').value); fichaG(); };
-    $('fgM').querySelectorAll('[data-r]').forEach(b => b.onclick = () => { fgMsg = CC.desequipar(e, b.dataset.r) === false ? 'Item amaldiçoado: ' + e.nome + ' não consegue largá-lo. Só Quebrar a Maldição encerra.' : ''; fichaG(); });
+    $('fgM').querySelectorAll('[data-r]').forEach(b => b.onclick = () => { fgMsg = CC.desequipar(e, b.dataset.r) === false ? 'Item amaldiçoado: ' + e.nome + ' não consegue largá-lo. Só Quebrar a Maldição ou o templo o retira.' : ''; fichaG(); });
     $('fgM').querySelectorAll('[data-u]').forEach(b => b.onclick = () => {
       const item = e.inv[+b.dataset.u], r = item[0] === 'P' ? CC.usarPocaoFora(e.id, item, b.dataset.a) : CC.usarPergaminhoFora(e.id, item, b.dataset.a || null);
       fgMsg = r.txt; fichaG();

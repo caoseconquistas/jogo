@@ -520,6 +520,7 @@
     corrigirIniciais();
     converterItens();
     if (CC.restaurarExtra) CC.restaurarExtra(s.extra || {});
+    if (CC.prenderMalditos) { CC.avisosMaldicao = []; CC.prenderMalditos(); }   // jogos salvos antes de a maldição se prender sozinha
     return true;
   };
   const novoJogo = CC.novoJogoCriado;

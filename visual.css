@@ -138,3 +138,4 @@ body[data-tela=titulo] #btnSom, body:not([data-tela]) #btnSom { right:16px; } bo
 /* templo: os quatro cartões numa fileira só, abaixo do rosto de quem atende */
 @media (max-width:1500px) { #templo .pc { width:calc((100vw - 330px) / 4) !important; } }
 @media (max-height:700px) { #templo .plista { bottom:146px; } }
+#tmMsg { bottom:138px; left:10px; }

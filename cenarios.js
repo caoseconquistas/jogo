@@ -184,7 +184,7 @@
     return { ok: true, txt: e.nome + ' troca ' + CC.MAGIAS[velha].nome + ' por ' + CC.MAGIAS[nova].nome + ' (Prece Diária).' };
   };
   CC.PRECOS_TEMPLO = { doenca: 30, maldicao: 100, ressurreicao: 1000 };   // maldição: 100 mo por sucesso que ela carrega
-  CC.custoTemplo = function (tipo, e) { return tipo === 'cegueira' ? 200 : tipo === 'restauracao' ? CC.custoRestauracao(e) : tipo === 'doenca' ? ((CC.doencaDe(e) || {}).persistente ? 200 : 30) :   // a Podridão da múmia é maldição de 2 sucessos
+  CC.custoTemplo = function (tipo, e) { return tipo === 'cegueira' ? 200 : tipo === 'objeto' ? 100 * ((e.equip || {}).maldito || []).reduce((s, k) => s + CC.forcaMaldicao(k), 0) : tipo === 'restauracao' ? CC.custoRestauracao(e) : tipo === 'doenca' ? ((CC.doencaDe(e) || {}).persistente ? 200 : 30) :   // a Podridão da múmia é maldição de 2 sucessos
     tipo === 'maldicao' ? 100 * ((e.licantropia && e.licantropia.sucessos) || 2) : 1000; };
   /* Restauração (Livro do Jogador, Magia): 1 sucesso devolve 1 ponto drenado, 2 devolvem até 2, e 3 devolvem todos. Uma vez por mês em cada pessoa.
      O templo só oferece o rito nas cidades, a 100 mo por sucesso necessário, como na quebra de maldição (preço do jogo). */
@@ -205,6 +205,7 @@
     const e = CC.ELENCO.find(x => x.id === alvoId), p = CC.ELENCO.find(x => x.id === pagadorId);
     if (!e || !p) return { ok: false, txt: 'Escolha quem paga.' };
     if (tipo === 'doenca' && !e.doente) return { ok: false, txt: e.nome + ' não está Doente.' };
+    if (tipo === 'objeto' && !((e.equip || {}).maldito || []).length) return { ok: false, txt: e.nome + ' não está preso a nenhum objeto.' };
     if (tipo === 'maldicao' && !e.licantropia) return { ok: false, txt: e.nome + ' não está amaldiçoado.' };
     if (tipo === 'ressurreicao' && !(e.morto && !e.perdido && (e.mortoDias || 0) <= 2)) return { ok: false, txt: e.nome + ' não pode ser ressuscitado.' };
     if (tipo === 'restauracao' || tipo === 'cegueira') {
@@ -225,6 +226,7 @@
       if ((p.ouro || 0) < c) return { ok: false, txt: p.nome + ' não tem ' + c + ' mo.' };
       p.ouro -= c;
     }
+    if (tipo === 'objeto') { const l = CC.quebrarMaldicaoItens(e); return { ok: true, txt: 'O sacerdote quebra a maldição de ' + e.nome + ' por ' + c + ' mo. ' + l.join(' e ') + (l.length > 1 ? ' se soltam e vão' : ' se solta e vai') + ' para a mochila. O objeto continua amaldiçoado: quem o receber ou o usar de novo fica preso a ele.' }; }
     if (tipo === 'cegueira') return { ok: true, txt: 'Com o rito da Restauração, por ' + c + ' mo, ' + CC.curarCegueira(e) };
     if (tipo === 'restauracao') return { ok: true, txt: 'O rito da Restauração devolve a ' + e.nome + ' ' + CC.restaurar(e, 3) + ', por ' + c + ' mo.' };
     if (tipo === 'doenca') { const n = e.doente.nome; e.doente = null; return { ok: true, txt: 'O sacerdote cura a doença ' + n + ' de ' + e.nome + ' por ' + c + ' mo.' }; }

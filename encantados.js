@@ -197,7 +197,9 @@
   };
   const ARCANO = c => CC.CLASSES[c] && CC.CLASSES[c].conj === 'arcana';
   const usarB = CC.podeUsar;
+  let forcando = false;   // a maldição veste o objeto em qualquer classe
   CC.podeUsar = function (classe, id) {
+    if (forcando) return null;
     const x = CC.encDe(id);
     if (x && x.tipo === 'cajado') return null;   // qualquer classe usa um cajado
     if (id[0] === 'M') return x.tipo === 'varinha' && !ARCANO(classe) ? 'Só conjuradores arcanos usam varinhas.' : null;
@@ -219,7 +221,7 @@
   const soma = (u, campo) => usa(u, campo).reduce((s, x) => s + x[campo], 0);
   const revelar = (e, x) => {
     CC.identificados[x.k] = true;
-    if (x.maldito) { const q = q0(e); if (!q.maldito.includes(x.k)) { q.maldito.push(x.k); return ' ' + e.nome + ' está amaldiçoado: ' + x.desc; } }
+    if (x.maldito) { const q = q0(e); if (e.livres) e.livres = e.livres.filter(k => k !== x.k); if (!q.maldito.includes(x.k)) { q.maldito.push(x.k); return ' ' + e.nome + ' está amaldiçoado: ' + x.desc; } }
     return '';
   };
   CC.avisoItem = '';
@@ -231,8 +233,8 @@
     for (const k of q.maldito) {
       const m = ENC[k]; if (!m) continue;
       const t = id[0], novo = CC.itemInfo(id);
-      const mesmo = (m.tipo === 'armadura' && t === 'R') || ((m.tipo === 'escudo' || m.tipo === 'arma') && (t === 'A' || (t === 'E' && (m.tipo === 'escudo' || CC.ARMAS[q.arma] && CC.ARMAS[q.arma].mao === 2)))) || (m.tipo === 'escudo' && t === 'A' && novo.d.mao === 2) || (t === 'M' && x && x.tipo === m.tipo && (m.tipo !== 'maravilhoso' || x.parte === m.parte));
-      if (mesmo) return 'Maldição: ' + e.nome + ' não larga ' + m.nome + ' nem usa outro item do mesmo tipo. Só Quebrar a Maldição encerra.';
+      const mesmo = (m.tipo === 'armadura' && t === 'R') || (m.tipo === 'arma' && (t === 'A' || (t === 'E' && (q.arma2 === 'm~' + m.k || CC.ARMAS[q.arma].mao === 2)))) || (m.tipo === 'escudo' && (t === 'E' || (t === 'A' && (novo.d.mao === 2 || lado === 'E')))) || (t === 'M' && x && x.tipo === m.tipo && (m.tipo !== 'maravilhoso' || x.parte === m.parte));
+      if (mesmo) return 'Maldição: ' + e.nome + ' não larga ' + m.nome + ' nem usa outro item no lugar dele. Só Quebrar a Maldição ou o templo o retira.';
     }
     if (id[0] === 'M') {
       const i = e.inv.indexOf(id); if (i < 0) return 'Item não está na mochila.';
@@ -256,9 +258,57 @@
     desequiparB(e, espaco); return true;
   };
   CC.quebrarMaldicaoItens = function (e) {
-    const q = q0(e), l = q.maldito.map(k => ENC[k].nome); q.maldito.length = 0; return l;
+    const q = q0(e), ks = q.maldito.slice(), onde = k => q.arm === 'm~' + k ? 'arm' : q.arma === 'm~' + k ? 'D' : q.arma2 === 'm~' + k || q.esc === 'm~' + k ? 'E' : q.mag.includes(k) ? 'M:' + k : null;
+    q.maldito.length = 0;
+    for (const k of ks) { const o = onde(k); if (o) CC.desequipar(e, o); }   // o objeto se solta e vai para a mochila
+    e.livres = [...new Set((e.livres || []).concat(ks))];
+    return ks.map(k => ENC[k].nome);
   };
-  /* Identificar item (Ocultismo, só treinado). CD por raridade: 12, 14 e 16 (valores adotados). Falha por 4 ou mais num item amaldiçoado: a maldição se instala. */
+  CC.forcaMaldicao = k => ({ incomum: 1, raro: 2, lendario: 3 })[ENC[k].rar];   // sucessos que a maldição carrega
+  /* Maldição (decisão do Rafael em 31/12/2026): o objeto amaldiçoado se equipa sozinho em quem fica com ele, qualquer que seja a classe, e tira do lugar o que estiver ali.
+     e.livres: objetos cuja maldição já foi quebrada para aquela pessoa. Eles ficam quietos na mochila dela até que ela os use de novo ou os passe a outro. */
+  CC.avisosMaldicao = [];
+  function prender(e, id, x) {
+    const q = q0(e), preso = i => { const y = CC.encDe(i); return !!y && q.maldito.includes(y.k); }, mao = CC.ARMAS[q.arma].mao;
+    const pD = preso('A:' + q.arma), pE = q.arma2 ? preso('A:' + q.arma2) : preso('E:' + q.esc);
+    let lado = 'D';
+    if (x.tipo === 'armadura') { if (preso('R:' + q.arm)) return null; }
+    else if (x.tipo === 'escudo') { if (pE || (pD && mao === 2)) return null; }
+    else if (x.tipo === 'arma' || x.tipo === 'cajado') {
+      const nova = CC.itemInfo(id).d.mao;
+      if (nova === 2 ? pD || pE : pD && (pE || mao === 2)) return null;
+      if (pD) lado = 'E';
+    } else if (x.parte && q.mag.some(k => ENC[k].parte === x.parte && q.maldito.includes(k))) return null;
+    const antes = e.inv.slice(); antes.splice(antes.indexOf(id), 1);
+    if (id[0] === 'M') {
+      for (const k of q.mag.filter(k => x.parte && ENC[k].parte === x.parte)) CC.desequipar(e, 'M:' + k);
+      e.inv.splice(e.inv.indexOf(id), 1); q.mag.push(x.k);
+    } else {
+      if (x.tipo === 'armadura') for (const k of q.mag.filter(k => ENC[k].parte === 'manto')) CC.desequipar(e, 'M:' + k);
+      forcando = true; try { equiparB(e, id, lado); } finally { forcando = false; }
+    }
+    q.maldito.push(x.k);
+    const saiu = e.inv.slice(); for (const i of antes) { const j = saiu.indexOf(i); if (j >= 0) saiu.splice(j, 1); }
+    return saiu;
+  }
+  CC.prenderMalditos = function (lista) {   // devolve os textos e os guarda para o aviso na tela
+    const txt = [];
+    for (const e of lista || CC.ELENCO) {
+      if (e.morto || !e.inv || !e.equip) continue;
+      for (const id of e.inv.slice()) {
+        const x = CC.encDe(id); if (!x || !x.maldito || (e.livres || []).includes(x.k)) continue;
+        const f = e.sexo === 'F', saiu = prender(e, id, x); CC.identificados[x.k] = true;
+        let t;
+        if (!saiu) { e.livres = (e.livres || []).concat(x.k); t = x.nome + ' é um objeto amaldiçoado, mas ' + e.nome + ' já está ' + (f ? 'presa' : 'preso') + ' a outro no mesmo lugar. Ele fica na mochila, sem efeito.'; }
+        else t = e.nome + ' está ' + (f ? 'amaldiçoada' : 'amaldiçoado') + '. O objeto que ' + (f ? 'ela' : 'ele') + ' carregava é ' + x.nome + ' (' + BASE_NOME(x).toLowerCase() + ') e se equipou sozinho. ' + x.desc.replace(/^Amaldiçoad[oa]: (.)/, (_, c) => c.toUpperCase()) + (saiu.length ? ' ' + (saiu.length > 1 ? 'Foram' : 'Foi') + ' para a mochila: ' + saiu.map(i => CC.itemInfo(i).d.nome).join(', ') + '.' : '') + ' Só a magia Quebrar a Maldição ou o templo o retira.';
+        txt.push(t); CC.avisosMaldicao.push({ id: e.id, txt: t });
+      }
+    }
+    return txt;
+  };
+  // Quem recebe o objeto das mãos de outro ou de um depósito fica com a maldição, mesmo que já se tenha livrado dela antes.
+  CC.receberObjeto = function (e, id) { const x = CC.encDe(id); if (!x || !x.maldito) return ''; e.livres = (e.livres || []).filter(k => k !== x.k); const t = CC.prenderMalditos([e]).join(' '); CC.avisosMaldicao = CC.avisosMaldicao.filter(a => t.indexOf(a.txt) < 0); return t && ' ' + t; };
+  /* Identificar item (Ocultismo, só treinado). CD por raridade: 12, 14 e 16 (valores adotados). Os amaldiçoados se revelam sozinhos (CC.prenderMalditos). */
   CC.CD_IDENTIFICAR = { incomum: 12, raro: 14, lendario: 16 };
   CC.identificar = function (e, id) {
     const x = CC.encDe(id); if (!x || CC.identificado(x.k)) return { ok: false, txt: 'Nada a identificar.' };
@@ -270,12 +320,6 @@
     const info = ' [' + r3 + (melhor >= 0 ? '+' : '') + melhor + ' = ' + t + ' vs CD ' + cd + ']';
     if (t >= cd) { CC.identificados[x.k] = true; return { ok: true, txt: quem.nome + ' identifica o objeto: ' + x.nome + '. ' + x.desc + info }; }
     quem.tentativas = quem.tentativas || {}; quem.tentativas[x.k] = CC.dia;
-    if (x.maldito && t <= cd - 4) {
-      const i = e.inv.indexOf(id); if (i >= 0) e.inv.splice(i, 1); quem.inv.push(id);
-      CC.avisoItem = ''; const er = CC.equipar(quem, id);
-      if (er) { const q = q0(quem); q.maldito.push(x.k); CC.identificados[x.k] = true; }
-      return { ok: false, txt: quem.nome + ' falha por 4 ou mais e fica amaldiçoado por ' + x.nome + '. ' + x.desc + info };
-    }
     return { ok: false, txt: quem.nome + ' não descobre o que o objeto faz.' + info };
   };
 

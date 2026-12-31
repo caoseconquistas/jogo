@@ -109,6 +109,9 @@
     CC.porItem(para, o); return nome + ' passa de ' + de.nome + ' para ' + para.nome + '.';
   };
 
+  const enviarC = CC.enviarItem;
+  CC.enviarItem = function (de, paraId, id) { const t = enviarC.apply(this, arguments); return t ? t + CC.receberObjeto(elen(paraId), id) : t; };
+
   /* ---------- morte de um dos dois ---------- */
   // Chamada quando um aventureiro morre: o outro fica de luto por 30 dias ou até a ressurreição.
   CC.registrarMorte = function (e, era) {

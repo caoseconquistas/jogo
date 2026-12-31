@@ -120,7 +120,7 @@
   };
   CC.retirarItemDominio = function (id, eid, i) {
     const e = doGrupo(eid), f = fora(id), x = CC.dominios[id]; if (f || !e) return f; const o = x.itens.splice(i, 1)[0]; if (!o) return '';
-    CC.porItem(e, o); return CC.itemInfo(o.id).d.nome + ' vai para a mochila de ' + e.nome + '.';
+    const nome = CC.itemInfo(o.id).d.nome; CC.porItem(e, o); return nome + ' vai para a mochila de ' + e.nome + '.' + CC.receberObjeto(e, o.id);
   };
   CC.guardarAjudanteDominio = function (id, eid, aj) {
     const e = doGrupo(eid), f = fora(id), x = CC.dominios[id]; if (f || !e) return f;
