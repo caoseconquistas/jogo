@@ -1198,6 +1198,11 @@
     l.push(['Preço de referência', d.preco + ' mo']);
     return l;
   }
+  // Falas de quem atende: ao comprar, ao vender e ao identificar.
+  const FALAS = {
+    ferraria: ['Aço bom não se compra duas vezes. Pode olhar.', 'Mostre o que trouxe. Pago metade.'], emporio: ['Cada frasco faz o que promete. Leia o rótulo antes de beber.', 'Vejo o que serve. Pago metade.', 'Coloque aqui na mesa. Vou descobrir o que é.'],
+    mercado: ['Corda, tocha, comida. Quem esquece uma das três não volta.', 'Compro sim, pela metade.'], templo: ['Leve apenas o que pretende usar com respeito.', 'O templo aceita, pela metade do valor.']
+  };
   const efId = () => !frSel ? null : (frAba !== 'V' && 'ARE'.indexOf(frSel[0]) >= 0 ? frSel + frMat : frSel);   // item com o material escolhido
   const pesoTxt = e => { const p = CC.pesoCarregado(e), x = CC.cargaExtra(e), b = CC.cargaDe(e.attrs.for), c = b + x, f = CC.faixaCarga(Math.max(0, p - x), b); return '<small style="color:' + (f ? '#ff8a6a' : '#bda97f') + '">' + kgTxt(p) + ' / ' + kgTxt(c) + '</small>'; };
   function ferraria() {
@@ -1278,6 +1283,7 @@
       else { const ef = efId(), pr = CC.precoItem(ef); if (q.ouro < pr) return; q.ouro -= pr; q.inv.push(ef); som('moeda'); frMsg = nomeItem(ef) + ' comprado por ' + pr + ' mo (vai para a mochila de ' + q.nome + ').'; }
       ferraria();
     };
+    $('frFala').textContent = FALAS[loja]['VI'.indexOf(frAba) + 1] || FALAS[loja][0];
     $('frMochilas').innerHTML = g.map(id => { const e = elenco(id); return '<div class="moc' + (id === frQuem ? ' sel' : '') + '" data-id="' + id + '"><div class="mi">' + CC.VIS.retratoE(e) + '</div><b>' + e.nome + '</b><small>' + NOMES_CL[e.classe] + '</small><div class="ou">' + e.ouro + ' mo</div><small>' + e.inv.length + ' item(ns)</small>' + pesoTxt(e) + '</div>'; }).join('');
     $('frMochilas').querySelectorAll('.moc').forEach(m => m.onclick = () => { frQuem = m.dataset.id; frSel = null; frMsg = ''; ferraria(); });
   }
