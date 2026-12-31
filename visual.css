@@ -139,9 +139,9 @@ body[data-tela=titulo] #btnSom, body:not([data-tela]) #btnSom { right:16px; } bo
 #btnMagias { top:auto !important; bottom:146px; font-family:'Cinzel',Georgia,serif !important; border-radius:2px !important; border-color:var(--ouro) !important; }
 #tvFicha #tvBtn { position:sticky; bottom:0; }
 
-/* lojas com cena e proprietário próprios: a pintura inteira, com o balcão centrado no espaço à esquerda do painel */
-.dono { position:absolute; pointer-events:none; filter:drop-shadow(0 6px 5px #000a); }
-#ferraria.nova { --pw:max(104vw,min(177.78vh,calc((100vw - var(--lp)) / .63))); } #ferraria.nova .palco, #ferraria.nova #frLista { width:var(--pw); height:calc(var(--pw) * .5625); left:min(0px,calc((100vw - var(--lp)) / 2 - var(--pw) * .381)); top:0; transform:none; }
-#ferraria.nova::before { display:none; } #ferraria.nova .cena.palco::after { background:radial-gradient(ellipse at 38% 45%,transparent 55%,#0007 100%); }
-#ferraria.nova .tabuleiro.mesa { left:9%; right:29%; top:68.5%; } #ferraria.nova #frFala { top:71%; left:calc((100vw - var(--lp)) / 2 + 8vw); } #ferraria.nova[data-aba=V] #frFala, #ferraria.nova[data-aba=I] #frFala { top:57%; left:calc((100vw - var(--lp)) / 2 + 11vw); }
+/* lojas com cena própria: a pintura inteira, com quem atende centrado no espaço à esquerda do painel */
+#ferraria.nova { --pw:max(104vw,min(177.78vh,calc((100vw - var(--lp)) / .66))); } #ferraria.nova .palco, #ferraria.nova #frLista { width:var(--pw); height:calc(var(--pw) * .5625); left:min(0px,calc(100vw - var(--lp) - var(--pw) * var(--dir,.765))); top:0; transform:none; }
+#ferraria.nova::before { display:none; } #ferraria.nova .cena.palco::after { background:radial-gradient(ellipse at 40% 45%,transparent 60%,#0006 100%); }
+#ferraria.nova .prod .it-img { filter:brightness(.92) sepia(.18) drop-shadow(3px 6px 3px #000c); } #ferraria.nova .enfeite.pend { filter:brightness(.7) sepia(.2) drop-shadow(3px 5px 3px #000c); }
+#ferraria.nova .tabuleiro.mesa { left:11%; right:27%; top:71%; height:14%; } #ferraria.nova #frFala { top:73%; left:calc((100vw - var(--lp)) / 2 + 13vw); } #ferraria.nova[data-aba=V] #frFala, #ferraria.nova[data-aba=I] #frFala { top:57%; left:calc((100vw - var(--lp)) / 2 + 15vw); }
 @media (max-height:700px) { #ferraria.nova:not([data-aba=V]):not([data-aba=I]) #frFala { display:none; } #ferraria.nova .tabuleiro.mesa { top:51%; } #ferraria.nova[data-aba=V] #frFala, #ferraria.nova[data-aba=I] #frFala { top:44%; } }

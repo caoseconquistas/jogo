@@ -1207,15 +1207,15 @@
     $('ferraria').dataset.aba = frAba; const cx = $('frLista'), PR = (CC.VIS.A.proj || {})[loja], bandeja = 'VIS'.includes(frAba) || loja === 'templo' || !PR, mesmo = (a, b) => a === b || (frAba === 'S' && a && b && a[0] === 'S' && a.split(':')[1] === b.split(':')[1]);
     const prod = (id, i, est, cls) => { const vend = frAba === 'V', cu = frAba === 'I' ? CC.precoIdentificar(id) : vend ? 0 : fabrica(q, id) ? custoFabricar(id) : CC.precoItem(id);
       return '<button class="prod ' + cls + (mesmo(frSel, id) && (frAba !== 'V' || frSelI === i) ? ' sel' : '') + (CC.podeUsar(q.classe, id) ? ' nao' : '') + (q.ouro < cu ? ' caro' : '') + (CC.itemSemEfeito(id) ? ' semef' : '') + '" data-i="' + i + '" title="' + nomeItem(id).replace(/"/g, '') + (CC.podeUsar(q.classe, id) ? ' — ' + CC.podeUsar(q.classe, id) : '') + (espDe(i) ? ' (equipado)' : '') + '" style="' + est + '">' + CC.VIS.itemHTML(id) + '<span class="nm">' + nomeItem(id).replace(/^Pergaminho: /, '').replace(/ \(\d+ suc.*$/, '') + '</span><span class="et">' + (id[0] === 'W' ? '✎ ' : id[0] === 'S' && frAba === 'V' ? CC.itemInfo(id).n + ' suc. · ' : '') + rotulo(id).replace('escrever ', '').replace('fabricar ', '⚒ ') + '</span></button>'; };
-    const GN = CC.geoDe(loja), dono = CC.donoHTML(loja);
+    const GN = CC.geoDe(loja);
     let atras = '';   // com a bandeja no balcão, o estoque continua exposto atrás do vendedor
     if ('VI'.includes(frAba) && PR && loja !== 'templo') {
       const est = aVenda(q, L.abas[0][0]).concat(loja === 'emporio' ? ['P:gota', 'P:fenix', 'P:sombra', 'P:nectar', 'O:livros', 'O:jarro', 'P:relampago', 'P:brio', 'O:veneno', 'O:ervas_sopor'] : []), pend = loja === 'ferraria', [a, b] = PR.painel, F = GN ? GN.fil.slice(0, 2).flatMap(([y, l]) => l.map(t => [y, t[0], t[1]])) : pend ? [[a[1] + (b[1] - a[1]) * .25, a[0], b[0]], [a[1] + (b[1] - a[1]) * .72, a[0], .40], [a[1] + (b[1] - a[1]) * .72, .60, b[0]]] : [[PR.prat[1][0][1], .19, .81], [PR.prat[2][0][1], .19, .43], [PR.prat[2][0][1], .57, .81]];
       let k = 0; for (const [y, x0, x1] of F) { const c = Math.round((x1 - x0) / .068); for (let i = 0; i < c && est.length; i++, k++) atras += '<div class="enfeite' + (pend ? ' pend' : '') + '" style="left:' + 100 * (x0 + (x1 - x0) * (i + .5) / c) + '%;top:' + 100 * y + '%;height:' + (pend ? 13 : 9) + '%;width:' + (pend ? 13 : 9) * 9 / 16 + '%">' + CC.VIS.itemHTML(est[k % est.length]) + '</div>'; }
     }
-    if (bandeja) { cx.innerHTML = atras + dono + '<div class="tabuleiro' + (loja === 'templo' ? ' sacro' : '') + (frAba === 'S' ? ' rolos' : 'VI'.includes(frAba) ? ' mesa' : '') + '">' + (idx.length ? idx.map(({ id, i }) => prod(id, i, '', '')).join('') : '<div class="vazio">' + (frAba === 'I' ? 'Nenhum objeto por identificar na mochila de ' : 'Nada para vender na mochila de ') + q.nome + '.</div>') + '</div>'; return; }
+    if (bandeja) { cx.innerHTML = atras + '<div class="tabuleiro' + (loja === 'templo' ? ' sacro' : '') + (frAba === 'S' ? ' rolos' : 'VI'.includes(frAba) ? ' mesa' : '') + '">' + (idx.length ? idx.map(({ id, i }) => prod(id, i, '', '')).join('') : '<div class="vazio">' + (frAba === 'I' ? 'Nenhum objeto por identificar na mochila de ' : 'Nada para vender na mochila de ') + q.nome + '.</div>') + '</div>'; return; }
     const n = idx.length, pend = loja === 'ferraria'; let fil;   // cada fileira: [y, trechos livres]; o vendedor ocupa o meio das de baixo
-    if (GN) fil = GN.fil.slice(0, n <= 8 ? 1 : n <= 14 ? 2 : 3);
+    if (GN) fil = GN.fil.slice(0, n <= 7 ? 1 : n <= 14 ? 2 : 3);
     else if (pend) { const [a, b] = PR.painel, h = b[1] - a[1], x0 = a[0] + .012, x1 = b[0] - .012; fil = [[a[1] + h * .17, [[x0, x1]]], [a[1] + h * .50, [[x0, .425], [.575, x1]]], [a[1] + h * .82, [[x0, .395], [.605, x1]]]]; if (n <= 8) fil.length = 2; }
     else { const p = PR.prat, f = k => [p[k][0][1] - .004, k < 2 ? [[p[k][0][0], p[k][1][0]]] : [[p[k][0][0], k === 2 ? .45 : .42], [k === 2 ? .555 : .585, p[k][1][0]]]]; fil = (n <= 11 ? [1, 2] : n <= 30 ? [1, 2, 3] : [0, 1, 2, 3]).map(f); }
     const larg = fil.map(f => f[1].reduce((a, t) => a + t[1] - t[0], 0)), tot = larg.reduce((a, b) => a + b, 0), lado = Math.min(pend ? .125 : .108, tot / n * 16 / 9 * .97);   // lado em fração da altura
@@ -1226,7 +1226,7 @@
       const D = loja === 'emporio' ? ['O_livros', 'O_jarro', 'P_sombra', 'pergaminho', 'O_ervas_sopor', 'P_gota', 'O_ingredientes', 'P_fenix', 'livro', 'P_veneno', 'P_nectar'] : ['O_jarro', 'mochila0', 'O_racoes', 'O_livros', 'mochila1', 'O_kit_escalada', 'O_ingredientes', 'O_oleo', 'O_manto_la', 'O_jarro'], p = PR.prat; let j = n;
       for (const [r, a, b] of [[0, p[0][0][0], p[0][1][0]]].concat(n <= 11 ? [[3, p[3][0][0], .40], [3, .60, p[3][1][0]]] : [])) { const c = Math.round((b - a) / .062); for (let i = 0; i < c; i++, j++) { const nm = D[(j * 7 + i) % D.length].replace('P_veneno', 'O_veneno'), t = 7.2 + (j * 5 % 3); h += '<div class="enfeite" style="left:' + 100 * (a + (b - a) * (i + .5) / c) + '%;top:' + 100 * p[r][0][1] + '%;height:' + t + '%;width:' + t * 9 / 16 + '%"><img class="it-img" alt="" src="' + CC.VIS.U('arte/itens/' + nm + '.webp') + '"></div>'; } }
     }
-    cx.innerHTML = h + dono;
+    cx.innerHTML = h;
   }
   const efId = () => !frSel ? null : (frAba !== 'V' && 'ARE'.indexOf(frSel[0]) >= 0 ? frSel + frMat : frSel);   // item com o material escolhido
   const pesoTxt = e => { const p = CC.pesoCarregado(e), x = CC.cargaExtra(e), b = CC.cargaDe(e.attrs.for), c = b + x, f = CC.faixaCarga(Math.max(0, p - x), b); return '<small style="color:' + (f ? '#ff8a6a' : '#bda97f') + '">' + kgTxt(p) + ' / ' + kgTxt(c) + '</small>'; };
@@ -1311,7 +1311,7 @@
     $('frMochilas').innerHTML = g.map(id => { const e = elenco(id); return '<div class="moc' + (id === frQuem ? ' sel' : '') + '" data-id="' + id + '"><div class="mi">' + CC.VIS.retratoE(e) + '</div><b>' + e.nome + '</b><small>' + NOMES_CL[e.classe] + '</small><div class="ou">' + e.ouro + ' mo</div><small>' + e.inv.length + ' item(ns)</small>' + pesoTxt(e) + '</div>'; }).join('');
     $('frMochilas').querySelectorAll('.moc').forEach(m => m.onclick = () => { frQuem = m.dataset.id; frSel = null; frMsg = ''; ferraria(); });
   }
-  function abrirLoja(l) { loja = l; frMsg = ''; frAba = LOJAS[l].abas[0][0]; mostrar('ferraria'); CC.porCena($('ferraria'), CC.cenaDe(l)); $('ferraria').classList.toggle('nova', !!CC.geoDe(l)); frSel = null; frMsg = ''; ferraria(); }
+  function abrirLoja(l) { loja = l; frMsg = ''; frAba = LOJAS[l].abas[0][0]; mostrar('ferraria'); CC.porCena($('ferraria'), CC.cenaDe(l)); { const g = CC.geoDe(l); $('ferraria').classList.toggle('nova', !!g); if (g) $('ferraria').style.setProperty('--dir', g.dir); } frSel = null; frMsg = ''; ferraria(); }
   function abrirFerraria() { abrirLoja('ferraria'); }
   $('frSair').onclick = () => { mostrar('cidade'); cidade(); };
 
