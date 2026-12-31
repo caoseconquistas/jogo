@@ -21,26 +21,20 @@
   }
 
   /* ---------- qual modelo desenha cada criatura: [modelo, filtro de cor] ---------- */
-  const M = {
-    cao_de_guerra: 'cao',
-    elemental_da_terra: 'elterra', elemental_do_fogo: 'elfogo', elemental_da_agua: 'elagua', predador_invisivel: ['elar', 'opacity(.6)'], djinni: 'genio', efreeti: ['genio', 'hue-rotate(160deg) saturate(1.6)'], dao: ['genio', 'sepia(.8)'], marid: ['genio', 'hue-rotate(-30deg) brightness(.9)'],
-    manes: ['zumbi', 'hue-rotate(-70deg) saturate(1.4)'], quasit: ['imp', 'hue-rotate(110deg)'], vrock: ['vrock', 'saturate(.5) brightness(.8)'], marilith: ['marilith', 'hue-rotate(-20deg) saturate(1.4)'], balor: ['demonio', 'saturate(1.5) brightness(.9)'], lemure: ['ghast', 'hue-rotate(-60deg)'], barbazu: ['demonio', 'hue-rotate(90deg)'], erinyes: ['sucubo', 'brightness(1.12) saturate(.8)'], cornugon: ['demonio', 'hue-rotate(40deg) brightness(.85)'], pit_fiend: ['demonio', 'saturate(1.8)'],
-    deva_movanico: 'anjo', deva_monadico: ['anjo', 'hue-rotate(20deg)'], deva_astral: ['anjo', 'hue-rotate(60deg)'], planetar: ['anjo', 'hue-rotate(90deg)'], solar: ['anjo', 'brightness(1.15)'], golem_de_carne: 'golem_carne', golem_de_argila: ['golem', ''], golem_de_pedra: 'golem_pedra', golem_de_ferro: 'golem_ferro', homunculo: ['imp', 'sepia(.7)'], armadura_animada: 'armadura'
-  };
   const DRG = { vermelho: 'dragao_vermelho', azul: 'dragao_azul', verde: 'dragao_verde', negro: 'dragao_negro', branco: 'dragao_branco', dourado: 'dragao_dourado', prata: 'dragao_prata', bronze: 'dragao_bronze', latao: 'dragao_latao', cobre: 'dragao_cobre' };
   // Sem modelo próprio, vale o do ícone que a criatura já usava.
   const DINO = { tiranossauro: 'tiranos_sauro', velociraptor: 'veloci_raptor', triceratops: 'trice_ratops', estegossauro: 'estegos_sauro', elasmossauro: 'elasmos_sauro', pteranodonte: 'pterano_donte' };   // nome corrente -> id da ficha
   // Modelos antigos, já retirados do jogo -> quem ficou no lugar.
-  const TROCA = { aguia: 'aguia_gigante', aranha: 'aranha_gigante', arvore: 'arvore_ambulante', ave: 'aguia_gigante', besouro: 'besouro_gigante', bruxa: 'bruxa_verde', caoinfernal: 'cao_infernal', caranguejo: 'caranguejo_gigante', cavaleiro_morte: 'cavaleiro_da_morte', centopeia: 'centopeia_gigante', cobra: 'serpente_venenosa', constritora: 'serpente_constritora', dino: 'tiranos_sauro', enxame: 'enxame_de_insetos', escorpiao: 'escorpiao_gigante', ferrugem: 'monstro_da_ferrugem', formiga: 'formiga_gigante', fungo: 'gritador', gelatina: 'gelatina_ocre', hobgoblin_lider: 'hobgoblin', ladrao: 'ladrao_de_guilda', lagarto: 'lagarto_gigante', mago: 'mago_errante', morcego: 'enxame_de_morcegos', nomade: 'nomade_do_deserto', planta: 'plantas_carnivoras', polvo: 'polvo_gigante', rato: 'rato_gigante', rino: 'rinoceronte', sacerdote: 'sacerdote_negro', sanguessuga: 'sanguessuga_gigante', sapo: 'sapo_gigante', serpente_mar: 'serpente_marinha_gigante', tartaruga: 'tartaruga_gigante', ursocoruja: 'urso_coruja', verme: 'verme_purpura', veterano: 'mercenario_veterano', pescador_cavernas: 'pescador_das_cavernas' };
-  const POR_ICONE = { dragao: 'dragao_vermelho', cavaleiromorte: 'cavaleiro_da_morte', carnical: 'carnical', fantasma: 'fantasma', lican: 'lobisomem', reptil: 'homem_lagarto', tritao: 'tritao', gigante: 'gigante_da_colina', fada: 'pixie', cavaloalado: 'pegaso', bandido: 'salteador', felino: 'leao', elefante: 'elefante', inseto: 'besouro_gigante', ave: 'aguia_gigante', macaco: 'yeti', peixe: 'tubarao', serpentemar: 'serpente_marinha_gigante', tentaculo: 'roper', cao: 'cao', monstro: 'demonio', ajudante: 'guarda', armadura: 'armadura' };
+  const TROCA = { elterra: 'elemental_da_terra', elfogo: 'elemental_do_fogo', elagua: 'elemental_da_agua', elar: 'elemental_do_ar', genio: 'djinni', demonio: 'balor', anjo: 'deva_movanico', golem: 'golem_de_argila', golem_carne: 'golem_de_carne', golem_pedra: 'golem_de_pedra', golem_ferro: 'golem_de_ferro', armadura: 'armadura_animada', cao: 'cao_de_guerra', aguia: 'aguia_gigante', aranha: 'aranha_gigante', arvore: 'arvore_ambulante', ave: 'aguia_gigante', besouro: 'besouro_gigante', bruxa: 'bruxa_verde', caoinfernal: 'cao_infernal', caranguejo: 'caranguejo_gigante', cavaleiro_morte: 'cavaleiro_da_morte', centopeia: 'centopeia_gigante', cobra: 'serpente_venenosa', constritora: 'serpente_constritora', dino: 'tiranos_sauro', enxame: 'enxame_de_insetos', escorpiao: 'escorpiao_gigante', ferrugem: 'monstro_da_ferrugem', formiga: 'formiga_gigante', fungo: 'gritador', gelatina: 'gelatina_ocre', hobgoblin_lider: 'hobgoblin', ladrao: 'ladrao_de_guilda', lagarto: 'lagarto_gigante', mago: 'mago_errante', morcego: 'enxame_de_morcegos', nomade: 'nomade_do_deserto', planta: 'plantas_carnivoras', polvo: 'polvo_gigante', rato: 'rato_gigante', rino: 'rinoceronte', sacerdote: 'sacerdote_negro', sanguessuga: 'sanguessuga_gigante', sapo: 'sapo_gigante', serpente_mar: 'serpente_marinha_gigante', tartaruga: 'tartaruga_gigante', ursocoruja: 'urso_coruja', verme: 'verme_purpura', veterano: 'mercenario_veterano', pescador_cavernas: 'pescador_das_cavernas' };
+  const POR_ICONE = { dragao: 'dragao_vermelho', cavaleiromorte: 'cavaleiro_da_morte', carnical: 'carnical', fantasma: 'fantasma', lican: 'lobisomem', reptil: 'homem_lagarto', tritao: 'tritao', gigante: 'gigante_da_colina', fada: 'pixie', cavaloalado: 'pegaso', bandido: 'salteador', felino: 'leao', elefante: 'elefante', inseto: 'besouro_gigante', ave: 'aguia_gigante', macaco: 'yeti', peixe: 'tubarao', serpentemar: 'serpente_marinha_gigante', tentaculo: 'roper', cao: 'cao_de_guerra', monstro: 'balor', ajudante: 'guarda', armadura: 'armadura_animada' };
   const cacheM = {};
   const feito = v => Array.isArray(v) ? v : [v, ''];
   function porId(id, nome) {
     const k = (id || '') + '|' + (nome || ''); if (cacheM[k]) return cacheM[k];
     let v = null; const i = String(id || '');
-    if (i && (M[i] || TROCA[i])) v = M[i] || TROCA[i]; else if (i && A.spr[i]) v = i;
+    if (i && TROCA[i]) v = TROCA[i]; else if (i && A.spr[i]) v = i;
     if (!v) { const d = /drag[aã]o[ _]([a-z]+)/i.exec((i + ' ' + (nome || '')).replace(/latão/ig, 'latao')); if (d && DRG[d[1].toLowerCase()]) v = DRG[d[1].toLowerCase()]; }
-    if (!v && nome) { const n0 = nome.toLowerCase().replace(/\s*\d+$/, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z]+/g, '_'); const n = DINO[n0] || n0; v = M[n] || (A.spr[n] ? n : null) || TROCA[n]; }
+    if (!v && nome) { const n0 = nome.toLowerCase().replace(/\s*\d+$/, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z]+/g, '_'); const n = DINO[n0] || n0; v = (A.spr[n] ? n : null) || TROCA[n]; }
     if (!v) { const ic = CC.iconeNome(nome || i, i || undefined).replace(/^m_/, ''); v = A.spr[ic] ? ic : TROCA[ic] || POR_ICONE[ic] || 'goblin'; }
     v = feito(v); if (!A.spr[v[0]]) { const ic = CC.iconeNome(nome || i, i || undefined).replace(/^m_/, ''); v = [A.spr[ic] ? ic : TROCA[ic] || (A.spr[POR_ICONE[ic]] ? POR_ICONE[ic] : null), v[1]]; }
     return cacheM[k] = v;
@@ -54,7 +48,7 @@
   }
   // Ajudantes: o corpo segue o nome de quem foi contratado.
   const NOMES_F = /^(Maren|Gude|Lise|Oda|Nilda|Sela|Ivete|Pia|Berta)\b/;
-  const ajudante = (t, nome) => t === 'servo_embalsamado' ? ['mumia', ''] : /servo/.test(t) ? ['zumbi', ''] : t === 'animal' ? ['lobo', ''] : t === 'cao' ? ['cao', ''] : [(/^(carregador|guia|soldado|besteiro)$/.test(t) ? t : 'soldado') + (NOMES_F.test(nome || '') ? '_f' : '_m'), ''];
+  const ajudante = (t, nome) => t === 'servo_embalsamado' ? ['mumia', ''] : /servo/.test(t) ? ['zumbi', ''] : t === 'animal' ? ['lobo', ''] : t === 'cao' ? ['cao_de_guerra', ''] : [(/^(carregador|guia|soldado|besteiro)$/.test(t) ? t : 'soldado') + (NOMES_F.test(nome || '') ? '_f' : '_m'), ''];
   function modeloDe(u) {
     if (u.cond && u.cond.polimorfo) return ['ovelha', ''];   // Polimorfia
     if (u.temporario) return u.ilusao ? [heroi(u.imagem || 'guerreiro', u.sexo), 'saturate(.7) opacity(.85)'] : porId(u.monstroId, u.nome);
@@ -64,7 +58,8 @@
     if (u.hab && u.hab.sucubo && u.aparencia === 'humana') return ['humano_f', ''];
     if (u.monstroId === 'pirata' && (parseInt(String(u.id).replace(/\D/g, ''), 10) || 0) % 2) return ['pirata_m', ''];   // homens e mulheres na mesma tripulação
     if (u.monstroId === 'merman' && (parseInt(String(u.id).replace(/\D/g, ''), 10) || 0) % 2) return ['sereia', ''];   // o povo do mar vem em homens e mulheres, com a mesma ficha
-    if (u.monstroId === 'vampiro' && /^Noiva/.test(u.nome)) return ['necromante', 'hue-rotate(-25deg) saturate(1.5) brightness(1.12)'];   // as vampiras de Ostren, enquanto não têm modelo próprio
+    if (u.monstroId === 'vampiro' && /^Noiva/.test(u.nome)) return ['noiva_vampira', ''];   // as vampiras de Ostren
+    if (u.monstroId === 'deva_movanico' && (parseInt(String(u.id).replace(/\D/g, ''), 10) || 0) % 2) return ['deva_movanico_f', ''];   // devas dos dois sexos, com a mesma ficha
     return porId(u.monstroId, u.nome);
   }
 
