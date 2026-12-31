@@ -1211,7 +1211,7 @@
     const pr0 = predios().find(b => b.id === loja);
     $('frT').textContent = localCidade().id === 'vila' || !pr0 ? L.titulo : pr0.nome;
     if (porte() !== 'cidade') frMat = '';
-    const abas = L.abas.concat(porte() === 'aldeia' && loja === 'mercado' ? [['R', 'Armaduras']] : []).filter(([k]) => 'VI'.includes(k) || aVenda(q, k).length);
+    const abas = (porte() === 'aldeia' && loja === 'mercado' ? L.abas.slice(0, -1).concat([['R', 'Armaduras']], L.abas.slice(-1)) : L.abas).filter(([k]) => 'VI'.includes(k) || aVenda(q, k).length);
     if (!abas.some(([k]) => k === frAba)) frAba = abas[0][0];
     $('frAbas').innerHTML = abas.map(([k, n]) => '<button data-k="' + k + '" class="' + (frAba === k ? 'on' : '') + '">' + n + '</button>').join('');
     $('frAbas').querySelectorAll('button').forEach(b => b.onclick = () => { frAba = b.dataset.k; frSel = null; frMat = ''; frMsg = ''; ferraria(); });

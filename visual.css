@@ -118,7 +118,7 @@ body[data-tela=titulo] #btnSom, body:not([data-tela]) #btnSom { right:16px; } bo
 #fgD { width:350px !important; } #fgE { width:270px !important; } .fhab { font-size:14.5px; line-height:1.35; color:#d8c8a0; margin:0 0 5px; } .fhab b, .fmag b { color:#f4e4b6; } .fnota { font-size:13px; color:#bda97f; margin-bottom:5px; }
 .fmag { border-bottom:1px solid #3a2a18; padding:4px 2px; font-size:14px; line-height:1.4; color:#d8c8a0; } .fmag summary { cursor:pointer; font-size:15.5px; } .fmag summary i { color:#ff8a6a; font-size:12.5px; } .fmag small { color:#c9a44c; } .fmag div { margin:3px 0; } .fper { font-size:15px !important; } .fper small { color:#c9a44c; }
 #btnMagias { top:auto !important; bottom:146px; font-family:'Cinzel',Georgia,serif !important; border-radius:2px !important; border-color:var(--ouro) !important; }
-#tvFicha #tvBtn { position:sticky; bottom:0; }
+#tvFicha #tvBtn { position:sticky; bottom:0; } #tvFicha #tvBtn:disabled { opacity:1; filter:grayscale(.8) brightness(.55); }
 /* lojas: a cena com quem atende, as categorias em cima, os aventureiros embaixo e todo o resto no painel da direita */
 #ferraria.nova { --pw:max(104vw,177.78vh); } #ferraria.nova .palco { width:var(--pw); height:calc(var(--pw) * .5625); left:min(0px,calc((100vw - var(--lp)) / 2 - var(--pw) * .4)); top:0; transform:none; }
 #ferraria.nova::before { display:none; } #ferraria.nova .cena.palco::after { background:radial-gradient(ellipse at 40% 45%,transparent 60%,#0006 100%); }
@@ -135,3 +135,6 @@ body[data-tela=titulo] #btnSom, body:not([data-tela]) #btnSom { right:16px; } bo
 #frFala { position:absolute; z-index:3; left:calc((100vw - var(--lp)) / 2 + 40px); bottom:142px; transform:translateX(-50%); max-width:min(440px,calc(100vw - var(--lp) - 60px)); width:max-content; box-sizing:border-box; padding:9px 16px; font:italic 17.5px/1.25 'EB Garamond',Georgia,serif; text-align:center; color:#2a1a08; background:#f0e2ba; border:2px solid #6a4a1c; border-radius:14px; box-shadow:0 5px 14px #000b; }
 #frFala::before { content:''; position:absolute; left:50%; top:-17px; margin-left:-9px; border:8px solid transparent; border-bottom-color:#6a4a1c; } #frFala::after { content:''; position:absolute; left:50%; top:-13px; margin-left:-8px; border:7px solid transparent; border-bottom-color:#f0e2ba; }
 @media (max-height:700px) { #frFala { bottom:134px; padding:6px 14px; font-size:16px; } }
+/* templo: os quatro cartões numa fileira só, abaixo do rosto de quem atende */
+@media (max-width:1500px) { #templo .pc { width:calc((100vw - 330px) / 4) !important; } }
+@media (max-height:700px) { #templo .plista { bottom:146px; } }
